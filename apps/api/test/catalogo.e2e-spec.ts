@@ -34,6 +34,15 @@ describe('GET /artistas/:slug (e2e)', () => {
     const r = await pedir('/artistas/artista-de-ejemplo').expect(200);
     expect(() => artistaPublicoSchema.parse(r.body)).not.toThrow();
     expect(r.body.esEjemplo).toBe(true);
+    // Las tres canciones de ejemplo forman el EP "Entre ríos", en orden.
+    expect(r.body.lanzamientos).toHaveLength(1);
+    expect(r.body.lanzamientos[0]).toMatchObject({
+      titulo: 'Entre ríos',
+      tipo: 'ep',
+    });
+    expect(
+      r.body.lanzamientos[0].canciones.map((c: { id: string }) => c.id),
+    ).toEqual(['atardecer-en-el-zulia', 'calle-diez', 'brisa-del-pamplonita']);
   });
 
   it('no distingue mayúsculas', async () => {

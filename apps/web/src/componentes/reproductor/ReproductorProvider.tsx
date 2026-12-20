@@ -10,10 +10,33 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { ArtistaPublico, CancionPublica } from '@escena/tipos';
+import type {
+  ArtistaPublico,
+  CancionPublica,
+  LanzamientoPublico,
+} from '@escena/tipos';
+import { esContinuacion } from './continuidad';
 
-/** Una canción en la cola, con lo que el reproductor necesita saber de su artista. */
+/**
+ * El lanzamiento de una canción, tal como lo necesitan los temas: el tocadiscos dibuja
+ * un solo disco por lanzamiento, con un anillo entre canción y canción.
+ */
+export type LanzamientoEnCola = Pick<
+  LanzamientoPublico,
+  'id' | 'titulo' | 'tipo' | 'portadaUrl'
+> & {
+  /** Todas las canciones del lanzamiento, en orden, aunque la cola solo traiga algunas. */
+  pistas: { id: string; duracionSegundos: number }[];
+};
+
+/**
+ * Una canción en la cola. El audio y los controles van canción por canción;
+ * el lanzamiento y el artista viajan con ella para que cada tema la dibuje.
+ */
 export type CancionEnCola = CancionPublica & {
+  /** La portada del lanzamiento. */
+  portadaUrl: string;
+  lanzamiento: LanzamientoEnCola;
   artista: Pick<
     ArtistaPublico,
     'nombre' | 'slug' | 'colores' | 'esEjemplo' | 'ciudad' | 'generos'
@@ -65,6 +88,11 @@ type AccionesReproductor = {
   /** Tiempo exacto de la canción, para animar sin esperar al evento timeupdate. */
   leerTiempo: () => number;
   leerVolumen: () => { volumen: number; silenciado: boolean };
+  /**
+   * Va a la canción `indice` de la cola, desde el segundo `segundos` (por ejemplo,
+   * al arrastrar el brazo hasta el anillo de otra canción del mismo disco).
+   */
+  irA: (indice: number, segundos: number) => void;
 };
 
 const ContextoReproductor = createContext<
@@ -108,6 +136,10 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   /** Pausas que hace el propio reproductor (esperando la aguja), no la persona. */
   const pausaPropia = useRef(false);
   const desbloqueado = useRef(false);
+  /** La canción que entra sigue a la anterior en el mismo disco: suena sin esperar la aguja. */
+  const continua = useRef(false);
+  /** Segundo desde el que debe empezar la próxima canción que se cargue. */
+  const inicioPendiente = useRef(0);
 
   const actual = cola[indice] ?? null;
   const audioActual = actual?.audioUrl ?? null;
@@ -213,8 +245,22 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     setTiempo(0);
     setDuracion(duracionDeclarada);
     el.src = audioActual;
-    if (intencionRef.current === 'sonar') pedirSonido();
-  }, [audioActual, duracionDeclarada, pedirSonido]);
+    if (inicioPendiente.current > 0) {
+      el.currentTime = inicioPendiente.current;
+      setTiempo(inicioPendiente.current);
+      inicioPendiente.current = 0;
+    }
+    const sinEspera = continua.current;
+    continua.current = false;
+    if (intencionRef.current !== 'sonar') return;
+    if (sinEspera) {
+      // La aguja ya va por el surco: cruza el anillo y la canción sigue sola.
+      cancelarEspera();
+      tocar();
+    } else {
+      pedirSonido();
+    }
+  }, [audioActual, duracionDeclarada, pedirSonido, cancelarEspera, tocar]);
 
   const reproducir = useCallback(
     (nuevaCola: CancionEnCola[], desde = 0) => {
@@ -280,6 +326,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
 
   const alTerminar = useCallback(() => {
     if (indice + 1 < cola.length) {
+      continua.current = esContinuacion(cola[indice], cola[indice + 1]);
       setIndice(indice + 1);
       return;
     }
@@ -287,7 +334,22 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     fijarIntencion('pausa');
     setFinDeCola(true);
     setPausadoDesde(null);
-  }, [cola.length, fijarIntencion, indice]);
+  }, [cola, fijarIntencion, indice]);
+
+  const irA = useCallback(
+    (destino: number, segundos: number) => {
+      if (destino < 0 || destino >= cola.length) return;
+      if (destino === indice) {
+        buscar(segundos);
+        return;
+      }
+      inicioPendiente.current = Math.max(0, segundos);
+      fijarIntencion('sonar');
+      setFinDeCola(false);
+      setIndice(destino);
+    },
+    [buscar, cola.length, fijarIntencion, indice],
+  );
 
   const activarEsperaDeAguja = useCallback(
     (activa: boolean) => {
@@ -357,6 +419,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       esperarAguja,
       leerTiempo,
       leerVolumen,
+      irA,
     }),
     [
       cola,
@@ -382,6 +445,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       esperarAguja,
       leerTiempo,
       leerVolumen,
+      irA,
     ],
   );
 

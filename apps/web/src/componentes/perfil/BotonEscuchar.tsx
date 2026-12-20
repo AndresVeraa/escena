@@ -9,7 +9,7 @@ import { colaDelArtista } from './cola';
 export function BotonEscuchar({ artista }: { artista: ArtistaPublico }) {
   const { actual, reproduciendo, reproducir, alternar } = useReproductor();
   const suenaEsteArtista = actual?.artista.slug === artista.slug;
-  if (artista.canciones.length === 0) return null;
+  if (artista.lanzamientos.length === 0) return null;
 
   if (suenaEsteArtista) {
     return (

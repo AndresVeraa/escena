@@ -27,35 +27,41 @@ const artistaDeEjemplo: ArtistaPublico = {
     { plataforma: 'soundcloud', url: 'https://soundcloud.com' },
   ],
   botonDinamico: { tipo: 'compartir' },
-  canciones: [
+  lanzamientos: [
     {
-      id: 'atardecer-en-el-zulia',
-      titulo: 'Atardecer en el Zulia',
-      duracionSegundos: 44,
-      audioUrl: '/demo/atardecer-en-el-zulia.wav',
-      portadaUrl: '/demo/portada-atardecer.svg',
-      historia:
-        'Así se vería la historia de una canción. El artista cuenta dónde nació, qué estaba viviendo y a quién se la dedicó. Por ejemplo: «La escribí una tarde de calor, mirando el río desde el puente. Quería que sonara como el final de un día largo.»',
-      explicito: false,
-    },
-    {
-      id: 'calle-diez',
-      titulo: 'Calle Diez',
-      duracionSegundos: 45,
-      audioUrl: '/demo/calle-diez.wav',
-      portadaUrl: '/demo/portada-calle.svg',
-      historia:
-        'Aquí el artista puede contar cómo se grabó: en qué estudio, con quién tocó y qué salió mal antes de que saliera bien.',
-      explicito: false,
-    },
-    {
-      id: 'brisa-del-pamplonita',
-      titulo: 'Brisa del Pamplonita',
-      duracionSegundos: 38,
-      audioUrl: '/demo/brisa-del-pamplonita.wav',
-      portadaUrl: '/demo/portada-brisa.svg',
-      historia: null,
-      explicito: false,
+      id: 'entre-rios',
+      titulo: 'Entre ríos',
+      tipo: 'ep',
+      fecha: '2026-12-01',
+      portadaUrl: '/demo/portada-entre-rios.svg',
+      canciones: [
+        {
+          id: 'atardecer-en-el-zulia',
+          titulo: 'Atardecer en el Zulia',
+          duracionSegundos: 44,
+          audioUrl: '/demo/atardecer-en-el-zulia.wav',
+          historia:
+            'Así se vería la historia de una canción. El artista cuenta dónde nació, qué estaba viviendo y a quién se la dedicó. Por ejemplo: «La escribí una tarde de calor, mirando el río desde el puente. Quería que sonara como el final de un día largo.»',
+          explicito: false,
+        },
+        {
+          id: 'calle-diez',
+          titulo: 'Calle Diez',
+          duracionSegundos: 45,
+          audioUrl: '/demo/calle-diez.wav',
+          historia:
+            'Aquí el artista puede contar cómo se grabó: en qué estudio, con quién tocó y qué salió mal antes de que saliera bien.',
+          explicito: false,
+        },
+        {
+          id: 'brisa-del-pamplonita',
+          titulo: 'Brisa del Pamplonita',
+          duracionSegundos: 38,
+          audioUrl: '/demo/brisa-del-pamplonita.wav',
+          historia: null,
+          explicito: false,
+        },
+      ],
     },
   ],
   fechas: [
