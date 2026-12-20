@@ -1,0 +1,70 @@
+import { z } from 'zod';
+import datos from './tema.json';
+
+/**
+ * Manifiesto de un tema de tocadiscos por capas. Todas las medidas están en píxeles
+ * del lienzo cuadrado de las capas (base.png y brazo.png ocupan el lienzo completo).
+ * Se ajusta en /diseno/calibrar.
+ *
+ * Ángulos del brazo: en grados CSS (positivo = sentido de las agujas del reloj en
+ * pantalla), con 0 = la posición en que viene dibujado brazo.png (en su soporte).
+ */
+const punto = z.object({ x: z.number(), y: z.number() });
+const ruta = z
+  .string()
+  .regex(/^\/temas\/[a-z0-9-]+\/[a-z0-9-]+\.(webp|png|wav)$/);
+
+export const manifiestoTocadiscosSchema = z
+  .object({
+    version: z.literal(1),
+    lienzo: z.number().int().positive(),
+    /** Parte del lienzo que se muestra (la base sin márgenes vacíos). */
+    recorte: z.object({
+      x: z.number().min(0),
+      y: z.number().min(0),
+      ancho: z.number().positive(),
+      alto: z.number().positive(),
+    }),
+    capas: z.object({ base: ruta, plato: ruta, disco: ruta, brazo: ruta }),
+    /** Eje del plato: el disco y el plato giran alrededor de este punto. */
+    centro: punto,
+    plato: z.object({ radio: z.number().positive() }),
+    disco: z.object({
+      radio: z.number().positive(),
+      radioEtiqueta: z.number().positive(),
+      /** Donde empieza la música (la aguja baja aquí al inicio). */
+      radioSurcoExterior: z.number().positive(),
+      /** Donde termina la música. */
+      radioSurcoInterior: z.number().positive(),
+    }),
+    brazo: z.object({
+      /** Eje de giro del brazo. */
+      pivote: punto,
+      /** Punta de la aguja con el brazo en su soporte (ángulo 0). */
+      aguja: punto,
+      /** Cuánto crece el brazo al levantarse (visto desde arriba, se acerca a la cámara). */
+      escalaLevantado: z.number().min(1).max(1.2),
+    }),
+    funda: z.object({
+      /** Tamaño de la funda respecto al diámetro del disco. */
+      escala: z.number().min(1).max(1.3),
+      /** Cuánto se aleja el disco hacia la funda, en diámetros de funda. */
+      separacion: z.number().min(0.3).max(1.5),
+    }),
+    sonidos: z.object({ crujido: ruta }),
+  })
+  .refine(
+    (m) =>
+      m.disco.radioEtiqueta < m.disco.radioSurcoInterior &&
+      m.disco.radioSurcoInterior < m.disco.radioSurcoExterior &&
+      m.disco.radioSurcoExterior <= m.disco.radio,
+    {
+      message:
+        'Los radios deben cumplir: etiqueta < surco interior < surco exterior ≤ disco.',
+    },
+  );
+
+export type ManifiestoTocadiscos = z.infer<typeof manifiestoTocadiscosSchema>;
+
+/** Manifiesto del tocadiscos de Escena. Si no es válido, la página falla al cargar (y las pruebas). */
+export const TEMA_TOCADISCOS = manifiestoTocadiscosSchema.parse(datos);

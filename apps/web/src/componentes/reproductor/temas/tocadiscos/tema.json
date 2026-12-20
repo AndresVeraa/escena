@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "lienzo": 1024,
+  "recorte": { "x": 97, "y": 163, "ancho": 831, "alto": 702 },
+  "capas": {
+    "base": "/temas/tocadiscos/base.webp",
+    "plato": "/temas/tocadiscos/plato.webp",
+    "disco": "/temas/tocadiscos/disco.webp",
+    "brazo": "/temas/tocadiscos/brazo.webp"
+  },
+  "centro": { "x": 454, "y": 513 },
+  "plato": { "radio": 320 },
+  "disco": {
+    "radio": 289,
+    "radioEtiqueta": 103,
+    "radioSurcoExterior": 280,
+    "radioSurcoInterior": 118
+  },
+  "brazo": {
+    "pivote": { "x": 808, "y": 322 },
+    "aguja": { "x": 763, "y": 776 },
+    "escalaLevantado": 1.03
+  },
+  "funda": { "escala": 1.05, "separacion": 0.75 },
+  "sonidos": { "crujido": "/temas/tocadiscos/crujido.wav" }
+}
