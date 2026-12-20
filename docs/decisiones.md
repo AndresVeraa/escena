@@ -76,8 +76,11 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 - Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) sobre Neon con Drizzle. Mientras no exista la cuenta de Neon, el envío es simulado.
 - Se guarda como prueba del consentimiento: correo, fecha y hora, IP, texto exacto aceptado y su versión. La política de privacidad dice que se guarda la IP.
 - Protección contra abuso: campo trampa invisible para bots y límite de envíos por IP.
+- **El límite por IP en memoria vale solo para desarrollo. La página no se publica hasta que ese contador viva en Redis o Postgres** (el backend no guarda estado en memoria y, con varias instancias o un reinicio, el límite dejaría de funcionar).
 - Si el correo ya está inscrito, se muestra la misma confirmación (no se revela quién está en la lista).
-- Cada persona puede darse de baja de la lista con un enlace propio.
+- **El enlace de baja nunca se muestra en la pantalla**, solo llega por correo. Como la confirmación es la misma aunque el correo ya esté inscrito, mostrarlo permitiría que cualquiera diera de baja a otra persona.
+- Mientras no haya servicio de correo, la política de privacidad indica un correo de contacto para pedir la baja o el borrado de los datos.
+- **Servicio de correo propuesto: Resend.** Al conectarlo, la inscripción pasa a tener doble confirmación: se envía un correo con un enlace (aleatorio, de un solo uso, guardado con hash y con vencimiento) y la persona solo entra a la lista al abrirlo. Ese mismo correo lleva el enlace de baja.
 
 ## Costos estimados
 
