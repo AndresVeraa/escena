@@ -48,7 +48,7 @@ Regla de oro: nada de esto puede hacer esperar a la persona más de unos 2 segun
 - Cambio de lanzamiento: el disco sale en su funda y entra el otro.
 - Después: voltear al lado B y álbumes dobles.
 
-### Casete (en curso)
+### Casete (hecho, con dibujo provisional hasta tener las capas de Gemini)
 - La cinta corre a velocidad constante: el carrete lleno gira lento y el vacío rápido, y se invierte a lo largo del lado.
 - **Contador mecánico de tres dígitos** que avanza con la cinta (muy característico).
 - Siguiente o anterior en el mismo casete: tecla de adelantar o retroceder hundida, carretes girando rápido, sonido de cinta corriendo, y arranca.
@@ -104,6 +104,6 @@ Regla de oro: nada de esto puede hacer esperar a la persona más de unos 2 segun
 
 ## 3. Orden de trabajo
 
-1. **Ahora:** convertir lo hecho en el tocadiscos en el contrato común de tema, para que el casete lo use desde el principio.
+1. **Hecho:** el contrato común de tema (`temas/contrato.ts` y `temas/useAparato.ts`); el tocadiscos y el casete lo usan.
 2. **Lanzamiento:** tocadiscos y casete.
 3. **Fase 3 (temas desbloqueables):** MP3, CD portátil, radiocasete, minidisco, reproductor de bolsillo, radio, rocola y gramófono, uno por uno. Para cada uno: capas realistas desde Gemini, calibrador, manifiesto y pruebas del motor.
