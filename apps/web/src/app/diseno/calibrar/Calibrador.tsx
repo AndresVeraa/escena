@@ -6,7 +6,7 @@ import {
   type PintorTocadiscos,
 } from '@/componentes/reproductor/temas/tocadiscos/EscenaTocadiscos';
 import { crearGeometria } from '@/componentes/reproductor/temas/tocadiscos/geometria';
-import { crearLado } from '@/componentes/reproductor/temas/tocadiscos/lado';
+import { crearLado } from '@/componentes/reproductor/temas/lado';
 import {
   FORMATOS_DISCO,
   manifiestoTocadiscosSchema,
@@ -87,11 +87,12 @@ export function Calibrador() {
     const base: EstadoTocadiscos = estadoInstantaneo(
       {
         modo: 'detenido',
-        discoId: 'muestra',
+        soporteId: 'muestra',
+        lado: 0,
         formato,
         progreso: 0,
         pausadoDesde: null,
-        aterrizaje: { id: 0, pendiente: false },
+        espera: { id: 0, pendiente: false },
         arrastre: null,
       },
       geo,

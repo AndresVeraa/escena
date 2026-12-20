@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { crearLado } from './lado';
+import { crearLado, dividirEnLados } from './lado';
 
 // El EP de ejemplo "Entre ríos": 44 + 45 + 38 = 127 segundos.
 const lado = crearLado([
@@ -62,5 +62,30 @@ describe('lado del disco', () => {
     const vacio = crearLado([]);
     expect(vacio.progreso(0, 10)).toBe(0);
     expect(vacio.pistaEn(0.5).indice).toBe(-1);
+  });
+});
+
+describe('dividirEnLados', () => {
+  const pistas = (...duraciones: number[]) =>
+    duraciones.map((d, i) => ({ id: `p${i}`, duracionSegundos: d }));
+
+  it('con un lado, todo va junto', () => {
+    expect(dividirEnLados(pistas(10, 20, 30), 1)).toEqual([pistas(10, 20, 30)]);
+  });
+
+  it('corta entre canciones donde los lados quedan más parejos', () => {
+    const [a, b] = dividirEnLados(pistas(100, 100, 100, 300), 2);
+    expect(a!.map((p) => p.id)).toEqual(['p0', 'p1', 'p2']);
+    expect(b!.map((p) => p.id)).toEqual(['p3']);
+  });
+
+  it('nunca deja un lado vacío', () => {
+    const [a, b] = dividirEnLados(pistas(500, 10), 2);
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);
+  });
+
+  it('una sola canción va en un solo lado', () => {
+    expect(dividirEnLados(pistas(200), 2)).toHaveLength(1);
   });
 });

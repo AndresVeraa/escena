@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearGeometria } from './geometria';
-import { crearLado } from './lado';
+import { crearLado } from '../lado';
 import { TEMA_TOCADISCOS } from './manifiesto';
 import {
   avanzar,
@@ -22,11 +22,12 @@ const VPS = VUELTAS_POR_SEGUNDO;
 
 const objetivo = (cambios: Partial<Objetivo> = {}): Objetivo => ({
   modo: 'sonando',
-  discoId: 'a',
+  soporteId: 'a',
+  lado: 0,
   formato: '12',
   progreso: 0,
   pausadoDesde: null,
-  aterrizaje: { id: 0, pendiente: false },
+  espera: { id: 0, pendiente: false },
   arrastre: null,
   ...cambios,
 });
@@ -68,7 +69,7 @@ describe('plato', () => {
   it('acelera con inercia hasta 33⅓ rpm sin pasarse', () => {
     const { fotogramas } = simular(
       detenido(),
-      objetivo({ aterrizaje: { id: 1, pendiente: true } }),
+      objetivo({ espera: { id: 1, pendiente: true } }),
       3,
     );
     const a = (t: number) =>
@@ -109,7 +110,7 @@ describe('brazo', () => {
   it('al dar play: se levanta, viaja, baja con el plato a velocidad y entonces avisa', () => {
     const { fotogramas, eventos, final } = simular(
       detenido(),
-      objetivo({ aterrizaje: { id: 1, pendiente: true } }),
+      objetivo({ espera: { id: 1, pendiente: true } }),
       4,
     );
     // No gira hasta estar arriba.
@@ -118,10 +119,10 @@ describe('brazo', () => {
       if (f.estado.brazo.angulo > 0) break;
     }
     expect(eventos).toHaveLength(1);
-    const [aterrizaje] = eventos;
-    expect(aterrizaje).toMatchObject({ tipo: 'aguja-abajo', aterrizajeId: 1 });
-    expect(aterrizaje!.t).toBeGreaterThan(0.8);
-    expect(aterrizaje!.t).toBeLessThan(2.5);
+    const [espera] = eventos;
+    expect(espera).toMatchObject({ tipo: 'aguja-abajo', esperaId: 1 });
+    expect(espera!.t).toBeGreaterThan(0.8);
+    expect(espera!.t).toBeLessThan(2.5);
     const enElAterrizaje = fotogramas.find((f) => f.eventos.length)!.estado;
     expect(enElAterrizaje.velocidad).toBeGreaterThanOrEqual(0.95 * VPS);
     expect(final.brazo.angulo).toBeCloseTo(g12.anguloInicio, 5);
@@ -154,41 +155,39 @@ describe('brazo', () => {
 
     const sigue = simular(
       pausa.final,
-      objetivo({ progreso: 0.4, aterrizaje: { id: 1, pendiente: true } }),
+      objetivo({ progreso: 0.4, espera: { id: 1, pendiente: true } }),
       1,
     );
-    expect(sigue.eventos).toEqual([
-      expect.objectContaining({ aterrizajeId: 1 }),
-    ]);
+    expect(sigue.eventos).toEqual([expect.objectContaining({ esperaId: 1 })]);
     expect(sigue.final.brazo.angulo).toBeCloseTo(angulo, 5);
   });
 
   it('en un salto largo se levanta, viaja y baja en el punto nuevo', () => {
     const { fotogramas, eventos, final } = simular(
       sonandoEn(0.2),
-      objetivo({ progreso: 0.8, aterrizaje: { id: 2, pendiente: true } }),
+      objetivo({ progreso: 0.8, espera: { id: 2, pendiente: true } }),
       3,
     );
     expect(Math.max(...fotogramas.map((f) => f.estado.brazo.elevacion))).toBe(
       1,
     );
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 2 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 2 })]);
     expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(0.8), 5);
   });
 
   it('si el reproductor pide aterrizar con la aguja ya apoyada, hace el ciclo completo', () => {
     const { fotogramas, eventos } = simular(
       sonandoEn(0.3),
-      objetivo({ progreso: 0.3, aterrizaje: { id: 3, pendiente: true } }),
+      objetivo({ progreso: 0.3, espera: { id: 3, pendiente: true } }),
       2,
     );
     expect(Math.max(...fotogramas.map((f) => f.estado.brazo.elevacion))).toBe(
       1,
     );
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 3 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 3 })]);
   });
 
-  it('al terminar la cola vuelve a su soporte sin avisar de aterrizaje', () => {
+  it('al terminar la cola vuelve a su soporte sin avisar de espera', () => {
     const { final, eventos } = simular(
       sonandoEn(1),
       objetivo({ modo: 'detenido', progreso: 1 }),
@@ -209,11 +208,11 @@ describe('brazo', () => {
 });
 
 describe('cambio de canción', () => {
-  const cambiarA = (id: string, aterrizaje: number) =>
+  const cambiarA = (id: string, espera: number) =>
     objetivo({
-      discoId: id,
+      soporteId: id,
       progreso: 0,
-      aterrizaje: { id: aterrizaje, pendiente: true },
+      espera: { id: espera, pendiente: true },
     });
 
   it('el disco entra en su funda con la aguja fuera, el plato sigue girando y la aguja baja en el nuevo', () => {
@@ -235,7 +234,7 @@ describe('cambio de canción', () => {
     }
     expect(vioElCambio).toBe(true);
     expect(final.disco).toMatchObject({ id: 'b', cambio: null });
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 4 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 4 })]);
     // Unos 2 segundos desde que se pide la canción hasta que suena (decidido el 20 de diciembre de 2026).
     expect(eventos[0]!.t).toBeLessThan(2.2);
     // Entre canciones el brazo no vuelve a su soporte: espera levantado junto al disco.
@@ -257,11 +256,11 @@ describe('cambio de canción', () => {
             : cambiarA('d', 6),
       6,
     );
-    const ultimo = rapido.eventos.find((e) => e.aterrizajeId === 6)!;
+    const ultimo = rapido.eventos.find((e) => e.esperaId === 6)!;
     expect(ultimo.t - 0.8).toBeLessThan(normal);
     expect(rapido.final.disco.id).toBe('d');
     // No aterriza en las canciones que se saltaron.
-    expect(rapido.eventos.map((e) => e.aterrizajeId)).toEqual([6]);
+    expect(rapido.eventos.map((e) => e.esperaId)).toEqual([6]);
   });
 });
 
@@ -290,8 +289,8 @@ describe('varias canciones en un mismo disco (un lanzamiento)', () => {
     { id: 'b', duracionSegundos: 45 },
     { id: 'c', duracionSegundos: 38 },
   ]);
-  const pedir = (progreso: number, aterrizaje: number) =>
-    objetivo({ progreso, aterrizaje: { id: aterrizaje, pendiente: true } });
+  const pedir = (progreso: number, espera: number) =>
+    objetivo({ progreso, espera: { id: espera, pendiente: true } });
 
   it('al elegir otra canción del mismo disco: no cambia el disco, el brazo va a su anillo y baja', () => {
     const destino = lado.progreso(2, 0);
@@ -302,7 +301,7 @@ describe('varias canciones en un mismo disco (un lanzamiento)', () => {
     );
     expect(fotogramas.every((f) => f.estado.disco.cambio === null)).toBe(true);
     expect(fotogramas.some((f) => f.estado.brazo.elevacion === 1)).toBe(true);
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 3 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 3 })]);
     // Mucho más rápido que cambiar de disco.
     expect(eventos[0]!.t).toBeLessThan(1.2);
     expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(destino), 5);
@@ -329,7 +328,7 @@ describe('varias canciones en un mismo disco (un lanzamiento)', () => {
       pedir(inicio, 7),
       3,
     );
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 7 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 7 })]);
     expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(inicio), 5);
   });
 
@@ -340,9 +339,9 @@ describe('varias canciones en un mismo disco (un lanzamiento)', () => {
         t < 2
           ? pedir(lado.progreso(2, 0), 1) // otra canción del mismo EP
           : objetivo({
-              discoId: 'otro-ep',
+              soporteId: 'otro-ep',
               progreso: 0.5, // una canción a mitad de otro disco
-              aterrizaje: { id: 2, pendiente: true },
+              espera: { id: 2, pendiente: true },
             }),
       6,
     );
@@ -363,7 +362,7 @@ describe('varias canciones en un mismo disco (un lanzamiento)', () => {
 
 describe('discos de 7 pulgadas (sencillos)', () => {
   const sencillo = (cambios: Partial<Objetivo> = {}) =>
-    objetivo({ discoId: 's', formato: '7', ...cambios });
+    objetivo({ soporteId: 's', formato: '7', ...cambios });
 
   it('el plato gira a 45 rpm con un sencillo', () => {
     const { final } = simular(detenido(), sencillo(), 4);
@@ -373,7 +372,7 @@ describe('discos de 7 pulgadas (sencillos)', () => {
   it('del EP al sencillo: el brazo espera fuera de los dos discos, el plato sube a 45 y la aguja baja al inicio del sencillo', () => {
     const { fotogramas, eventos, final } = simular(
       sonandoEn(0.5),
-      sencillo({ aterrizaje: { id: 9, pendiente: true } }),
+      sencillo({ espera: { id: 9, pendiente: true } }),
       5,
     );
     for (const { estado } of fotogramas) {
@@ -385,7 +384,7 @@ describe('discos de 7 pulgadas (sencillos)', () => {
     }
     expect(final.disco).toMatchObject({ id: 's', formato: '7', cambio: null });
     expect(final.velocidad * 60).toBeCloseTo(45, 2);
-    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 9 })]);
+    expect(eventos).toEqual([expect.objectContaining({ esperaId: 9 })]);
     expect(final.brazo.angulo).toBeCloseTo(g7.anguloInicio, 5);
   });
 

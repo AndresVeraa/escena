@@ -68,6 +68,7 @@ packages/     tipos compartidos, cliente de la API, sistema de diseño (tokens e
 
 ## Forma de trabajar
 
+- Responde siempre en español, también en los resúmenes y reportes.
 - Antes de una tarea grande, propón un plan corto y espera aprobación.
 - Trabaja por fases (ver la hoja de ruta en `docs/decisiones.md`); no adelantes funciones de fases futuras.
 - Commits pequeños y descriptivos, en español.

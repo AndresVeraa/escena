@@ -34,7 +34,7 @@ export function ReproductorExpandido() {
     cola,
     indice,
     error,
-    aterrizaje,
+    espera,
   } = useReproductor();
   const dialogo = useRef<HTMLDialogElement>(null);
   // Id de la canción cuya historia está abierta: al cambiar de canción, se cierra sola.
@@ -168,7 +168,7 @@ export function ReproductorExpandido() {
               </div>
               {/* Para lectores de pantalla: por qué el sonido tarda un instante. */}
               <p className="sr-only" aria-live="polite">
-                {aterrizaje.pendiente ? 'Bajando la aguja…' : ''}
+                {espera.pendiente ? 'Bajando la aguja…' : ''}
               </p>
 
               <div className="flex flex-col gap-1">

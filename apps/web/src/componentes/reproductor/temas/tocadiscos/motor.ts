@@ -1,3 +1,4 @@
+import type { Pedido } from '../contrato';
 import type { GeometriaTocadiscos } from './geometria';
 import type { FormatoDisco } from './manifiesto';
 
@@ -30,22 +31,10 @@ const MARGEN_FUERA_DEL_DISCO = 1.5;
 const VENTANA_PRISA_MS = 3000;
 const PRISA_MAXIMA = 4;
 
-export type ModoTocadiscos = 'sonando' | 'pausa' | 'detenido';
-
-/** Lo que el reproductor quiere que pase. */
-export type Objetivo = {
-  /** "sonando": la persona quiere escuchar (aunque el audio aún espere a la aguja). */
-  modo: ModoTocadiscos;
-  /** Disco (lanzamiento) que debe estar en el plato. */
-  discoId: string | null;
-  /** Tamaño de ese disco: 7 pulgadas los sencillos, 12 los EP y álbumes. */
+/** Lo que el reproductor quiere que pase: el pedido común más lo propio del tocadiscos. */
+export type Objetivo = Pedido & {
+  /** Tamaño del disco: 7 pulgadas los sencillos, 12 los EP y álbumes. */
   formato: FormatoDisco;
-  /** Avance en el lado del disco (todas las canciones del lanzamiento), de 0 a 1. */
-  progreso: number;
-  /** Momento de la pausa (reloj de pared, ms). */
-  pausadoDesde: number | null;
-  /** El reproductor espera a que la aguja toque el disco para sonar. */
-  aterrizaje: { id: number; pendiente: boolean };
   /** Ángulo del brazo mientras la persona lo arrastra; null si no lo está arrastrando. */
   arrastre: number | null;
 };
@@ -70,17 +59,17 @@ export type EstadoTocadiscos = {
     prisa: number;
     ultimoCambio: number;
   };
-  /** Último pedido de aterrizaje ya revisado y último ya cumplido. */
+  /** Último pedido de espera ya revisado y último ya cumplido. */
   cicloPara: number;
   ultimoAterrizaje: number;
   /** Nada se movió en este fotograma. */
   quieto: boolean;
 };
 
-/** La aguja tocó el disco. Si `aterrizajeId` no es null, el reproductor puede empezar a sonar. */
+/** La aguja tocó el disco. Si `esperaId` no es null, el reproductor puede empezar a sonar. */
 export type EventoTocadiscos = {
   tipo: 'aguja-abajo';
-  aterrizajeId: number | null;
+  esperaId: number | null;
 };
 
 const limitar = (v: number, min: number, max: number) =>
@@ -127,8 +116,8 @@ export function estadoInstantaneo(
 ): EstadoTocadiscos {
   const girando =
     o.modo === 'sonando' || (o.modo === 'pausa' && !enPausaLarga(o, ahora));
-  const enSurco = o.discoId !== null && o.modo !== 'detenido';
-  const pendiente = o.aterrizaje.pendiente;
+  const enSurco = o.soporteId !== null && o.modo !== 'detenido';
+  const pendiente = o.espera.pendiente;
   const disco = geo.formatos[o.formato];
   return {
     velocidad: girando ? disco.vueltasPorSegundo : 0,
@@ -142,16 +131,16 @@ export function estadoInstantaneo(
       ciclo: false,
     },
     disco: {
-      id: o.discoId,
+      id: o.soporteId,
       formato: o.formato,
-      proximoId: o.discoId,
+      proximoId: o.soporteId,
       proximoFormato: o.formato,
       cambio: null,
       prisa: 1,
       ultimoCambio: -Infinity,
     },
-    cicloPara: o.aterrizaje.id,
-    ultimoAterrizaje: pendiente ? o.aterrizaje.id - 1 : o.aterrizaje.id,
+    cicloPara: o.espera.id,
+    ultimoAterrizaje: pendiente ? o.espera.id - 1 : o.espera.id,
     quieto: false,
   };
 }
@@ -174,10 +163,10 @@ export function avanzar(
       geo.formatos[formato].anguloBordeDisco,
       geo.formatos[proximoFormato].anguloBordeDisco,
     );
-  if (o.discoId !== null && o.discoId !== proximoId) {
+  if (o.soporteId !== null && o.soporteId !== proximoId) {
     const seguidas = cambio !== null || ahora - ultimoCambio < VENTANA_PRISA_MS;
     prisa = seguidas ? Math.min(PRISA_MAXIMA, prisa * 1.8) : 1;
-    proximoId = o.discoId;
+    proximoId = o.soporteId;
     proximoFormato = o.formato;
     ultimoCambio = ahora;
     if (id === null) {
@@ -239,7 +228,7 @@ export function avanzar(
   // 3. Brazo.
   // El disco ya está en el plato (aunque la funda vacía aún esté saliendo): el brazo puede volver.
   const discoListo =
-    id !== null && id === o.discoId && (cambio === null || cambio >= 5 / 6);
+    id !== null && id === o.soporteId && (cambio === null || cambio >= 5 / 6);
   const destino =
     o.modo === 'detenido' || id === null
       ? // Fin de la cola (o sin disco): el brazo vuelve a su soporte.
@@ -266,8 +255,8 @@ export function avanzar(
   let { cicloPara, ultimoAterrizaje } = previo;
   // Si el reproductor pide aterrizar y la aguja ya está apoyada (un salto corto),
   // hay que levantarla y volver a bajarla.
-  if (o.aterrizaje.pendiente && o.aterrizaje.id !== cicloPara) {
-    cicloPara = o.aterrizaje.id;
+  if (o.espera.pendiente && o.espera.id !== cicloPara) {
+    cicloPara = o.espera.id;
     if (elevacion === 0 && enPlato.sobreElDisco(angulo)) ciclo = true;
   }
 
@@ -311,12 +300,12 @@ export function avanzar(
       elevacion = bajar(elevacion);
       if (antes > 0 && elevacion === 0 && enPlato.sobreElDisco(angulo)) {
         const pendiente =
-          o.aterrizaje.pendiente && o.aterrizaje.id !== ultimoAterrizaje;
+          o.espera.pendiente && o.espera.id !== ultimoAterrizaje;
         eventos.push({
           tipo: 'aguja-abajo',
-          aterrizajeId: pendiente ? o.aterrizaje.id : null,
+          esperaId: pendiente ? o.espera.id : null,
         });
-        if (pendiente) ultimoAterrizaje = o.aterrizaje.id;
+        if (pendiente) ultimoAterrizaje = o.espera.id;
       }
     } else {
       elevacion = subir(elevacion);

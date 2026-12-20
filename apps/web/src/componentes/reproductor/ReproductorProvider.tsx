@@ -43,16 +43,16 @@ export type CancionEnCola = CancionPublica & {
   >;
 };
 
-/** Si la animación nunca avisa que la aguja tocó el disco, el sonido empieza igual. */
-export const ESPERA_MAXIMA_AGUJA_MS = 4000;
-/** Saltos más cortos que esto no levantan la aguja. */
+/** Si el tema nunca avisa que el aparato está listo, el sonido empieza igual. */
+export const ESPERA_MAXIMA_MS = 4000;
+/** Saltos más cortos que esto no hacen esperar al aparato (no levantan la aguja ni rebobinan). */
 const SALTO_QUE_LEVANTA_LA_AGUJA = 3;
 
 type EstadoReproductor = {
   cola: CancionEnCola[];
   indice: number;
   actual: CancionEnCola | null;
-  /** La persona quiere escuchar (aunque el sonido aún espere a la aguja). */
+  /** La persona quiere escuchar (aunque el sonido aún espere al aparato). */
   reproduciendo: boolean;
   /** El audio está sonando de verdad. */
   sonando: boolean;
@@ -65,8 +65,8 @@ type EstadoReproductor = {
   finDeCola: boolean;
   /** Momento de la pausa (ms), para que el plato frene a los 2 minutos. */
   pausadoDesde: number | null;
-  /** El sonido espera a que la aguja toque el disco. */
-  aterrizaje: { id: number; pendiente: boolean };
+  /** El sonido espera a que el aparato esté listo (la aguja tocó el disco, la cinta llegó al punto…). */
+  espera: { id: number; pendiente: boolean };
 };
 
 type AccionesReproductor = {
@@ -79,12 +79,12 @@ type AccionesReproductor = {
   buscar: (segundos: number) => void;
   expandir: () => void;
   cerrar: () => void;
-  /** Una piel visible (el tocadiscos) pide que el sonido espere a su aguja. */
-  activarEsperaDeAguja: (activa: boolean) => void;
-  /** La piel avisa que la aguja tocó el disco: puede empezar a sonar. */
-  confirmarAterrizaje: (id: number) => void;
-  /** La persona levantó la aguja con la mano: el sonido se detiene hasta que vuelva a bajar. */
-  esperarAguja: () => void;
+  /** Un tema visible pide que el sonido espere a su aparato. */
+  activarEspera: (activa: boolean) => void;
+  /** El tema avisa que el aparato está listo: puede empezar a sonar. */
+  confirmarListo: (id: number) => void;
+  /** La persona movió el aparato con la mano (levantó la aguja): el sonido se detiene hasta que esté listo otra vez. */
+  esperarAlAparato: () => void;
   /** Tiempo exacto de la canción, para animar sin esperar al evento timeupdate. */
   leerTiempo: () => number;
   leerVolumen: () => { volumen: number; silenciado: boolean };
@@ -124,12 +124,12 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [finDeCola, setFinDeCola] = useState(false);
   const [pausadoDesde, setPausadoDesde] = useState<number | null>(null);
-  const [aterrizaje, setAterrizaje] = useState({ id: 0, pendiente: false });
+  const [espera, setEspera] = useState({ id: 0, pendiente: false });
 
   const intencionRef = useRef<'sonar' | 'pausa'>('pausa');
   const esperaActiva = useRef(false);
-  const contadorAterrizaje = useRef(0);
-  const aterrizajePendiente = useRef(false);
+  const contadorEspera = useRef(0);
+  const esperaPendiente = useRef(false);
   const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -164,16 +164,15 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
 
   const cancelarEspera = useCallback(() => {
     clearTimeout(temporizador.current);
-    if (aterrizajePendiente.current) {
-      aterrizajePendiente.current = false;
-      setAterrizaje({ id: contadorAterrizaje.current, pendiente: false });
+    if (esperaPendiente.current) {
+      esperaPendiente.current = false;
+      setEspera({ id: contadorEspera.current, pendiente: false });
     }
   }, []);
 
-  const confirmarAterrizaje = useCallback(
+  const confirmarListo = useCallback(
     (id: number) => {
-      if (id !== contadorAterrizaje.current || !aterrizajePendiente.current)
-        return;
+      if (id !== contadorEspera.current || !esperaPendiente.current) return;
       cancelarEspera();
       if (intencionRef.current === 'sonar') tocar();
     },
@@ -182,16 +181,16 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
 
   const programarEspera = useCallback(() => {
     clearTimeout(temporizador.current);
-    const id = contadorAterrizaje.current;
+    const id = contadorEspera.current;
     temporizador.current = setTimeout(
-      () => confirmarAterrizaje(id),
-      ESPERA_MAXIMA_AGUJA_MS,
+      () => confirmarListo(id),
+      ESPERA_MAXIMA_MS,
     );
-  }, [confirmarAterrizaje]);
+  }, [confirmarListo]);
 
   /**
    * Safari solo deja sonar un audio más tarde si ya sonó una vez dentro de un toque.
-   * Como el sonido espera a la aguja (~1 s), en el primer toque se llama a play() y
+   * Como el sonido espera al aparato (~1 s), en el primer toque se llama a play() y
    * a pause() seguidos: no alcanza a oírse nada y el audio queda permitido.
    */
   const desbloquear = useCallback(() => {
@@ -214,11 +213,11 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       tocar();
       return;
     }
-    // El tocadiscos está a la vista: el sonido espera a que la aguja toque el disco.
+    // El aparato está a la vista: el sonido espera a que avise que está listo.
     pausarAudio();
-    contadorAterrizaje.current += 1;
-    aterrizajePendiente.current = true;
-    setAterrizaje({ id: contadorAterrizaje.current, pendiente: true });
+    contadorEspera.current += 1;
+    esperaPendiente.current = true;
+    setEspera({ id: contadorEspera.current, pendiente: true });
     desbloquear();
     programarEspera();
   }, [
@@ -295,7 +294,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       const salto = Math.abs(destino - el.currentTime);
       el.currentTime = destino;
       setTiempo(destino);
-      // Con el tocadiscos a la vista, un salto largo levanta la aguja y la vuelve a bajar.
+      // Con el aparato a la vista, un salto largo lo hace esperar (la aguja se levanta, la cinta corre).
       if (
         intencionRef.current === 'sonar' &&
         esperaActiva.current &&
@@ -351,19 +350,19 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     [buscar, cola.length, fijarIntencion, indice],
   );
 
-  const activarEsperaDeAguja = useCallback(
+  const activarEspera = useCallback(
     (activa: boolean) => {
       esperaActiva.current = activa;
       // Si la piel deja de verse mientras esperaba, el sonido empieza ya.
-      if (!activa && aterrizajePendiente.current)
-        confirmarAterrizaje(contadorAterrizaje.current);
+      if (!activa && esperaPendiente.current)
+        confirmarListo(contadorEspera.current);
     },
-    [confirmarAterrizaje],
+    [confirmarListo],
   );
 
-  const esperarAguja = useCallback(() => {
+  const esperarAlAparato = useCallback(() => {
     if (!esperaActiva.current || intencionRef.current !== 'sonar') return;
-    if (aterrizajePendiente.current) programarEspera();
+    if (esperaPendiente.current) programarEspera();
     else pedirSonido();
   }, [pedirSonido, programarEspera]);
 
@@ -406,7 +405,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       error,
       finDeCola,
       pausadoDesde,
-      aterrizaje,
+      espera,
       reproducir,
       alternar,
       anterior,
@@ -414,9 +413,9 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       buscar,
       expandir: () => setExpandido(true),
       cerrar: () => setExpandido(false),
-      activarEsperaDeAguja,
-      confirmarAterrizaje,
-      esperarAguja,
+      activarEspera,
+      confirmarListo,
+      esperarAlAparato,
       leerTiempo,
       leerVolumen,
       irA,
@@ -434,15 +433,15 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       error,
       finDeCola,
       pausadoDesde,
-      aterrizaje,
+      espera,
       reproducir,
       alternar,
       anterior,
       siguiente,
       buscar,
-      activarEsperaDeAguja,
-      confirmarAterrizaje,
-      esperarAguja,
+      activarEspera,
+      confirmarListo,
+      esperarAlAparato,
       leerTiempo,
       leerVolumen,
       irA,
