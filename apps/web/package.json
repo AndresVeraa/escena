@@ -11,7 +11,8 @@
     "test": "vitest run",
     "capas:tocadiscos": "node scripts/preparar-capas-tocadiscos.mjs && node scripts/generar-crujido.mjs",
     "sonidos:casete": "node scripts/generar-sonidos-casete.mjs",
-    "envolventes:demo": "node scripts/generar-envolventes-demo.mjs"
+    "envolventes:demo": "node scripts/generar-envolventes-demo.mjs",
+    "capas:casete": "node scripts/preparar-capas-casete.mjs"
   },
   "dependencies": {
     "@escena/diseno": "workspace:*",

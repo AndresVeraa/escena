@@ -1,29 +1,82 @@
 {
-  "version": 1,
+  "version": 2,
   "lienzo": 1024,
-  "recorte": { "x": 40, "y": 96, "ancho": 944, "alto": 832 },
-  "puerta": { "x": 172, "y": 140, "ancho": 680, "alto": 420 },
-  "casete": { "x": 212, "y": 160, "ancho": 600, "alto": 381 },
+  "recorte": { "x": 72, "y": 106, "ancho": 880, "alto": 812 },
+  "puerta": { "x": 288, "y": 249, "ancho": 448, "alto": 259 },
+  "casete": { "x": 310, "y": 249, "ancho": 404, "alto": 259 },
+  "etiqueta": {
+    "x": 333,
+    "y": 270,
+    "ancho": 357,
+    "alto": 166,
+    "titulo": { "y": 312, "tamano": 34 },
+    "artista": { "y": 426, "tamano": 22 }
+  },
   "carretes": {
-    "izquierdo": { "x": 384.7, "y": 327 },
-    "derecho": { "x": 639.3, "y": 327 },
-    "radioEje": 36,
-    "rollo": { "eje": 46, "lleno": { "normal": 120, "corto": 86 } }
+    "izquierdo": { "x": 424, "y": 365 },
+    "derecho": { "x": 600, "y": 365 },
+    "radioEje": 23,
+    "rollo": { "eje": 30, "lleno": { "normal": 75, "corto": 56 } }
   },
   "teclas": {
-    "x": 172,
-    "y": 600,
-    "ancho": 120,
-    "alto": 88,
-    "separacion": 20,
-    "hundimiento": 12
+    "y": 612,
+    "alto": 66,
+    "huecos": [
+      { "x": 274, "ancho": 69 },
+      { "x": 361, "ancho": 63 },
+      { "x": 440, "ancho": 63 },
+      { "x": 519, "ancho": 64 },
+      { "x": 599, "ancho": 64 },
+      { "x": 680, "ancho": 69 }
+    ],
+    "margen": 7,
+    "icono": { "y": 631, "tamano": 15 },
+    "hundimiento": 6
   },
   "medidores": {
-    "izquierdo": { "x": 172, "y": 728, "ancho": 250, "alto": 160 },
-    "derecho": { "x": 602, "y": 728, "ancho": 250, "alto": 160 },
-    "angulo": 48
+    "pivote": { "x": 276.5, "y": 855 },
+    "separacion": 469,
+    "angulo": 40
   },
-  "contador": { "x": 452, "y": 790, "ancho": 120, "alto": 56 },
+  "contador": { "x": 446, "y": 780, "ancho": 85, "alto": 32 },
+  "capas": {
+    "cuerpo": {
+      "url": "/temas/casete/cuerpo.webp",
+      "x": 72,
+      "y": 106,
+      "ancho": 880,
+      "alto": 812
+    },
+    "casete": {
+      "url": "/temas/casete/casete.webp",
+      "x": 306,
+      "y": 245,
+      "ancho": 412,
+      "alto": 267
+    },
+    "tecla": {
+      "url": "/temas/casete/tecla.webp",
+      "x": 264,
+      "y": 608,
+      "ancho": 96,
+      "alto": 75
+    },
+    "caraMedidor": {
+      "url": "/temas/casete/cara-medidor.webp",
+      "x": 150,
+      "y": 721,
+      "ancho": 251,
+      "alto": 147
+    },
+    "agujaMedidor": {
+      "url": "/temas/casete/aguja-medidor.webp",
+      "x": 259,
+      "y": 743,
+      "ancho": 36,
+      "alto": 151
+    },
+    "ejeCarrete": { "url": "/temas/casete/eje-carrete.webp" }
+  },
   "sonidos": {
     "tecla": "/temas/casete/tecla.wav",
     "cinta": "/temas/casete/cinta.wav"

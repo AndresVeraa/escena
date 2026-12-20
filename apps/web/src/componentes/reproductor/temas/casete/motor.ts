@@ -12,6 +12,7 @@ import { cuentaDelContador, giro, posicionEnCinta, type Rollo } from './cinta';
 export type FormatoCasete = 'corto' | 'normal';
 
 export const TECLAS = [
+  'expulsar',
   'retroceder',
   'reproducir',
   'adelantar',
@@ -110,6 +111,7 @@ export function posicionesCambio(cambio: number | null) {
 }
 
 const sinTeclas = (): Record<Tecla, number> => ({
+  expulsar: 0,
   retroceder: 0,
   reproducir: 0,
   adelantar: 0,
@@ -132,7 +134,7 @@ function teclasPedidas(
   e: Pick<EstadoCasete, 'casete' | 'bobinado'>,
 ): Set<Tecla> {
   const { id, cambio } = e.casete;
-  if (cambio !== null) return new Set(cambio < 0.15 ? ['detener'] : []);
+  if (cambio !== null) return new Set(cambio < 0.15 ? ['expulsar'] : []);
   if (id === null) return new Set();
   if (e.bobinado) return new Set([e.bobinado]);
   if (o.modo === 'sonando') return new Set(['reproducir']);

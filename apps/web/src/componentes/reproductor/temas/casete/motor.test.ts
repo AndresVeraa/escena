@@ -219,7 +219,7 @@ describe('cambio de casete', () => {
       espera: { id: 3, pendiente: true },
     });
     const { fotogramas, eventos, final } = simular(desde, pedido, 3);
-    expect(fotogramas[2]!.estado.teclas.detener).toBeGreaterThan(0);
+    expect(fotogramas[2]!.estado.teclas.expulsar).toBeGreaterThan(0);
     // Mientras el casete está fuera, la puerta está abierta.
     const fuera = fotogramas.find(
       (f) => posicionesCambio(f.estado.casete.cambio).casete > 0.9,

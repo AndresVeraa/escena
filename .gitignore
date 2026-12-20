@@ -38,3 +38,4 @@ next-env.d.ts
 
 # Borradores de las capas de los temas (no se publican)
 diseno/capas/tocadiscos/borradores/
+diseno/capas/casete/borradores/

@@ -4,9 +4,11 @@ import datos from './tema.json';
 
 /**
  * Manifiesto del tema casete. Todas las medidas están en píxeles del lienzo cuadrado
- * de las capas, como el del tocadiscos. Mientras no lleguen las capas realistas de
- * Gemini, la escena se dibuja en código con estas mismas medidas; después se ajustan
- * en el calibrador.
+ * de las capas (1024, el de cuerpo.png). Se ajusta en /diseno/calibrar.
+ *
+ * Orden de las capas, de atrás hacia adelante (diseno/capas/casete/geometria.md):
+ * fondo de la puerta · rollos de cinta · ejes · casete y etiqueta · acrílico ·
+ * caras de los medidores · agujas · cifras del contador · cuerpo · teclas.
  */
 const punto = z.object({ x: z.number(), y: z.number() });
 const caja = z.object({
@@ -15,21 +17,30 @@ const caja = z.object({
   ancho: z.number().positive(),
   alto: z.number().positive(),
 });
+/** Una capa recortada: su archivo y la caja del lienzo donde va. */
+const capa = caja.extend({
+  url: z.string().regex(/^\/temas\/casete\/[a-z0-9-]+\.webp$/),
+});
 const sonido = z.string().regex(/^\/temas\/casete\/[a-z0-9-]+\.wav$/);
+const texto = z.object({ y: z.number(), tamano: z.number().positive() });
 
 export const manifiestoCaseteSchema = z
   .object({
-    version: z.literal(1),
+    version: z.literal(2),
     lienzo: z.number().int().positive(),
     recorte: caja,
+    /** Hueco de la puerta (fondo oscuro y acrílico). */
     puerta: caja,
+    /** Casete en su lugar. */
     casete: caja,
+    /** Etiqueta crema donde va el nombre del lanzamiento, escrito con Caveat. */
+    etiqueta: caja.extend({ titulo: texto, artista: texto }),
     carretes: z.object({
       izquierdo: punto,
       derecho: punto,
-      /** El eje blanco con dientes que gira. */
+      /** Radio del eje blanco que gira (el hueco del casete). */
       radioEje: z.number().positive(),
-      /** Rollo de cinta: radio donde empieza y radio con toda la cinta, por formato. */
+      /** Rollo de cinta: radio vacío y radio con toda la cinta, por formato. */
       rollo: z.object({
         eje: z.number().positive(),
         lleno: z.object({
@@ -39,21 +50,36 @@ export const manifiestoCaseteSchema = z
       }),
     }),
     teclas: z.object({
-      x: z.number(),
       y: z.number(),
-      ancho: z.number().positive(),
       alto: z.number().positive(),
-      separacion: z.number().min(0),
+      /** Los seis huecos, en orden: expulsar, retroceder, reproducir, adelantar, detener, pausa. */
+      huecos: z
+        .array(z.object({ x: z.number(), ancho: z.number().positive() }))
+        .length(6),
+      /** Cuánto sobresale la tecla de su hueco por cada lado. */
+      margen: z.number().min(0),
+      icono: texto,
       /** Cuánto baja una tecla hundida. */
       hundimiento: z.number().min(0),
     }),
     medidores: z.object({
-      izquierdo: caja,
-      derecho: caja,
+      /** Pivote de la aguja izquierda; la derecha es la misma, desplazada. */
+      pivote: punto,
+      separacion: z.number().positive(),
       /** Recorrido de la aguja a cada lado de la vertical, en grados. */
       angulo: z.number().min(10).max(80),
     }),
     contador: caja,
+    capas: z.object({
+      cuerpo: capa,
+      casete: capa,
+      /** Alineada con el primer hueco; en los demás se ajusta su ancho. */
+      tecla: capa,
+      caraMedidor: capa,
+      agujaMedidor: capa,
+      /** Centrada en su propio lienzo, porque gira. */
+      ejeCarrete: z.object({ url: capa.shape.url }),
+    }),
     sonidos: z.object({ tecla: sonido, cinta: sonido }),
   })
   .strict()
@@ -68,6 +94,18 @@ export const manifiestoCaseteSchema = z
       m.carretes.rollo.lleno.normal + m.carretes.rollo.eje <
       m.carretes.derecho.x - m.carretes.izquierdo.x,
     { message: 'Un rollo lleno y uno vacío no pueden tocarse.' },
+  )
+  .refine(
+    (m) =>
+      m.teclas.huecos.every(
+        (h, i) =>
+          i === 0 ||
+          h.x >= m.teclas.huecos[i - 1]!.x + m.teclas.huecos[i - 1]!.ancho,
+      ),
+    {
+      message:
+        'Los huecos de las teclas van de izquierda a derecha sin cruzarse.',
+    },
   );
 
 export type ManifiestoCasete = z.infer<typeof manifiestoCaseteSchema>;
@@ -83,5 +121,24 @@ export function geometriaCasete(m: ManifiestoCasete): GeometriaCasete {
       normal: { eje: eje / lleno.normal, lleno: 1 },
       corto: { eje: eje / lleno.normal, lleno: lleno.corto / lleno.normal },
     },
+  };
+}
+
+/**
+ * Dónde va la imagen de la tecla sobre el hueco `i`: viene alineada con el primero,
+ * así que en los demás se estira o encoge hasta su ancho (más el margen).
+ */
+export function cajaDeTecla(m: ManifiestoCasete, i: number) {
+  const { huecos, margen } = m.teclas;
+  const primero = huecos[0]!;
+  const hueco = huecos[i] ?? primero;
+  const escala = (hueco.ancho + 2 * margen) / (primero.ancho + 2 * margen);
+  const { tecla } = m.capas;
+  return {
+    x: hueco.x - margen + (tecla.x - (primero.x - margen)) * escala,
+    y: tecla.y,
+    ancho: tecla.ancho * escala,
+    alto: tecla.alto,
+    centro: hueco.x + hueco.ancho / 2,
   };
 }
