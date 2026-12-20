@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TEMAS_REPRODUCTOR } from './reproductor.js';
 import { slugArtistaSchema } from './slug.js';
 
 /** Enlace externo: solo https (nada de javascript: ni data:). */
@@ -42,6 +43,8 @@ export const cancionPublicaSchema = z.object({
     .positive()
     .max(60 * 60),
   audioUrl: urlRecursoSchema,
+  /** Envolvente del volumen (ver envolventeSchema), para los medidores del casete. */
+  envolventeUrl: urlRecursoSchema.nullable(),
   /** La historia detrás de la canción, contada por el artista. */
   historia: z.string().max(5000).nullable(),
   explicito: z.boolean(),
@@ -132,6 +135,8 @@ export const artistaPublicoSchema = z
       )
       .max(PLATAFORMAS.length),
     botonDinamico: botonDinamicoSchema,
+    /** Tema del reproductor que eligió el artista (quien escucha puede cambiarlo). */
+    tema: z.enum(TEMAS_REPRODUCTOR),
     /** Del más reciente al más antiguo. */
     lanzamientos: z.array(lanzamientoPublicoSchema).max(50),
     fechas: z.array(fechaPublicaSchema).max(50),

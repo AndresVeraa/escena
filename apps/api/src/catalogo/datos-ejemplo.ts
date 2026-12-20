@@ -27,6 +27,7 @@ const artistaDeEjemplo: ArtistaPublico = {
     { plataforma: 'soundcloud', url: 'https://soundcloud.com' },
   ],
   botonDinamico: { tipo: 'compartir' },
+  tema: 'tocadiscos',
   lanzamientos: [
     {
       id: 'entre-rios',
@@ -40,6 +41,7 @@ const artistaDeEjemplo: ArtistaPublico = {
           titulo: 'Atardecer en el Zulia',
           duracionSegundos: 44,
           audioUrl: '/demo/atardecer-en-el-zulia.wav',
+          envolventeUrl: '/demo/envolventes/atardecer-en-el-zulia.json',
           historia:
             'Así se vería la historia de una canción. El artista cuenta dónde nació, qué estaba viviendo y a quién se la dedicó. Por ejemplo: «La escribí una tarde de calor, mirando el río desde el puente. Quería que sonara como el final de un día largo.»',
           explicito: false,
@@ -49,6 +51,7 @@ const artistaDeEjemplo: ArtistaPublico = {
           titulo: 'Calle Diez',
           duracionSegundos: 45,
           audioUrl: '/demo/calle-diez.wav',
+          envolventeUrl: '/demo/envolventes/calle-diez.json',
           historia:
             'Aquí el artista puede contar cómo se grabó: en qué estudio, con quién tocó y qué salió mal antes de que saliera bien.',
           explicito: false,
@@ -58,6 +61,7 @@ const artistaDeEjemplo: ArtistaPublico = {
           titulo: 'Brisa del Pamplonita',
           duracionSegundos: 38,
           audioUrl: '/demo/brisa-del-pamplonita.wav',
+          envolventeUrl: '/demo/envolventes/brisa-del-pamplonita.json',
           historia: null,
           explicito: false,
         },

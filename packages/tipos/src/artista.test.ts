@@ -12,6 +12,7 @@ const cancion = (id: string): CancionPublica => ({
   titulo: `Canción ${id}`,
   duracionSegundos: 180,
   audioUrl: `/demo/${id}.wav`,
+  envolventeUrl: null,
   historia: null,
   explicito: false,
 });
@@ -41,6 +42,7 @@ const artista = (lanzamientos: LanzamientoPublico[]): ArtistaPublico => ({
   colores: { primario: '#0F3A42', secundario: '#9E4718' },
   enlaces: [],
   botonDinamico: { tipo: 'compartir' },
+  tema: 'tocadiscos',
   lanzamientos,
   fechas: [],
 });
@@ -137,5 +139,17 @@ describe('artistaPublicoSchema', () => {
 
   it('acepta un artista sin lanzamientos todavía', () => {
     expect(artistaPublicoSchema.safeParse(artista([])).success).toBe(true);
+  });
+});
+
+describe('tema del reproductor', () => {
+  it('solo acepta los temas que existen', () => {
+    const base = artistaPublicoSchema.parse(artista([]));
+    expect(
+      artistaPublicoSchema.safeParse({ ...base, tema: 'casete' }).success,
+    ).toBe(true);
+    expect(
+      artistaPublicoSchema.safeParse({ ...base, tema: 'rocola' }).success,
+    ).toBe(false);
   });
 });

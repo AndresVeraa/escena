@@ -43,6 +43,11 @@ describe('GET /artistas/:slug (e2e)', () => {
     expect(
       r.body.lanzamientos[0].canciones.map((c: { id: string }) => c.id),
     ).toEqual(['atardecer-en-el-zulia', 'calle-diez', 'brisa-del-pamplonita']);
+    // El artista eligió el tocadiscos; cada canción trae la envolvente para los medidores del casete.
+    expect(r.body.tema).toBe('tocadiscos');
+    expect(r.body.lanzamientos[0].canciones[1].envolventeUrl).toBe(
+      '/demo/envolventes/calle-diez.json',
+    );
   });
 
   it('no distingue mayúsculas', async () => {
