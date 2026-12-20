@@ -69,40 +69,19 @@ export default function PaginaDiseno() {
         </p>
       </header>
 
-      <Seccion titulo="Logo (pendiente de aprobar)">
+      <Seccion titulo="Logo">
         <p className="text-texto-secundario">
-          Redibujado a partir del sistema de diseño v1. Sobre el fondo obsidiana, las piezas negras
-          casi no se ven. Elige una opción para fondos oscuros.
+          Versión B en fondos oscuros (piezas negras en blanco cálido) y versión A en fondos claros.
         </p>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2">
           <Tarjeta className="flex flex-col items-center gap-4">
             <Logo tamano={64} />
-            <p className="text-center text-cuerpo font-semibold">A · Original</p>
-            <p className="text-center text-texto-secundario">Piezas en negro #121212, como el mockup.</p>
+            <p className="text-center text-cuerpo font-semibold">Fondo oscuro · versión B</p>
           </Tarjeta>
-          <Tarjeta className="flex flex-col items-center gap-4">
-            <Logo tamano={64} colorPiezasOscuras="#FAF8F5" />
-            <p className="text-center text-cuerpo font-semibold">B · Blanco cálido</p>
-            <p className="text-center text-texto-secundario">Las piezas negras pasan a #FAF8F5 en fondos oscuros.</p>
-          </Tarjeta>
-          <Tarjeta
-            className="flex flex-col items-center gap-4"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 20% 20%, var(--degradado-primario), transparent 70%), radial-gradient(circle at 90% 30%, var(--degradado-secundario), transparent 60%)",
-            }}
-          >
-            <Logo tamano={64} />
-            {/* Velo de al menos 50% detrás del texto sobre degradado. */}
-            <div className="flex flex-col gap-4 rounded-sm bg-fondo/60 p-2">
-              <p className="text-center text-cuerpo font-semibold">C · Original sobre degradado</p>
-              <p className="text-center text-texto">Como en «Muy pronto»: el degradado deja ver el negro.</p>
-            </div>
-          </Tarjeta>
-        </div>
-        <div className="flex flex-wrap items-center gap-6 rounded-lg bg-marca-blanco p-6">
-          <Logo tamano={48} conTexto={false} />
-          <span className="text-cuerpo text-marca-negro">Sobre fondo claro (referencia)</span>
+          <div className="flex flex-col items-center gap-4 rounded-lg bg-marca-blanco p-6">
+            <Logo tamano={64} fondo="claro" />
+            <p className="text-center text-cuerpo font-semibold text-marca-negro">Fondo claro · versión A</p>
+          </div>
         </div>
       </Seccion>
 

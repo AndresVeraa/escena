@@ -3,7 +3,7 @@
 Detalles que no se le piden a Gemini para no gastar intentos. Se resuelven directamente en el código.
 
 ## Generales
-- **Logo:** un solo archivo SVG, el del sistema de diseño v1 (figura geométrica roja, amarilla y negra). Las imágenes muestran variaciones; se ignoran.
+- **Logo:** un solo archivo SVG, el del sistema de diseño v1 (figura geométrica roja, amarilla y negra). Las imágenes muestran variaciones; se ignoran. Redibujado en `apps/web/src/componentes/ui/Logo.tsx`. **En fondos oscuros, las dos piezas negras van en blanco cálido `#FAF8F5` (versión B); en fondos claros, en negro `#121212` (versión A).** Aprobado el 19 de diciembre de 2026.
 - **Textos deformados** de las imágenes (corchetes en pestañas, palabras raras): se usan los textos de las especificaciones escritas.
 - **Datos de ejemplo** que cambian entre imágenes (foto o género de Camilo Ríos): sin importancia.
 

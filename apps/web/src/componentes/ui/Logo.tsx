@@ -6,10 +6,10 @@ type PropsLogo = {
   /** Alto de la figura en píxeles. */
   tamano?: number;
   /**
-   * Color de las dos piezas negras. Sobre el fondo obsidiana casi no se ven,
-   * por eso se puede cambiar (pendiente de decidir cuál queda como oficial).
+   * Fondo sobre el que va el logo. En fondo oscuro, las dos piezas negras pasan a
+   * blanco cálido para que se vean (versión B); en fondo claro quedan negras (versión A).
    */
-  colorPiezasOscuras?: string;
+  fondo?: "oscuro" | "claro";
   className?: string;
 };
 
@@ -17,9 +17,10 @@ type PropsLogo = {
 export function Logo({
   conTexto = true,
   tamano = 40,
-  colorPiezasOscuras = "#121212",
+  fondo = "oscuro",
   className,
 }: PropsLogo) {
+  const colorPiezasOscuras = fondo === "oscuro" ? "#FAF8F5" : "#121212";
   return (
     <span className={unirClases("inline-flex items-center gap-3", className)}>
       <svg
@@ -39,7 +40,10 @@ export function Logo({
       </svg>
       {conTexto && (
         <span
-          className="font-display font-bold leading-none tracking-tight text-texto"
+          className={unirClases(
+            "font-display font-bold leading-none tracking-tight",
+            fondo === "oscuro" ? "text-texto" : "text-marca-negro",
+          )}
           style={{ fontSize: tamano * 0.8 }}
         >
           Escena
