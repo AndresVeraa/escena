@@ -17,13 +17,15 @@ export const PAUSA_MAXIMA_MS = 120_000;
 /** Tiempos del brazo, en segundos (se acortan con prisa). */
 const T_SUBIR = 0.25;
 const T_BAJAR = 0.35;
-const VELOCIDAD_MAXIMA_BRAZO = 40; // grados por segundo
+const VELOCIDAD_MAXIMA_BRAZO = 60; // grados por segundo
 const VELOCIDAD_MINIMA_BRAZO = 6;
 const RIGIDEZ_BRAZO = 5;
 /** Diferencias menores a esta (en grados) son el avance normal de la canción: la aguja sigue el surco. */
 const UMBRAL_SEGUIMIENTO = 0.8;
 /** Cambio de disco entre canciones: funda entra, disco sale, entra el otro… */
-const DURACION_CAMBIO = 1.5;
+const DURACION_CAMBIO = 1;
+/** Entre canciones, el brazo espera levantado este tanto (en grados) por fuera del disco. */
+const MARGEN_FUERA_DEL_DISCO = 1.5;
 /** Si se piden canciones seguidas dentro de esta ventana, la animación se acelera. */
 const VENTANA_PRISA_MS = 3000;
 const PRISA_MAXIMA = 4;
@@ -212,16 +214,29 @@ export function avanzar(
     : previo.anguloDisco;
 
   // 3. Brazo.
-  const discoListo = cambio === null && id !== null && id === o.discoId;
+  // El disco ya está en el plato (aunque la funda vacía aún esté saliendo): el brazo puede volver.
+  const discoListo =
+    id !== null && id === o.discoId && (cambio === null || cambio >= 5 / 6);
   const destino =
-    !discoListo || o.modo === 'detenido'
-      ? { angulo: 0, apoyar: true }
-      : {
-          angulo: geo.anguloParaProgreso(o.progreso),
-          // Como una persona: baja la aguja cuando el plato ya va a su velocidad.
-          apoyar:
-            o.modo === 'sonando' && velocidad >= 0.95 * VUELTAS_POR_SEGUNDO,
-        };
+    o.modo === 'detenido' || id === null
+      ? // Fin de la cola (o sin disco): el brazo vuelve a su soporte.
+        { angulo: 0, apoyar: true }
+      : !discoListo
+        ? // Cambio de canción: espera levantado justo por fuera del disco, para volver rápido.
+          // Si ya estaba más afuera (en su soporte), no se mueve hacia el disco.
+          {
+            angulo: Math.min(
+              Math.max(0, previo.brazo.angulo),
+              geo.anguloBordeDisco - MARGEN_FUERA_DEL_DISCO,
+            ),
+            apoyar: previo.brazo.elevacion === 0 && previo.brazo.angulo <= 0,
+          }
+        : {
+            angulo: geo.anguloParaProgreso(o.progreso),
+            // Como una persona: baja la aguja cuando el plato ya va a su velocidad.
+            apoyar:
+              o.modo === 'sonando' && velocidad >= 0.95 * VUELTAS_POR_SEGUNDO,
+          };
 
   let { angulo, elevacion, ciclo } = previo.brazo;
   let { cicloPara, ultimoAterrizaje } = previo;

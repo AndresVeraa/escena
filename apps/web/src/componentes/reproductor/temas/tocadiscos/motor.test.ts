@@ -231,7 +231,11 @@ describe('cambio de canción', () => {
     expect(vioElCambio).toBe(true);
     expect(final.disco).toMatchObject({ id: 'b', cambio: null });
     expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 4 })]);
-    expect(eventos[0]!.t).toBeLessThan(4);
+    // Unos 2 segundos desde que se pide la canción hasta que suena (decidido el 20 de diciembre de 2026).
+    expect(eventos[0]!.t).toBeLessThan(2.2);
+    // Entre canciones el brazo no vuelve a su soporte: espera levantado junto al disco.
+    const masAfuera = Math.min(...fotogramas.map((f) => f.estado.brazo.angulo));
+    expect(masAfuera).toBeGreaterThan(geo.anguloBordeDisco - 2);
     expect(final.brazo.angulo).toBeCloseTo(geo.anguloInicio, 5);
   });
 
