@@ -42,23 +42,26 @@ La base y el brazo comparten el mismo lienzo que la referencia. El plato y el di
 
 ## Casetera
 
-Vista **frontal exacta**: la cámara mira de frente, sin perspectiva.
+Vista **frontal exacta**: la cámara mira de frente, sin perspectiva. Proporción casi cuadrada (como el tocadiscos), para que llene la pantalla del celular: la puerta del casete arriba al centro, la fila de teclas debajo y los dos medidores y el contador abajo.
 
-Materiales: cuerpo de aluminio cepillado plateado con frente negro mate, puerta del casete con ventana de acrílico ahumado, teclas mecánicas plateadas y dos medidores de aguja con fondo crema iluminado en ámbar cálido.
+Materiales: frente de aluminio cepillado plateado, detalles en negro mate, teclas mecánicas plateadas, medidores de aguja con fondo crema iluminado en ámbar cálido y un contador mecánico de tres dígitos.
+
+**Importante: nada de plástico o vidrio transparente.** Sobre el fondo verde, lo transparente se tiñe de verde y no se puede recortar. Las ventanas van vacías (en verde) y el código dibuja el acrílico, los carretes y la cinta.
 
 ### Pedido 3 · Referencia completa
-Genera la casetera completa de frente, con un casete transparente adentro, las teclas arriba y los dos medidores a la derecha.
+Genera la casetera completa de frente, con un casete adentro visible a través de la puerta, las teclas en fila y los dos medidores con el contador entre ellos. Sin letras, números, logos ni marcas (en los medidores solo rayitas de escala).
 
 ### Pedido 4 · Capas (a partir de la referencia aprobada)
-Con exactamente el mismo diseño, escala, luz y posición de la imagen anterior, genera por separado:
+En cada pedido agrega: "Misma escala, luz, posición y encuadre de la referencia. Solo la pieza pedida; todo lo demás verde #00FF00. Sin reflejos fuertes."
 
-1. `cuerpo.png`: la casetera sin casete, con la puerta vacía, sin teclas y con los medidores vacíos (sin agujas).
-2. `casete.png`: el casete solo, de frente, de plástico transparente ahumado. La zona de la etiqueta debe ser un rectángulo de papel crema liso, sin nada escrito. **Sin carretes ni cinta adentro**: deben verse los dos huecos redondos.
-3. `eje-carrete.png`: un solo eje de carrete blanco con sus dientes, visto de frente, perfectamente circular y centrado en la imagen. Se usa para los dos carretes.
-4. `tecla.png`: una sola tecla mecánica plateada, levantada, vista de frente. El código pone el ícono encima y la hunde al presionarla.
-5. `aguja-medidor.png`: solo la aguja negra de un medidor, en vertical, con el punto de giro en el centro inferior de la imagen.
+1. `cuerpo.png`: la casetera sin casete y sin teclas. La ventana de la puerta, los huecos de las teclas, las caras de los medidores (sin agujas) y la ventanita del contador (sin números) quedan vacíos, en verde.
+2. `casete.png`: solo el casete, de frente, de plástico **opaco** negro con una etiqueta de papel crema lisa, sin nada escrito. La ventana central y los dos huecos de los carretes, vacíos en verde.
+3. `eje-carrete.png`: un solo eje de carrete blanco con sus dientes, de frente, perfectamente circular. Esta es la única pieza que va **centrada** en la imagen, porque es la que gira.
+4. `tecla.png`: una sola tecla mecánica plateada, levantada, de frente, sin símbolo (el código pone el ícono).
+5. `cara-medidor.png`: la cara de un medidor, fondo crema iluminado con rayitas de escala, sin números ni letras, sin aguja.
+6. `aguja-medidor.png`: solo la aguja negra de un medidor, en vertical.
 
-La cinta café que se va pasando de un carrete al otro la dibuja el código, para que su tamaño cambie con la canción.
+La cinta café que se pasa de un carrete al otro, el acrílico de las ventanas y los números del contador los dibuja el código.
 
 ---
 
