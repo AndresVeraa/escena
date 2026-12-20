@@ -19,7 +19,11 @@
 @utility fondo-atmosferico {
   background-image:
     radial-gradient(60% 70% at 10% 20%, var(--degradado-primario), transparent),
-    radial-gradient(55% 65% at 90% 25%, var(--degradado-secundario), transparent);
+    radial-gradient(
+      55% 65% at 90% 25%,
+      var(--degradado-secundario),
+      transparent
+    );
   background-size: 130% 130%;
   background-repeat: no-repeat;
   animation: deriva 40s ease-in-out infinite alternate;
@@ -37,4 +41,59 @@
 
 @utility aparecer {
   animation: aparecer 200ms var(--ease-estandar) both;
+}
+
+/* Degradado del artista: sus colores llegan como variables (--artista-*).
+   Sin ellas, usa el degradado de ejemplo de los tokens. */
+@utility degradado-artista {
+  background-color: var(--color-fondo);
+  background-image:
+    radial-gradient(
+      70% 80% at 15% 10%,
+      var(--artista-primario, var(--degradado-primario)),
+      transparent
+    ),
+    radial-gradient(
+      60% 70% at 90% 20%,
+      var(--artista-secundario, var(--degradado-secundario)),
+      transparent
+    );
+  background-size: 130% 130%;
+  background-repeat: no-repeat;
+  animation: deriva 40s ease-in-out infinite alternate;
+}
+
+/* Tocadiscos: 33⅓ vueltas por minuto = una vuelta cada 1,8 s. */
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tocadiscos-disco {
+  transform-box: view-box;
+  transform-origin: 150px 165px;
+  animation: girar 1.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.tocadiscos-disco[data-girando='true'] {
+  animation-play-state: running;
+}
+
+/* El brazo se mueve suave al reanudar o saltar, pero no mientras se arrastra. */
+.tocadiscos-brazo {
+  transition: transform 300ms var(--ease-estandar);
+}
+
+.tocadiscos-brazo[data-arrastrando='true'] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Con "reducir movimiento", el disco no gira y los degradados quedan quietos. */
+  .tocadiscos-disco,
+  .degradado-artista {
+    animation: none;
+  }
 }

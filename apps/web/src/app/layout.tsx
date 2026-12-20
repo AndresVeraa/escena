@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
+import { BarraReproductor } from '@/componentes/reproductor/BarraReproductor';
+import { ReproductorExpandido } from '@/componentes/reproductor/ReproductorExpandido';
+import { ReproductorProvider } from '@/componentes/reproductor/ReproductorProvider';
 import { fuenteAcento, fuenteDisplay, fuenteSans } from './fuentes';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Escena · Muy pronto',
+  title: { default: 'Escena · Muy pronto', template: '%s · Escena' },
   description:
     'La casa de la música independiente. Lanzamiento en Cúcuta y Norte de Santander.',
 };
@@ -24,7 +27,14 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       lang="es-CO"
       className={`${fuenteDisplay.variable} ${fuenteSans.variable} ${fuenteAcento.variable} h-full`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* Un solo reproductor para toda la web: la música sigue al cambiar de página. */}
+        <ReproductorProvider>
+          {children}
+          <BarraReproductor />
+          <ReproductorExpandido />
+        </ReproductorProvider>
+      </body>
     </html>
   );
 }
