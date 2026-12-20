@@ -8,7 +8,9 @@ import {
   IconoSubir,
 } from '@/componentes/ui';
 import { BarraProgreso } from './BarraProgreso';
+import { NOMBRES_TEMA_REPRODUCTOR } from '@escena/tipos';
 import { useReproductor } from './ReproductorProvider';
+import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
 
 /** Barra del reproductor (72 px). Aparece cuando hay algo sonando y sigue al navegar. */
 export function BarraReproductor() {
@@ -23,6 +25,7 @@ export function BarraReproductor() {
     cola,
     indice,
   } = useReproductor();
+  const [eleccion] = useEleccionTema();
   if (!actual) return null;
 
   const botonIcono =
@@ -90,9 +93,14 @@ export function BarraReproductor() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          {/* Por ahora hay un solo tema: se muestra, pero no se ofrece cambiarlo. */}
+          {/* El tema se cambia en el reproductor abierto; aquí solo se muestra. */}
           <span className="rounded-full border border-borde bg-superficie px-3 py-1 text-texto-secundario">
-            Tema: Tocadiscos
+            Tema:{' '}
+            {
+              NOMBRES_TEMA_REPRODUCTOR[
+                temaQueSeVe(eleccion, actual.artista.tema)
+              ]
+            }
           </span>
           <button
             type="button"

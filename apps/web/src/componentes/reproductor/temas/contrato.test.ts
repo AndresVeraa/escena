@@ -20,6 +20,7 @@ const cancion = (
   titulo: id,
   duracionSegundos: 100,
   audioUrl: `/demo/${id}.wav`,
+  envolventeUrl: null,
   historia: null,
   explicito: false,
   portadaUrl: '/demo/portada.svg',
@@ -37,6 +38,7 @@ const cancion = (
     esEjemplo: true,
     ciudad: 'Cúcuta',
     generos: ['Fusión'],
+    tema: 'tocadiscos',
   },
 });
 

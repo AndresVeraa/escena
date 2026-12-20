@@ -14,11 +14,13 @@ import {
 } from '@/componentes/ui';
 import { BarraProgreso } from './BarraProgreso';
 import { useReproductor } from './ReproductorProvider';
-import { TocadiscosAnimado } from './temas/tocadiscos/TocadiscosAnimado';
+import { SelectorTema } from './SelectorTema';
+import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
+import { TEMAS } from './temas/registro';
 
 /**
  * Reproductor a pantalla completa. El encabezado y la fila inferior son iguales en
- * todos los temas; solo cambia la piel (hoy, el tocadiscos).
+ * todos los temas; solo cambia el aparato (tocadiscos o casete).
  * Usa <dialog>: el foco queda dentro mientras está abierto y Esc lo cierra.
  */
 export function ReproductorExpandido() {
@@ -37,6 +39,7 @@ export function ReproductorExpandido() {
     espera,
   } = useReproductor();
   const dialogo = useRef<HTMLDialogElement>(null);
+  const [eleccion] = useEleccionTema();
   // Id de la canción cuya historia está abierta: al cambiar de canción, se cierra sola.
   const [historiaDe, setHistoriaDe] = useState<string | null>(null);
 
@@ -89,6 +92,8 @@ export function ReproductorExpandido() {
 
   if (!actual) return null;
 
+  const tema = TEMAS[temaQueSeVe(eleccion, actual.artista.tema)];
+
   const verHistoria = historiaDe === actual.id && Boolean(actual.historia);
 
   return (
@@ -119,9 +124,7 @@ export function ReproductorExpandido() {
                 {actual.artista.nombre}
               </span>
             </p>
-            <span className="rounded-full border border-borde bg-superficie px-3 py-1 text-texto-secundario">
-              Tocadiscos
-            </span>
+            <SelectorTema delArtista={actual.artista.tema} />
           </header>
 
           {verHistoria && actual.historia ? (
@@ -135,7 +138,7 @@ export function ReproductorExpandido() {
                 className="inline-flex min-h-11 items-center gap-1 self-start font-semibold"
               >
                 <IconoAtras />
-                Volver al tocadiscos
+                {tema.volver}
               </button>
               <h2
                 id="titulo-historia"
@@ -164,11 +167,11 @@ export function ReproductorExpandido() {
           ) : (
             <>
               <div className="overflow-hidden rounded-lg shadow-md">
-                <TocadiscosAnimado abierto={expandido} />
+                <tema.Aparato abierto={expandido} />
               </div>
               {/* Para lectores de pantalla: por qué el sonido tarda un instante. */}
               <p className="sr-only" aria-live="polite">
-                {espera.pendiente ? 'Bajando la aguja…' : ''}
+                {espera.pendiente ? tema.textoEspera : ''}
               </p>
 
               <div className="flex flex-col gap-1">

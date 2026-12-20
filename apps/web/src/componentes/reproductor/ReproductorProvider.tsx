@@ -39,7 +39,7 @@ export type CancionEnCola = CancionPublica & {
   lanzamiento: LanzamientoEnCola;
   artista: Pick<
     ArtistaPublico,
-    'nombre' | 'slug' | 'colores' | 'esEjemplo' | 'ciudad' | 'generos'
+    'nombre' | 'slug' | 'colores' | 'esEjemplo' | 'ciudad' | 'generos' | 'tema'
   >;
 };
 

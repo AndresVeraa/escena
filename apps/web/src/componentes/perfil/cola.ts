@@ -7,8 +7,8 @@ import type {
 type ArtistaEnCola = CancionEnCola['artista'];
 
 function datosDelArtista(artista: ArtistaPublico): ArtistaEnCola {
-  const { nombre, slug, colores, esEjemplo, ciudad, generos } = artista;
-  return { nombre, slug, colores, esEjemplo, ciudad, generos };
+  const { nombre, slug, colores, esEjemplo, ciudad, generos, tema } = artista;
+  return { nombre, slug, colores, esEjemplo, ciudad, generos, tema };
 }
 
 /** Lo que viaja de un lanzamiento con cada una de sus canciones. */
