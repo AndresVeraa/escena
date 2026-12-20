@@ -1,22 +1,22 @@
-"use client";
+'use client';
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { unirClases } from "./unir-clases";
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { unirClases } from './unir-clases';
 
 type PropsBoton = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** "principal": amarillo, una sola vez por pantalla. "secundario": el resto. */
-  variante?: "principal" | "secundario";
+  variante?: 'principal' | 'secundario';
   /** Ícono opcional a la izquierda. Las acciones importantes llevan ícono y palabra. */
   icono?: ReactNode;
   /** Ocupa todo el ancho disponible. */
-  ancho?: "auto" | "completo";
+  ancho?: 'auto' | 'completo';
 };
 
 const estilos = {
   principal:
-    "h-[52px] px-6 rounded-full bg-accion text-sobre-accion hover:brightness-110 active:brightness-95",
+    'h-[52px] px-6 rounded-full bg-accion text-sobre-accion hover:brightness-110 active:brightness-95',
   secundario:
-    "h-12 px-5 rounded-md border-[1.5px] border-borde bg-superficie text-texto hover:bg-texto/12",
+    'h-12 px-5 rounded-md border-[1.5px] border-borde bg-superficie text-texto hover:bg-texto/12',
 } as const;
 
 /**
@@ -25,26 +25,27 @@ const estilos = {
  * (y explica al lado qué falta); el botón ignora los clics mientras tanto.
  */
 export function Boton({
-  variante = "principal",
+  variante = 'principal',
   icono,
-  ancho = "auto",
+  ancho = 'auto',
   className,
   children,
-  type = "button",
+  type = 'button',
   onClick,
   ...resto
 }: PropsBoton) {
-  const desactivado = resto["aria-disabled"] === true || resto["aria-disabled"] === "true";
+  const desactivado =
+    resto['aria-disabled'] === true || resto['aria-disabled'] === 'true';
   return (
     <button
       type={type}
       className={unirClases(
-        "inline-flex min-w-11 items-center justify-center gap-2 text-boton",
-        "transition-[filter,background-color,opacity] duration-200 ease-estandar",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:brightness-100",
+        'inline-flex min-w-11 items-center justify-center gap-2 text-boton',
+        'transition-[filter,background-color,opacity] duration-200 ease-estandar',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+        'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:brightness-100',
         estilos[variante],
-        ancho === "completo" && "w-full",
+        ancho === 'completo' && 'w-full',
         className,
       )}
       onClick={(evento) => {
@@ -57,7 +58,10 @@ export function Boton({
       {...resto}
     >
       {icono && (
-        <span aria-hidden="true" className="inline-flex size-5 items-center justify-center">
+        <span
+          aria-hidden="true"
+          className="inline-flex size-5 items-center justify-center"
+        >
           {icono}
         </span>
       )}

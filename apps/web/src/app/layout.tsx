@@ -1,18 +1,24 @@
-import type { Metadata, Viewport } from "next";
-import { fuenteAcento, fuenteDisplay, fuenteSans } from "./fuentes";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import { connection } from 'next/server';
+import { fuenteAcento, fuenteDisplay, fuenteSans } from './fuentes';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: "Escena",
-  description: "La casa de la música independiente.",
+  title: 'Escena · Muy pronto',
+  description:
+    'La casa de la música independiente. Lanzamiento en Cúcuta y Norte de Santander.',
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0D10",
-  colorScheme: "dark",
+  themeColor: '#0B0D10',
+  colorScheme: 'dark',
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<'/'>) {
+  // Cada página se genera en la visita: así Next.js puede poner el nonce de la CSP
+  // en sus scripts (ver src/proxy.ts).
+  await connection();
+
   return (
     <html
       lang="es-CO"

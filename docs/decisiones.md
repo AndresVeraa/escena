@@ -82,6 +82,17 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 - Mientras no haya servicio de correo, la política de privacidad indica un correo de contacto para pedir la baja o el borrado de los datos.
 - **Servicio de correo propuesto: Resend.** Al conectarlo, la inscripción pasa a tener doble confirmación: se envía un correo con un enlace (aleatorio, de un solo uso, guardado con hash y con vencimiento) y la persona solo entra a la lista al abrirlo. Ese mismo correo lleva el enlace de baja.
 
+### Antes de publicar "Muy pronto"
+
+La web no compila para producción sin el correo de contacto, y la API no arranca en producción con el límite o el almacenamiento en memoria. Además, falta:
+
+- [ ] Correo de contacto real en `NEXT_PUBLIC_CORREO_CONTACTO`.
+- [ ] Cuenta de Neon y tabla de la lista de espera (Drizzle).
+- [ ] Límite por IP en Redis o Postgres.
+- [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
+- [ ] Decidir qué pasa con menores de 18 en la lista de espera (pendiente).
+- [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway.
+
 ## Costos estimados
 
 - Lanzamiento (50 artistas, 10.000 escuchas al mes): unos 6 USD al mes (~21.000 COP): Railway Hobby 5 USD, Neon gratis, R2 casi gratis (sin costo de salida), dominio .com ~10 USD al año.

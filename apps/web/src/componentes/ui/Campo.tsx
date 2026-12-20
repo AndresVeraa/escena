@@ -1,7 +1,7 @@
-import { useId, type InputHTMLAttributes } from "react";
-import { unirClases } from "./unir-clases";
+import { useId, type InputHTMLAttributes } from 'react';
+import { unirClases } from './unir-clases';
 
-type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
+type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   /** Etiqueta visible: todo campo tiene una (el texto de ejemplo no la reemplaza). */
   etiqueta: string;
   /** Texto de ayuda debajo del campo. */
@@ -12,15 +12,29 @@ type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   etiquetaOculta?: boolean;
 };
 
-export function Campo({ etiqueta, ayuda, error, etiquetaOculta, className, ...resto }: PropsCampo) {
+export function Campo({
+  etiqueta,
+  ayuda,
+  error,
+  etiquetaOculta,
+  className,
+  ...resto
+}: PropsCampo) {
   const id = useId();
   const idAyuda = `${id}-ayuda`;
   const idError = `${id}-error`;
-  const descritoPor = [ayuda && idAyuda, error && idError].filter(Boolean).join(" ") || undefined;
+  const descritoPor =
+    [ayuda && idAyuda, error && idError].filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className={unirClases("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className={unirClases("text-cuerpo font-semibold", etiquetaOculta && "sr-only")}>
+    <div className={unirClases('flex flex-col gap-2', className)}>
+      <label
+        htmlFor={id}
+        className={unirClases(
+          'text-cuerpo font-semibold',
+          etiquetaOculta && 'sr-only',
+        )}
+      >
         {etiqueta}
       </label>
       <input
@@ -28,10 +42,10 @@ export function Campo({ etiqueta, ayuda, error, etiquetaOculta, className, ...re
         aria-invalid={error ? true : undefined}
         aria-describedby={descritoPor}
         className={unirClases(
-          "h-12 w-full rounded-sm border bg-campo px-4 text-cuerpo text-texto",
-          "placeholder:text-texto-secundario",
-          "transition-[border-color] duration-200 ease-estandar",
-          error ? "border-error" : "border-borde hover:border-texto-secundario",
+          'h-12 w-full rounded-sm border bg-campo px-4 text-cuerpo text-texto',
+          'placeholder:text-texto-secundario',
+          'transition-[border-color] duration-200 ease-estandar',
+          error ? 'border-error' : 'border-borde hover:border-texto-secundario',
         )}
         {...resto}
       />

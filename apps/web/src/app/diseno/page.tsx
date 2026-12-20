@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import type { ReactNode } from 'react';
 import {
   colores,
   combinaciones,
@@ -9,36 +9,52 @@ import {
   sombras,
   tipografia,
   type NombreColor,
-} from "@escena/diseno";
-import { Boton, Campo, Casilla, Logo, Pildora, Tarjeta } from "@/componentes/ui";
+} from '@escena/diseno';
+import {
+  Boton,
+  Campo,
+  Casilla,
+  Logo,
+  Pildora,
+  Tarjeta,
+} from '@/componentes/ui';
 
-const esProduccion = process.env.NODE_ENV === "production";
+const esProduccion = process.env.NODE_ENV === 'production';
 
 export const metadata: Metadata = esProduccion
   ? {}
-  : { title: "Sistema de diseño · Escena", robots: { index: false, follow: false } };
+  : {
+      title: 'Sistema de diseño · Escena',
+      robots: { index: false, follow: false },
+    };
 
 // Página interna para revisar tokens y componentes. Solo existe en desarrollo.
 
 const usos: Partial<Record<NombreColor, string>> = {
-  fondo: "Fondo de toda la app",
-  superficie: "Tarjetas, botones secundarios, píldoras",
-  borde: "Borde de superficies",
-  campo: "Campos de texto y buscador",
-  texto: "Texto principal",
-  "texto-secundario": "Texto secundario",
-  accion: "Acción principal (una por pantalla)",
-  "sobre-accion": "Texto sobre amarillo",
-  reaccion: "Corazones y notificaciones",
-  error: "Mensajes de error",
-  exito: "Variación positiva",
-  hifi: "Insignia «Sin pérdida»",
-  "sobre-hifi": "Texto sobre celeste",
+  fondo: 'Fondo de toda la app',
+  superficie: 'Tarjetas, botones secundarios, píldoras',
+  borde: 'Borde de superficies',
+  campo: 'Campos de texto y buscador',
+  texto: 'Texto principal',
+  'texto-secundario': 'Texto secundario',
+  accion: 'Acción principal (una por pantalla)',
+  'sobre-accion': 'Texto sobre amarillo',
+  reaccion: 'Corazones y notificaciones',
+  error: 'Mensajes de error',
+  exito: 'Variación positiva',
+  hifi: 'Insignia «Sin pérdida»',
+  'sobre-hifi': 'Texto sobre celeste',
 };
 
-const formatear = (n: number) => n.toFixed(2).replace(".", ",");
+const formatear = (n: number) => n.toFixed(2).replace('.', ',');
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Seccion({
+  titulo,
+  children,
+}: {
+  titulo: string;
+  children: ReactNode;
+}) {
   return (
     <section className="flex flex-col gap-6 border-t border-borde pt-8">
       <h2 className="text-h1">{titulo}</h2>
@@ -64,23 +80,28 @@ export default function PaginaDiseno() {
         <Logo />
         <h1 className="text-display">Sistema de diseño</h1>
         <p className="text-texto-secundario">
-          Página interna para revisar los tokens y los componentes. Solo existe en desarrollo. Prueba
-          a recorrerla con la tecla Tab para ver el foco.
+          Página interna para revisar los tokens y los componentes. Solo existe
+          en desarrollo. Prueba a recorrerla con la tecla Tab para ver el foco.
         </p>
       </header>
 
       <Seccion titulo="Logo">
         <p className="text-texto-secundario">
-          Versión B en fondos oscuros (piezas negras en blanco cálido) y versión A en fondos claros.
+          Versión B en fondos oscuros (piezas negras en blanco cálido) y versión
+          A en fondos claros.
         </p>
         <div className="grid gap-4 md:grid-cols-2">
           <Tarjeta className="flex flex-col items-center gap-4">
-            <Logo tamano={64} />
-            <p className="text-center text-cuerpo font-semibold">Fondo oscuro · versión B</p>
+            <Logo tamano="lg" />
+            <p className="text-center text-cuerpo font-semibold">
+              Fondo oscuro · versión B
+            </p>
           </Tarjeta>
           <div className="flex flex-col items-center gap-4 rounded-lg bg-marca-blanco p-6">
-            <Logo tamano={64} fondo="claro" />
-            <p className="text-center text-cuerpo font-semibold text-marca-negro">Fondo claro · versión A</p>
+            <Logo tamano="lg" fondo="claro" />
+            <p className="text-center text-cuerpo font-semibold text-marca-negro">
+              Fondo claro · versión A
+            </p>
           </div>
         </div>
       </Seccion>
@@ -88,15 +109,22 @@ export default function PaginaDiseno() {
       <Seccion titulo="Colores">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {(Object.keys(colores) as NombreColor[]).map((nombre) => (
-            <div key={nombre} className="flex items-center gap-4 rounded-md border border-borde p-3">
+            <div
+              key={nombre}
+              className="flex items-center gap-4 rounded-md border border-borde p-3"
+            >
               <span
                 className="size-14 shrink-0 rounded-sm border border-borde"
                 style={{ background: colores[nombre] }}
               />
               <div className="flex min-w-0 flex-col">
                 <span className="font-semibold">{nombre}</span>
-                <span className="break-all text-texto-secundario">{colores[nombre]}</span>
-                {usos[nombre] && <span className="text-texto-secundario">{usos[nombre]}</span>}
+                <span className="break-all text-texto-secundario">
+                  {colores[nombre]}
+                </span>
+                {usos[nombre] && (
+                  <span className="text-texto-secundario">{usos[nombre]}</span>
+                )}
               </div>
             </div>
           ))}
@@ -105,12 +133,16 @@ export default function PaginaDiseno() {
 
       <Seccion titulo="Contraste (WCAG AA)">
         <p className="text-texto-secundario">
-          Las pruebas de <code>packages/diseno</code> fallan si alguna combinación baja de su mínimo:
-          4,5:1 para texto y 3:1 para íconos y bordes de controles.
+          Las pruebas de <code>packages/diseno</code> fallan si alguna
+          combinación baja de su mínimo: 4,5:1 para texto y 3:1 para íconos y
+          bordes de controles.
         </p>
         <ul className="flex flex-col gap-2">
           {combinaciones.map((c) => {
-            const relacion = relacionContraste(colores[c.texto], colores[c.fondo]);
+            const relacion = relacionContraste(
+              colores[c.texto],
+              colores[c.fondo],
+            );
             const cumple = relacion >= c.minimo;
             return (
               <li
@@ -119,7 +151,10 @@ export default function PaginaDiseno() {
               >
                 <span
                   className="inline-flex h-11 min-w-32 items-center justify-center rounded-sm border border-borde px-3 font-semibold"
-                  style={{ color: colores[c.texto], background: colores[c.fondo] }}
+                  style={{
+                    color: colores[c.texto],
+                    background: colores[c.fondo],
+                  }}
                 >
                   Escena
                 </span>
@@ -129,8 +164,15 @@ export default function PaginaDiseno() {
                     {c.texto} sobre {c.fondo}
                   </span>
                 </span>
-                <span className={cumple ? "font-semibold text-exito" : "font-semibold text-error"}>
-                  {formatear(relacion)}:1 {cumple ? "✓ cumple" : "✗ no cumple"} (mín. {formatear(c.minimo)})
+                <span
+                  className={
+                    cumple
+                      ? 'font-semibold text-exito'
+                      : 'font-semibold text-error'
+                  }
+                >
+                  {formatear(relacion)}:1 {cumple ? '✓ cumple' : '✗ no cumple'}{' '}
+                  (mín. {formatear(c.minimo)})
                 </span>
               </li>
             );
@@ -141,13 +183,26 @@ export default function PaginaDiseno() {
       <Seccion titulo="Tipografía">
         <div className="flex flex-col gap-4">
           {Object.entries(tipografia).map(([nombre, t]) => (
-            <div key={nombre} className="flex flex-col gap-1 border-b border-borde pb-4 md:flex-row md:items-baseline md:gap-6">
+            <div
+              key={nombre}
+              className="flex flex-col gap-1 border-b border-borde pb-4 md:flex-row md:items-baseline md:gap-6"
+            >
               <span className="w-40 shrink-0 text-texto-secundario">
                 {nombre} · {Number.parseFloat(t.tamano) * 16} px
               </span>
               <span
-                className={t.familia === "display" ? "font-display" : t.familia === "acento" ? "font-acento" : "font-sans"}
-                style={{ fontSize: t.tamano, lineHeight: t.interlineado, fontWeight: Number(t.peso) }}
+                className={
+                  t.familia === 'display'
+                    ? 'font-display'
+                    : t.familia === 'acento'
+                      ? 'font-acento'
+                      : 'font-sans'
+                }
+                style={{
+                  fontSize: t.tamano,
+                  lineHeight: t.interlineado,
+                  fontWeight: Number(t.peso),
+                }}
               >
                 La historia detrás de cada canción
               </span>
@@ -160,7 +215,10 @@ export default function PaginaDiseno() {
         <div className="flex flex-wrap gap-6">
           {Object.entries(radios).map(([nombre, valor]) => (
             <div key={nombre} className="flex flex-col items-center gap-2">
-              <span className="size-20 border border-borde bg-superficie" style={{ borderRadius: valor }} />
+              <span
+                className="size-20 border border-borde bg-superficie"
+                style={{ borderRadius: valor }}
+              />
               <span className="text-texto-secundario">
                 {nombre} · {valor}
               </span>
@@ -174,7 +232,10 @@ export default function PaginaDiseno() {
         <div className="flex flex-wrap gap-6">
           {Object.entries(sombras).map(([nombre, valor]) => (
             <div key={nombre} className="flex flex-col items-center gap-2">
-              <span className="size-20 rounded-lg bg-campo" style={{ boxShadow: valor }} />
+              <span
+                className="size-20 rounded-lg bg-campo"
+                style={{ boxShadow: valor }}
+              />
               <span className="text-texto-secundario">{nombre}</span>
             </div>
           ))}
@@ -190,13 +251,18 @@ export default function PaginaDiseno() {
             <Boton aria-disabled="true">Desactivado</Boton>
           </div>
           <p className="text-texto-secundario">
-            El botón desactivado sigue en el orden del teclado y no hace nada al pulsarlo. En los
-            formularios, al lado se explica qué falta.
+            El botón desactivado sigue en el orden del teclado y no hace nada al
+            pulsarlo. En los formularios, al lado se explica qué falta.
           </p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
-          <Campo etiqueta="Tu correo electrónico" type="email" placeholder="nombre@correo.com" autoComplete="email" />
+          <Campo
+            etiqueta="Tu correo electrónico"
+            type="email"
+            placeholder="nombre@correo.com"
+            autoComplete="email"
+          />
           <Campo
             etiqueta="Tu correo electrónico"
             type="email"
@@ -206,12 +272,18 @@ export default function PaginaDiseno() {
         </div>
 
         <Tarjeta className="flex flex-col gap-2">
-          <Casilla>Acepto el tratamiento de mis datos personales (casilla sin marcar).</Casilla>
-          <Casilla error="Marca la casilla para continuar.">Casilla con error.</Casilla>
+          <Casilla>
+            Acepto el tratamiento de mis datos personales (casilla sin marcar).
+          </Casilla>
+          <Casilla error="Marca la casilla para continuar.">
+            Casilla con error.
+          </Casilla>
         </Tarjeta>
 
         <div className="flex flex-wrap gap-4">
-          <Pildora variante="destacada">Lanzamiento en Cúcuta y Norte de Santander</Pildora>
+          <Pildora variante="destacada">
+            Lanzamiento en Cúcuta y Norte de Santander
+          </Pildora>
           <Pildora>Tema: Tocadiscos</Pildora>
           <span className="inline-flex items-center rounded-full bg-hifi px-3 py-1 text-micro text-sobre-hifi">
             Sin pérdida
@@ -220,7 +292,9 @@ export default function PaginaDiseno() {
 
         <Tarjeta className="flex flex-col gap-2">
           <h3 className="text-h3">Tarjeta</h3>
-          <p className="text-texto-secundario">Superficie semitransparente, borde sutil y sin blur.</p>
+          <p className="text-texto-secundario">
+            Superficie semitransparente, borde sutil y sin blur.
+          </p>
         </Tarjeta>
       </Seccion>
     </main>
