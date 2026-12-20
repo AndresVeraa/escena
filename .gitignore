@@ -30,3 +30,8 @@ pnpm-debug.log*
 
 # Claude Code: ajustes locales personales
 .claude/settings.local.json
+
+# TypeScript y Next.js
+*.tsbuildinfo
+next-env.d.ts
+*.pem
