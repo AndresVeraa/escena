@@ -35,3 +35,6 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 *.pem
+
+# Borradores de las capas de los temas (no se publican)
+diseno/capas/tocadiscos/borradores/
