@@ -20,16 +20,30 @@ export type CancionEnCola = CancionPublica & {
   >;
 };
 
+/** Si la animación nunca avisa que la aguja tocó el disco, el sonido empieza igual. */
+export const ESPERA_MAXIMA_AGUJA_MS = 4000;
+/** Saltos más cortos que esto no levantan la aguja. */
+const SALTO_QUE_LEVANTA_LA_AGUJA = 3;
+
 type EstadoReproductor = {
   cola: CancionEnCola[];
   indice: number;
   actual: CancionEnCola | null;
+  /** La persona quiere escuchar (aunque el sonido aún espere a la aguja). */
   reproduciendo: boolean;
+  /** El audio está sonando de verdad. */
+  sonando: boolean;
   cargando: boolean;
   tiempo: number;
   duracion: number;
   expandido: boolean;
   error: string | null;
+  /** Terminó la última canción de la cola. */
+  finDeCola: boolean;
+  /** Momento de la pausa (ms), para que el plato frene a los 2 minutos. */
+  pausadoDesde: number | null;
+  /** El sonido espera a que la aguja toque el disco. */
+  aterrizaje: { id: number; pendiente: boolean };
 };
 
 type AccionesReproductor = {
@@ -42,6 +56,15 @@ type AccionesReproductor = {
   buscar: (segundos: number) => void;
   expandir: () => void;
   cerrar: () => void;
+  /** Una piel visible (el tocadiscos) pide que el sonido espere a su aguja. */
+  activarEsperaDeAguja: (activa: boolean) => void;
+  /** La piel avisa que la aguja tocó el disco: puede empezar a sonar. */
+  confirmarAterrizaje: (id: number) => void;
+  /** La persona levantó la aguja con la mano: el sonido se detiene hasta que vuelva a bajar. */
+  esperarAguja: () => void;
+  /** Tiempo exacto de la canción, para animar sin esperar al evento timeupdate. */
+  leerTiempo: () => number;
+  leerVolumen: () => { volumen: number; silenciado: boolean };
 };
 
 const ContextoReproductor = createContext<
@@ -57,87 +80,241 @@ export function useReproductor() {
 
 /**
  * Motor de audio único de Escena: un solo elemento <audio> para toda la web.
- * Los temas (tocadiscos, casete…) son solo pieles que leen este estado.
+ * Los temas (tocadiscos, casete…) son pieles que leen este estado. Una piel puede
+ * pedir que el sonido espere a su animación (la aguja); si nunca avisa, suena igual.
  */
 export function ReproductorProvider({ children }: { children: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [cola, setCola] = useState<CancionEnCola[]>([]);
   const [indice, setIndice] = useState(0);
-  const [reproduciendo, setReproduciendo] = useState(false);
+  const [intencion, setIntencion] = useState<'sonar' | 'pausa'>('pausa');
+  const [sonando, setSonando] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [tiempo, setTiempo] = useState(0);
   const [duracion, setDuracion] = useState(0);
   const [expandido, setExpandido] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [finDeCola, setFinDeCola] = useState(false);
+  const [pausadoDesde, setPausadoDesde] = useState<number | null>(null);
+  const [aterrizaje, setAterrizaje] = useState({ id: 0, pendiente: false });
+
+  const intencionRef = useRef<'sonar' | 'pausa'>('pausa');
+  const esperaActiva = useRef(false);
+  const contadorAterrizaje = useRef(0);
+  const aterrizajePendiente = useRef(false);
+  const temporizador = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  /** Pausas que hace el propio reproductor (esperando la aguja), no la persona. */
+  const pausaPropia = useRef(false);
+  const desbloqueado = useRef(false);
 
   const actual = cola[indice] ?? null;
-
   const audioActual = actual?.audioUrl ?? null;
   const duracionDeclarada = actual?.duracionSegundos ?? 0;
 
-  // Al cambiar de canción (otra dirección de audio), se carga y se reproduce.
+  const fijarIntencion = useCallback((valor: 'sonar' | 'pausa') => {
+    intencionRef.current = valor;
+    setIntencion(valor);
+  }, []);
+
+  const tocar = useCallback(() => {
+    audio.current?.play().catch(() => fijarIntencion('pausa'));
+  }, [fijarIntencion]);
+
+  const pausarAudio = useCallback(() => {
+    const el = audio.current;
+    if (el && !el.paused) {
+      pausaPropia.current = true;
+      el.pause();
+    }
+  }, []);
+
+  const cancelarEspera = useCallback(() => {
+    clearTimeout(temporizador.current);
+    if (aterrizajePendiente.current) {
+      aterrizajePendiente.current = false;
+      setAterrizaje({ id: contadorAterrizaje.current, pendiente: false });
+    }
+  }, []);
+
+  const confirmarAterrizaje = useCallback(
+    (id: number) => {
+      if (id !== contadorAterrizaje.current || !aterrizajePendiente.current)
+        return;
+      cancelarEspera();
+      if (intencionRef.current === 'sonar') tocar();
+    },
+    [cancelarEspera, tocar],
+  );
+
+  const programarEspera = useCallback(() => {
+    clearTimeout(temporizador.current);
+    const id = contadorAterrizaje.current;
+    temporizador.current = setTimeout(
+      () => confirmarAterrizaje(id),
+      ESPERA_MAXIMA_AGUJA_MS,
+    );
+  }, [confirmarAterrizaje]);
+
+  /**
+   * Safari solo deja sonar un audio más tarde si ya sonó una vez dentro de un toque.
+   * Como el sonido espera a la aguja (~1 s), en el primer toque se llama a play() y
+   * a pause() seguidos: no alcanza a oírse nada y el audio queda permitido.
+   */
+  const desbloquear = useCallback(() => {
+    const el = audio.current;
+    if (!el || desbloqueado.current || !el.paused) return;
+    desbloqueado.current = true;
+    pausaPropia.current = true;
+    // play() se interrumpe a propósito: su promesa falla y no es un error.
+    el.play().catch(() => undefined);
+    el.pause();
+  }, []);
+
+  /** La persona quiere escuchar (o cambió la canción mientras escuchaba). */
+  const pedirSonido = useCallback(() => {
+    fijarIntencion('sonar');
+    setFinDeCola(false);
+    setPausadoDesde(null);
+    if (!esperaActiva.current) {
+      cancelarEspera();
+      tocar();
+      return;
+    }
+    // El tocadiscos está a la vista: el sonido espera a que la aguja toque el disco.
+    pausarAudio();
+    contadorAterrizaje.current += 1;
+    aterrizajePendiente.current = true;
+    setAterrizaje({ id: contadorAterrizaje.current, pendiente: true });
+    desbloquear();
+    programarEspera();
+  }, [
+    cancelarEspera,
+    desbloquear,
+    fijarIntencion,
+    pausarAudio,
+    programarEspera,
+    tocar,
+  ]);
+
+  const pausar = useCallback(() => {
+    fijarIntencion('pausa');
+    setPausadoDesde(Date.now());
+    cancelarEspera();
+    pausarAudio();
+  }, [cancelarEspera, fijarIntencion, pausarAudio]);
+
+  // Al cambiar de canción (otra dirección de audio), se carga; si la persona quiere escuchar, suena.
   useEffect(() => {
-    const elemento = audio.current;
-    if (!elemento || !audioActual) return;
+    const el = audio.current;
+    if (!el || !audioActual) return;
     setError(null);
     setTiempo(0);
     setDuracion(duracionDeclarada);
-    elemento.src = audioActual;
-    elemento.play().catch(() => setReproduciendo(false));
-  }, [audioActual, duracionDeclarada]);
+    el.src = audioActual;
+    if (intencionRef.current === 'sonar') pedirSonido();
+  }, [audioActual, duracionDeclarada, pedirSonido]);
 
   const reproducir = useCallback(
     (nuevaCola: CancionEnCola[], desde = 0) => {
       const posicion = Math.min(Math.max(desde, 0), nuevaCola.length - 1);
       const elegida = nuevaCola[posicion];
       if (!elegida) return;
+      const mismaCancion = elegida.audioUrl === audioActual;
       setCola(nuevaCola);
       setIndice(posicion);
-      // Si es la misma canción que ya está cargada, no se reinicia: solo sigue sonando.
-      const elemento = audio.current;
-      if (elemento && elegida.audioUrl === audioActual && elemento.paused) {
-        elemento.play().catch(() => setReproduciendo(false));
+      if (mismaCancion) {
+        // Ya está cargada: si no sonaba, que suene; si sonaba, sigue igual.
+        if (intencionRef.current !== 'sonar') pedirSonido();
+      } else {
+        // El efecto de arriba la carga y la hace sonar.
+        fijarIntencion('sonar');
       }
     },
-    [audioActual],
+    [audioActual, fijarIntencion, pedirSonido],
   );
 
   const alternar = useCallback(() => {
-    const elemento = audio.current;
-    if (!elemento || !actual) return;
-    if (elemento.paused) elemento.play().catch(() => setReproduciendo(false));
-    else elemento.pause();
-  }, [actual]);
+    if (!actual) return;
+    if (intencionRef.current === 'sonar') pausar();
+    else pedirSonido();
+  }, [actual, pausar, pedirSonido]);
 
-  const buscar = useCallback((segundos: number) => {
-    const elemento = audio.current;
-    if (!elemento || !Number.isFinite(segundos)) return;
-    elemento.currentTime = Math.max(
-      0,
-      Math.min(segundos, elemento.duration || segundos),
-    );
-    setTiempo(elemento.currentTime);
-  }, []);
+  const buscar = useCallback(
+    (segundos: number) => {
+      const el = audio.current;
+      if (!el || !Number.isFinite(segundos)) return;
+      const destino = Math.max(0, Math.min(segundos, el.duration || segundos));
+      const salto = Math.abs(destino - el.currentTime);
+      el.currentTime = destino;
+      setTiempo(destino);
+      // Con el tocadiscos a la vista, un salto largo levanta la aguja y la vuelve a bajar.
+      if (
+        intencionRef.current === 'sonar' &&
+        esperaActiva.current &&
+        salto > SALTO_QUE_LEVANTA_LA_AGUJA
+      ) {
+        pedirSonido();
+      }
+    },
+    [pedirSonido],
+  );
 
   const siguiente = useCallback(() => {
-    setIndice((i) => (i + 1 < cola.length ? i + 1 : i));
-  }, [cola.length]);
+    if (indice + 1 >= cola.length) return;
+    fijarIntencion('sonar');
+    setIndice(indice + 1);
+  }, [cola.length, fijarIntencion, indice]);
 
   // Como en cualquier reproductor: si ya pasaron 3 segundos, "Anterior" vuelve al inicio.
   const anterior = useCallback(() => {
-    const elemento = audio.current;
-    if (elemento && elemento.currentTime > 3) {
+    const el = audio.current;
+    if ((el && el.currentTime > 3) || indice === 0) {
       buscar(0);
       return;
     }
-    setIndice((i) => (i > 0 ? i - 1 : i));
-    if (indice === 0) buscar(0);
-  }, [buscar, indice]);
+    fijarIntencion('sonar');
+    setIndice(indice - 1);
+  }, [buscar, fijarIntencion, indice]);
 
   const alTerminar = useCallback(() => {
-    if (indice + 1 < cola.length) setIndice(indice + 1);
-    else setReproduciendo(false);
-  }, [indice, cola.length]);
+    if (indice + 1 < cola.length) {
+      setIndice(indice + 1);
+      return;
+    }
+    // Fin de la cola: el brazo vuelve a su soporte y el plato frena.
+    fijarIntencion('pausa');
+    setFinDeCola(true);
+    setPausadoDesde(null);
+  }, [cola.length, fijarIntencion, indice]);
+
+  const activarEsperaDeAguja = useCallback(
+    (activa: boolean) => {
+      esperaActiva.current = activa;
+      // Si la piel deja de verse mientras esperaba, el sonido empieza ya.
+      if (!activa && aterrizajePendiente.current)
+        confirmarAterrizaje(contadorAterrizaje.current);
+    },
+    [confirmarAterrizaje],
+  );
+
+  const esperarAguja = useCallback(() => {
+    if (!esperaActiva.current || intencionRef.current !== 'sonar') return;
+    if (aterrizajePendiente.current) programarEspera();
+    else pedirSonido();
+  }, [pedirSonido, programarEspera]);
+
+  const leerTiempo = useCallback(() => audio.current?.currentTime ?? 0, []);
+  const leerVolumen = useCallback(
+    () => ({
+      volumen: audio.current?.volume ?? 1,
+      silenciado: audio.current?.muted ?? false,
+    }),
+    [],
+  );
+
+  useEffect(() => () => clearTimeout(temporizador.current), []);
 
   // Controles del sistema (pantalla bloqueada, auriculares, teclado multimedia).
   useEffect(() => {
@@ -147,23 +324,27 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       artist: actual.artista.nombre,
       artwork: [{ src: actual.portadaUrl }],
     });
-    navigator.mediaSession.setActionHandler('play', alternar);
-    navigator.mediaSession.setActionHandler('pause', alternar);
+    navigator.mediaSession.setActionHandler('play', pedirSonido);
+    navigator.mediaSession.setActionHandler('pause', pausar);
     navigator.mediaSession.setActionHandler('previoustrack', anterior);
     navigator.mediaSession.setActionHandler('nexttrack', siguiente);
-  }, [actual, alternar, anterior, siguiente]);
+  }, [actual, anterior, pausar, pedirSonido, siguiente]);
 
   const valor = useMemo(
     () => ({
       cola,
       indice,
       actual,
-      reproduciendo,
+      reproduciendo: intencion === 'sonar',
+      sonando,
       cargando,
       tiempo,
       duracion,
       expandido,
       error,
+      finDeCola,
+      pausadoDesde,
+      aterrizaje,
       reproducir,
       alternar,
       anterior,
@@ -171,22 +352,36 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       buscar,
       expandir: () => setExpandido(true),
       cerrar: () => setExpandido(false),
+      activarEsperaDeAguja,
+      confirmarAterrizaje,
+      esperarAguja,
+      leerTiempo,
+      leerVolumen,
     }),
     [
       cola,
       indice,
       actual,
-      reproduciendo,
+      intencion,
+      sonando,
       cargando,
       tiempo,
       duracion,
       expandido,
       error,
+      finDeCola,
+      pausadoDesde,
+      aterrizaje,
       reproducir,
       alternar,
       anterior,
       siguiente,
       buscar,
+      activarEsperaDeAguja,
+      confirmarAterrizaje,
+      esperarAguja,
+      leerTiempo,
+      leerVolumen,
     ],
   );
 
@@ -196,8 +391,19 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       <audio
         ref={audio}
         preload="metadata"
-        onPlay={() => setReproduciendo(true)}
-        onPause={() => setReproduciendo(false)}
+        onPlay={() => setSonando(true)}
+        onPause={(e) => {
+          setSonando(false);
+          // Al terminar una canción también llega "pause": no es una pausa de la persona.
+          if (pausaPropia.current || e.currentTarget.ended) {
+            pausaPropia.current = false;
+            return;
+          }
+          // Pausa desde fuera (auriculares, sistema): se respeta.
+          fijarIntencion('pausa');
+          setPausadoDesde(Date.now());
+          cancelarEspera();
+        }}
         onWaiting={() => setCargando(true)}
         onCanPlay={() => setCargando(false)}
         onPlaying={() => setCargando(false)}
@@ -209,7 +415,8 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
         onEnded={alTerminar}
         onError={() => {
           setCargando(false);
-          setReproduciendo(false);
+          fijarIntencion('pausa');
+          cancelarEspera();
           setError('No pudimos reproducir esta canción. Inténtalo de nuevo.');
         }}
       />

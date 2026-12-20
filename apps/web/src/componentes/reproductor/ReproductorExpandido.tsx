@@ -14,7 +14,7 @@ import {
 } from '@/componentes/ui';
 import { BarraProgreso } from './BarraProgreso';
 import { useReproductor } from './ReproductorProvider';
-import { Tocadiscos } from './Tocadiscos';
+import { TocadiscosAnimado } from './temas/tocadiscos/TocadiscosAnimado';
 
 /**
  * Reproductor a pantalla completa. El encabezado y la fila inferior son iguales en
@@ -31,12 +31,10 @@ export function ReproductorExpandido() {
     alternar,
     anterior,
     siguiente,
-    tiempo,
-    duracion,
-    buscar,
     cola,
     indice,
     error,
+    aterrizaje,
   } = useReproductor();
   const dialogo = useRef<HTMLDialogElement>(null);
   // Id de la canción cuya historia está abierta: al cambiar de canción, se cierra sola.
@@ -92,7 +90,6 @@ export function ReproductorExpandido() {
   if (!actual) return null;
 
   const verHistoria = historiaDe === actual.id && Boolean(actual.historia);
-  const progreso = duracion > 0 ? tiempo / duracion : 0;
 
   return (
     <dialog
@@ -166,16 +163,13 @@ export function ReproductorExpandido() {
             </section>
           ) : (
             <>
-              <div className="flex justify-center">
-                <Tocadiscos
-                  titulo={actual.titulo}
-                  artista={actual.artista.nombre}
-                  portadaUrl={actual.portadaUrl}
-                  reproduciendo={reproduciendo}
-                  progreso={progreso}
-                  onBuscar={(p) => buscar(p * duracion)}
-                />
+              <div className="overflow-hidden rounded-lg shadow-md">
+                <TocadiscosAnimado abierto={expandido} />
               </div>
+              {/* Para lectores de pantalla: por qué el sonido tarda un instante. */}
+              <p className="sr-only" aria-live="polite">
+                {aterrizaje.pendiente ? 'Bajando la aguja…' : ''}
+              </p>
 
               <div className="flex flex-col gap-1">
                 <h2 className="text-h1">{actual.titulo}</h2>
