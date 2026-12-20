@@ -28,7 +28,7 @@ packages/     tipos compartidos, cliente de la API, sistema de diseño (tokens e
 - Archivos y audio: Cloudflare R2 + CDN. El audio nunca pasa por el backend: el cliente sube directo con URL firmada y reproduce HLS desde la CDN.
 - Búsqueda: Meilisearch (tolerante a errores de escritura).
 - Autenticación: Better Auth (Google, Apple, correo).
-- Animación del reproductor: SVG y CSS en el prototipo; Rive queda para después (necesita un archivo diseñado en su editor y permitir WebAssembly en la CSP). Despliegue: Railway (el plan gratis de Vercel no permite uso comercial).
+- Animación del reproductor: ilustraciones realistas por capas (WebP) movidas solo con `transform` desde un motor físico propio (`temas/<tema>/motor.ts`), con un manifiesto por tema; Rive queda para después (necesita un archivo diseñado en su editor y permitir WebAssembly en la CSP). Despliegue: Railway (el plan gratis de Vercel no permite uso comercial).
 - Enlaces entre plataformas: API de Odesli (song.link).
 
 ## Reglas del monolito modular

@@ -76,7 +76,13 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 - **Dirección del perfil:** `escena.co/nombre`. El nombre usa minúsculas, números y guiones (3 a 30 caracteres); la comparación no distingue mayúsculas y `escena.co/Nombre` redirige a `escena.co/nombre`.
 - **Palabras reservadas:** ningún artista puede usar una ruta de la web, palabras como admin, soporte o escena, ni nombres que sirvan para suplantar a la plataforma (también con guiones o con números en lugar de letras, como "3scena"). La lista vive en `packages/tipos` y la usan la web y la API.
 - **Artista de ejemplo:** mientras no haya permiso escrito de un artista real de Cúcuta, el prototipo muestra un artista ficticio marcado como "Artista de ejemplo", con audio generado por nosotros e ilustraciones abstractas. Se reemplaza en cuanto llegue ese permiso.
-- **Tocadiscos en SVG y CSS.** Rive queda para después.
+- **Tocadiscos realista por capas** (decidido el 20 de diciembre de 2026; reemplaza al SVG): base, plato, disco y brazo hechos con Gemini, recortados y convertidos a WebP. Un motor propio (`motor.ts`, con pruebas) calcula cada fotograma y solo se anima con `transform`. Las medidas viven en un manifiesto validado (`tema.json`) y se ajustan en `/diseno/calibrar` (solo en desarrollo). Rive queda para después.
+  - El plato acelera y frena con inercia hasta 33⅓ rpm; la aguja va del borde al centro según el avance; al dar play el brazo se levanta, viaja y baja; en pausa se levanta y el plato sigue girando, y frena a los 2 minutos; al terminar la cola el brazo vuelve a su soporte.
+  - **El sonido espera a la aguja** cuando el tocadiscos está a la vista, con un crujido suave al tocar el disco (respeta el volumen y el silencio). Si la animación no avisa en 4 segundos, suena igual. Con la pestaña oculta, el reproductor cerrado o "reducir movimiento", suena de inmediato.
+  - **Cambio de canción:** el disco sale en su funda con la portada y el siguiente entra desde la suya antes de que baje la aguja. Si se pasan varias canciones seguidas, la animación se acelera y solo aterriza la última.
+  - Con "reducir movimiento": nada gira ni se desliza; el disco nuevo aparece con un fundido de 150 ms.
+  - **Casete (en pausa):** misma idea; los medidores usarán una envolvente del volumen calculada de antemano (por el worker; en el prototipo, con el script del audio de ejemplo).
+  - **Idea futura:** canciones seguidas del mismo lanzamiento comparten disco, y la aguja avanza de un anillo al siguiente.
 - **Fuera del prototipo** (necesitan cuentas, fase 2): Seguir, Favorito, Publicaciones y comentarios. No se muestran.
 - **Probar en el celular:** en desarrollo, la web y la API aceptan la IP privada del computador en la red local (`HOSTS_DESARROLLO` y `ORIGENES_DESARROLLO`). En producción la API no arranca si `ORIGENES_DESARROLLO` tiene algún valor. Pasos en `docs/probar-en-el-celular.md`.
 
