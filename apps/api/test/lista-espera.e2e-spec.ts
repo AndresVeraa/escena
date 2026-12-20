@@ -18,6 +18,7 @@ const MAXIMO_POR_IP = 3;
 
 const valida = {
   correo: 'ana@correo.com',
+  mayorDeEdad: true,
   acepta: true,
   versionConsentimiento: VERSION_CONSENTIMIENTO_LISTA_ESPERA,
   sitioWeb: '',
@@ -70,8 +71,13 @@ describe('POST /lista-espera (e2e)', () => {
       correo: 'ana@correo.com',
       ip: '198.51.100.7',
       versionConsentimiento: VERSION_CONSENTIMIENTO_LISTA_ESPERA,
-      textoAceptado:
-        TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[VERSION_CONSENTIMIENTO_LISTA_ESPERA],
+      confirmaMayorDeEdad: true,
+      textosAceptados: {
+        edad: 'Tengo 18 años o más.',
+        autorizacion:
+          TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[VERSION_CONSENTIMIENTO_LISTA_ESPERA]
+            .autorizacion,
+      },
       estado: 'sin_confirmar',
     });
     expect(inscripcion?.fecha).toBeInstanceOf(Date);
@@ -96,6 +102,13 @@ describe('POST /lista-espera (e2e)', () => {
     expect(repositorio.todas()).toHaveLength(0);
   });
 
+  it('rechaza la casilla de edad sin marcar o ausente', async () => {
+    await enviar({ ...valida, mayorDeEdad: false }).expect(400);
+    const { mayorDeEdad: _omitida, ...sinEdad } = valida;
+    await enviar(sinEdad).expect(400);
+    expect(repositorio.todas()).toHaveLength(0);
+  });
+
   it('rechaza un correo inválido sin repetir lo que se mandó', async () => {
     const r = await enviar({
       ...valida,
@@ -105,7 +118,7 @@ describe('POST /lista-espera (e2e)', () => {
   });
 
   it('rechaza campos de más (por ejemplo, intentar mandar el texto aceptado o un rol)', async () => {
-    await enviar({ ...valida, textoAceptado: 'otro texto' }).expect(400);
+    await enviar({ ...valida, textosAceptados: { edad: 'otro' } }).expect(400);
     await enviar({ ...valida, rol: 'admin' }).expect(400);
   });
 
@@ -152,7 +165,9 @@ describe('POST /lista-espera (e2e)', () => {
       .set('Access-Control-Request-Method', 'POST');
     // La API responde siempre con su único origen permitido; el navegador bloquea al sitio ajeno
     // porque no coincide. Lo importante: nunca se autoriza el origen ajeno ni "*".
-    expect(ajena.headers['access-control-allow-origin']).not.toBe('https://sitio-ajeno.example');
+    expect(ajena.headers['access-control-allow-origin']).not.toBe(
+      'https://sitio-ajeno.example',
+    );
     expect(ajena.headers['access-control-allow-origin']).not.toBe('*');
   });
 });

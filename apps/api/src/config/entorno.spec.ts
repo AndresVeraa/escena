@@ -5,6 +5,9 @@ describe('leerEntorno', () => {
     const entorno = leerEntorno({ WEB_ORIGIN: 'http://localhost:3000' });
     expect(entorno.PORT).toBe(3001);
     expect(entorno.NODE_ENV).toBe('development');
+    // Límite acordado de la lista de espera: 10 envíos por IP cada 15 minutos.
+    expect(entorno.LISTA_ESPERA_MAX_POR_IP).toBe(10);
+    expect(entorno.LISTA_ESPERA_VENTANA_MINUTOS).toBe(15);
   });
 
   it('no arranca si falta WEB_ORIGIN, y no muestra valores en el error', () => {

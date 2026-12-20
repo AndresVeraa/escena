@@ -13,16 +13,14 @@ import { CORREO_CONTACTO, URL_API } from '@/config/publico';
 
 type Estado = 'editando' | 'enviando' | 'listo';
 
-const TEXTO_CONSENTIMIENTO =
+// Textos EXACTOS que guarda el servidor como prueba (misma versión).
+const TEXTOS =
   TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[VERSION_CONSENTIMIENTO_LISTA_ESPERA];
 const ENLACE_POLITICA = 'política de privacidad';
 
-/**
- * La casilla muestra EXACTAMENTE el texto que guarda el servidor como prueba,
- * con "política de privacidad" convertido en enlace.
- */
-function TextoConsentimiento() {
-  const [antes, despues] = TEXTO_CONSENTIMIENTO.split(ENLACE_POLITICA) as [
+/** Texto de la autorización, con "política de privacidad" convertido en enlace. */
+function TextoAutorizacion() {
+  const [antes, despues] = TEXTOS.autorizacion.split(ENLACE_POLITICA) as [
     string,
     string,
   ];
@@ -57,10 +55,18 @@ function IconoCampana() {
   );
 }
 
+/** Une una lista en español: "a", "a y b", "a, b y c". */
+function unirConY(partes: string[]): string {
+  if (partes.length <= 1) return partes.join('');
+  return `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;
+}
+
 export function FormularioListaEspera() {
   const [correo, setCorreo] = useState('');
   const [correoTocado, setCorreoTocado] = useState(false);
-  const [acepta, setAcepta] = useState(false); // Empieza SIN marcar.
+  // Las dos casillas empiezan SIN marcar.
+  const [mayorDeEdad, setMayorDeEdad] = useState(false);
+  const [acepta, setAcepta] = useState(false);
   const [sitioWeb, setSitioWeb] = useState(''); // Campo trampa.
   const [estado, setEstado] = useState<Estado>('editando');
   const [error, setError] = useState<string | null>(null);
@@ -68,21 +74,22 @@ export function FormularioListaEspera() {
   const confirmacion = useRef<HTMLHeadingElement>(null);
 
   const correoValido = correoSchema.safeParse(correo).success;
-  const puedeEnviar = correoValido && acepta && estado !== 'enviando';
+  const puedeEnviar =
+    correoValido && mayorDeEdad && acepta && estado !== 'enviando';
 
   // Al terminar, el foco pasa a la confirmación para que el lector de pantalla la lea.
   useEffect(() => {
     if (estado === 'listo') confirmacion.current?.focus();
   }, [estado]);
 
+  // Explica qué falta, en una sola frase.
+  const faltantes = [
+    !correoValido && 'escribe un correo completo',
+    !mayorDeEdad && 'confirma que tienes 18 años o más',
+    !acepta && 'marca la casilla de autorización',
+  ].filter((f): f is string => Boolean(f));
   const pista =
-    !correoValido && !acepta
-      ? 'Para continuar, escribe tu correo y marca la casilla.'
-      : !correoValido
-        ? 'Para continuar, escribe un correo completo.'
-        : !acepta
-          ? 'Para continuar, marca la casilla.'
-          : null;
+    faltantes.length > 0 ? `Para continuar, ${unirConY(faltantes)}.` : null;
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -92,6 +99,7 @@ export function FormularioListaEspera() {
 
     const solicitud: SolicitudListaEspera = {
       correo,
+      mayorDeEdad: true,
       acepta: true,
       versionConsentimiento: VERSION_CONSENTIMIENTO_LISTA_ESPERA,
       sitioWeb,
@@ -144,45 +152,53 @@ export function FormularioListaEspera() {
   return (
     <Tarjeta>
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start">
-          <Campo
-            className="flex-1"
-            etiqueta="Tu correo electrónico"
-            type="email"
-            name="correo"
-            inputMode="email"
-            autoComplete="email"
-            placeholder="nombre@correo.com"
-            maxLength={254}
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            onBlur={() => setCorreoTocado(true)}
-            error={
-              correoTocado && correo !== '' && !correoValido
-                ? 'Escribe un correo completo, por ejemplo nombre@correo.com'
-                : undefined
-            }
-          />
-          <Boton
-            type="submit"
-            icono={<IconoCampana />}
-            className="md:mt-8 md:w-auto md:shrink-0"
-            ancho="completo"
-            aria-disabled={!puedeEnviar}
-            aria-describedby={pista ? idPista : undefined}
-            aria-busy={estado === 'enviando'}
+        <Campo
+          etiqueta="Tu correo electrónico"
+          type="email"
+          name="correo"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="nombre@correo.com"
+          maxLength={254}
+          value={correo}
+          onChange={(e) => setCorreo(e.target.value)}
+          onBlur={() => setCorreoTocado(true)}
+          error={
+            correoTocado && correo !== '' && !correoValido
+              ? 'Escribe un correo completo, por ejemplo nombre@correo.com'
+              : undefined
+          }
+        />
+
+        <div className="flex flex-col">
+          <Casilla
+            name="mayorDeEdad"
+            checked={mayorDeEdad}
+            onChange={(e) => setMayorDeEdad(e.target.checked)}
           >
-            {estado === 'enviando' ? 'Enviando…' : 'Avísame cuando abra'}
-          </Boton>
+            {TEXTOS.edad}
+          </Casilla>
+          <Casilla
+            name="acepta"
+            checked={acepta}
+            onChange={(e) => setAcepta(e.target.checked)}
+          >
+            <TextoAutorizacion />
+          </Casilla>
         </div>
 
-        <Casilla
-          name="acepta"
-          checked={acepta}
-          onChange={(e) => setAcepta(e.target.checked)}
+        {/* El botón va después de las casillas, también en el orden del teclado. */}
+        <Boton
+          type="submit"
+          icono={<IconoCampana />}
+          className="md:w-auto md:self-start"
+          ancho="completo"
+          aria-disabled={!puedeEnviar}
+          aria-describedby={pista ? idPista : undefined}
+          aria-busy={estado === 'enviando'}
         >
-          <TextoConsentimiento />
-        </Casilla>
+          {estado === 'enviando' ? 'Enviando…' : 'Avísame cuando abra'}
+        </Boton>
 
         {/* Campo trampa: invisible para las personas y fuera del orden del teclado. */}
         <div

@@ -32,14 +32,16 @@ export class ListaEsperaService {
     // 2. Campo trampa lleno: es un bot. Se responde igual que siempre, pero no se guarda nada.
     if (solicitud.sitioWeb !== '') return;
 
-    // 3. Se guarda la prueba del consentimiento. El texto lo pone el servidor según la
-    //    versión, nunca se toma del navegador.
+    // 3. Se guarda la prueba del consentimiento (edad y autorización). Los textos los pone
+    //    el servidor según la versión, nunca se toman del navegador.
     await this.repositorio.guardarSiNoExiste({
       correo: solicitud.correo,
       fecha: new Date(),
       ip,
-      textoAceptado:
-        TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[solicitud.versionConsentimiento],
+      confirmaMayorDeEdad: solicitud.mayorDeEdad,
+      textosAceptados: {
+        ...TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[solicitud.versionConsentimiento],
+      },
       versionConsentimiento: solicitud.versionConsentimiento,
       estado: 'sin_confirmar',
     });

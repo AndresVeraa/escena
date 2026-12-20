@@ -74,8 +74,9 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 ## Lista de espera ("Muy pronto")
 
 - Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) sobre Neon con Drizzle. Mientras no exista la cuenta de Neon, el envío es simulado.
-- Se guarda como prueba del consentimiento: correo, fecha y hora, IP, texto exacto aceptado y su versión. La política de privacidad dice que se guarda la IP.
-- Protección contra abuso: campo trampa invisible para bots y límite de envíos por IP.
+- **Solo mayores de 18 años** (decidido el 20 de diciembre de 2026): casilla "Tengo 18 años o más", sin marcar y obligatoria.
+- Se guarda como prueba del consentimiento: correo, fecha y hora, IP, confirmación de edad, textos exactos de las dos casillas y su versión. La política de privacidad dice que se guarda la IP.
+- Protección contra abuso: campo trampa invisible para bots y límite de **10 envíos por IP cada 15 minutos**, igual en desarrollo y en producción.
 - **El límite por IP en memoria vale solo para desarrollo. La página no se publica hasta que ese contador viva en Redis o Postgres** (el backend no guarda estado en memoria y, con varias instancias o un reinicio, el límite dejaría de funcionar).
 - Si el correo ya está inscrito, se muestra la misma confirmación (no se revela quién está en la lista).
 - **El enlace de baja nunca se muestra en la pantalla**, solo llega por correo. Como la confirmación es la misma aunque el correo ya esté inscrito, mostrarlo permitiría que cualquiera diera de baja a otra persona.
@@ -90,7 +91,6 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - [ ] Cuenta de Neon y tabla de la lista de espera (Drizzle).
 - [ ] Límite por IP en Redis o Postgres.
 - [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
-- [ ] Decidir qué pasa con menores de 18 en la lista de espera (pendiente).
 - [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway.
 
 ## Costos estimados

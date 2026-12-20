@@ -5,8 +5,10 @@ export type Inscripcion = {
   correo: string;
   fecha: Date;
   ip: string;
-  /** Texto exacto que la persona aceptó. */
-  textoAceptado: string;
+  /** La persona marcó "Tengo 18 años o más". */
+  confirmaMayorDeEdad: true;
+  /** Textos exactos de las dos casillas que la persona marcó. */
+  textosAceptados: { edad: string; autorizacion: string };
   versionConsentimiento: VersionConsentimientoListaEspera;
   /** "sin_confirmar" hasta que exista la doble confirmación por correo (Resend). */
   estado: 'sin_confirmar';

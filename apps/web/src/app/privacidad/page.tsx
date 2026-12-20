@@ -74,25 +74,36 @@ export default function Privacidad() {
           </p>
         </div>
 
+        <Apartado titulo="Solo para mayores de 18 años">
+          <p>
+            La lista de espera es solo para personas de 18 años o más. Por eso
+            te pedimos confirmarlo con una casilla. No te pedimos tu fecha de
+            nacimiento.
+          </p>
+        </Apartado>
+
         <Apartado titulo="Qué datos guardamos">
           <p>Cuando te inscribes en la lista de espera guardamos:</p>
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li>Tu correo electrónico.</li>
             <li>La fecha y la hora de tu inscripción.</li>
             <li>La dirección IP desde la que te inscribiste.</li>
+            <li>Tu confirmación de que tienes 18 años o más.</li>
             <li>
-              El texto exacto de la autorización que aceptaste y su versión.
+              El texto exacto de las casillas que marcaste (edad y autorización)
+              y su versión.
             </li>
           </ul>
-          <p>No te pedimos tu nombre, tu edad ni ningún otro dato.</p>
+          <p>No te pedimos tu nombre ni ningún otro dato.</p>
         </Apartado>
 
         <Apartado titulo="Para qué los usamos">
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li>Tu correo, para avisarte cuando Escena abra al público.</li>
             <li>
-              La fecha, la hora, la IP y el texto aceptado, como prueba de que
-              nos diste tu autorización, como lo pide la Ley 1581 de 2012.
+              La fecha, la hora, la IP, tu confirmación de edad y los textos
+              aceptados, como prueba de que nos diste tu autorización, como lo
+              pide la Ley 1581 de 2012.
             </li>
             <li>
               La IP, también para evitar abusos, por ejemplo, limitando los
