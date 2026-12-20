@@ -1,3 +1,4 @@
 // Tipos y esquemas (zod) compartidos entre la web y la API.
 // Cada petición que entra a la API se valida con uno de estos esquemas.
+export * from './lista-espera.js';
 export * from './salud.js';
