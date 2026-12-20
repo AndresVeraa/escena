@@ -1,7 +1,2 @@
 @import "tailwindcss";
-
-/* Provisional: los tokens de diseño llegan en el paso 2 (packages/diseno). */
-body {
-  background: #0b0d10;
-  color: #faf8f5;
-}
+@import "@escena/diseno/tokens.css";
