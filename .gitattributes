@@ -1,0 +1,11 @@
+# Un solo formato de salto de línea (LF) para todo el proyecto
+* text=auto eol=lf
+
+# Archivos binarios: Git no los toca
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.woff2 binary
+*.riv binary
