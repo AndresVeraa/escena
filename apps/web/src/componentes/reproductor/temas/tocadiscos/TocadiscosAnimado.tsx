@@ -20,7 +20,8 @@ import {
   type PintorTocadiscos,
 } from './EscenaTocadiscos';
 import { crearGeometria } from './geometria';
-import { TEMA_TOCADISCOS } from './manifiesto';
+import { crearLado } from './lado';
+import { TEMA_TOCADISCOS, type FormatoDisco } from './manifiesto';
 import {
   avanzar,
   estadoInstantaneo,
@@ -28,8 +29,12 @@ import {
   type Objetivo,
 } from './motor';
 
-/** Identifica el disco de una canción (el id solo es único dentro de su artista). */
-const claveDisco = (c: CancionEnCola) => `${c.artista.slug}/${c.id}`;
+/** El disco de una canción es su lanzamiento (el id solo es único dentro de su artista). */
+const claveDisco = (c: CancionEnCola) =>
+  `${c.artista.slug}/${c.lanzamiento.id}`;
+/** Sencillos en 7 pulgadas a 45 rpm; EP y álbumes en 12 a 33⅓. */
+const formatoDe = (c: CancionEnCola): FormatoDisco =>
+  c.lanzamiento.tipo === 'sencillo' ? '7' : '12';
 /** Volumen del crujido respecto a la música. */
 const VOLUMEN_CRUJIDO = 0.5;
 
@@ -57,6 +62,7 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
 
   const {
     actual,
+    cola,
     duracion,
     reproduciendo,
     finDeCola,
@@ -64,18 +70,27 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
     aterrizaje,
   } = r;
   const clave = actual ? claveDisco(actual) : null;
+  const formato: FormatoDisco = actual ? formatoDe(actual) : '12';
+  // El lado del disco: todo el lanzamiento, aunque la cola traiga solo algunas canciones.
+  const pistas = actual?.lanzamiento.pistas;
+  const lado = useMemo(() => crearLado(pistas ?? []), [pistas]);
+  const indicePista = actual
+    ? (pistas ?? []).findIndex((p) => p.id === actual.id)
+    : -1;
 
   // Recuerda la portada y los nombres de cada disco: durante un cambio, el que sale
   // ya no es la canción actual.
   useEffect(() => {
     if (actual && clave) {
       metas.current.set(clave, {
-        titulo: actual.titulo,
+        titulo: actual.lanzamiento.titulo,
         artista: actual.artista.nombre,
-        portadaUrl: actual.portadaUrl,
+        portadaUrl: actual.lanzamiento.portadaUrl,
+        formato: formatoDe(actual),
+        anillos: lado.anillos,
       });
     }
-  }, [actual, clave]);
+  }, [actual, clave, lado]);
 
   // El objetivo se lee en cada fotograma (el tiempo, directo del audio).
   const leerObjetivo = useRef<() => Objetivo>(() => {
@@ -86,7 +101,9 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
     leerObjetivo.current = () => ({
       modo: reproduciendo ? 'sonando' : finDeCola ? 'detenido' : 'pausa',
       discoId: clave,
-      progreso: duracion > 0 ? leerTiempo() / duracion : 0,
+      formato,
+      // La aguja avanza con todo el lado, no con cada canción.
+      progreso: lado.progreso(Math.max(0, indicePista), leerTiempo()),
       pausadoDesde,
       aterrizaje,
       arrastre: arrastre.current,
@@ -221,11 +238,32 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
   }, [reproduciendo, finDeCola, clave, aterrizaje, pausadoDesde, tiempo]);
 
   // Arrastrar el brazo con el dedo o el ratón (la barra de progreso hace lo mismo con teclado).
-  const { buscar, esperarAguja } = r;
+  const { buscar, esperarAguja, irA } = r;
   const asa = useMemo(() => {
+    const discoEnPlato = () =>
+      geo.formatos[estado.current?.disco.formato ?? formato];
     const anguloDelPuntero = (e: PointerEvent) => {
       const punto = pintor.current?.aLienzo(e.clientX, e.clientY);
-      return punto ? geo.anguloParaPunto(punto.x, punto.y) : null;
+      return punto ? discoEnPlato().anguloParaPunto(punto.x, punto.y) : null;
+    };
+    /**
+     * Soltar la aguja en un punto del lado: si cae en el anillo de otra canción
+     * de la cola, suena esa canción desde ahí; si esa canción no está en la cola,
+     * se queda en la canción actual.
+     */
+    const soltarEn = (progresoLado: number) => {
+      if (!actual || indicePista < 0) return;
+      const { indice, segundos } = lado.pistaEn(progresoLado);
+      if (indice === indicePista) return buscar(segundos);
+      const id = actual.lanzamiento.pistas[indice]?.id;
+      const enCola = cola.findIndex(
+        (c) =>
+          c.id === id &&
+          c.lanzamiento.id === actual.lanzamiento.id &&
+          c.artista.slug === actual.artista.slug,
+      );
+      if (enCola >= 0) return irA(enCola, segundos);
+      buscar(indice < indicePista ? 0 : Math.max(0, duracion - 0.5));
     };
     return {
       onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
@@ -241,9 +279,9 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
       },
       onPointerUp: () => {
         if (arrastre.current === null) return;
-        const progreso = geo.progresoParaAngulo(arrastre.current);
+        const progreso = discoEnPlato().progresoParaAngulo(arrastre.current);
         arrastre.current = null;
-        if (duracion > 0) buscar(progreso * duracion);
+        soltarEn(progreso);
         despertar.current();
       },
       onPointerCancel: () => {
@@ -251,7 +289,18 @@ export function TocadiscosAnimado({ abierto }: { abierto: boolean }) {
         despertar.current();
       },
     };
-  }, [buscar, duracion, esperarAguja, geo]);
+  }, [
+    actual,
+    buscar,
+    cola,
+    duracion,
+    esperarAguja,
+    formato,
+    geo,
+    indicePista,
+    irA,
+    lado,
+  ]);
 
   return (
     <EscenaTocadiscos

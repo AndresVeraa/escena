@@ -1,4 +1,5 @@
 import type { GeometriaTocadiscos } from './geometria';
+import type { FormatoDisco } from './manifiesto';
 
 /**
  * Motor físico del tocadiscos. No dibuja nada: recibe el estado actual, el objetivo
@@ -6,8 +7,7 @@ import type { GeometriaTocadiscos } from './geometria';
  * Nunca encola animaciones: en cada fotograma se dirige al objetivo desde donde está,
  * así que cualquier cambio a mitad de camino (pausa, salto, otra canción) se resuelve solo.
  */
-
-/** 33⅓ vueltas por minuto, en vueltas por segundo. */
+/** 33⅓ vueltas por minuto, en vueltas por segundo (discos de 12 pulgadas; los de 7 van a 45). */
 export const VUELTAS_POR_SEGUNDO = 100 / 3 / 60;
 /** El plato llega al 95% de su velocidad en ~1 s y frena en ~2 s. */
 const TAU_ARRANQUE = 0.35;
@@ -18,8 +18,8 @@ export const PAUSA_MAXIMA_MS = 120_000;
 const T_SUBIR = 0.25;
 const T_BAJAR = 0.35;
 const VELOCIDAD_MAXIMA_BRAZO = 60; // grados por segundo
-const VELOCIDAD_MINIMA_BRAZO = 6;
-const RIGIDEZ_BRAZO = 5;
+const VELOCIDAD_MINIMA_BRAZO = 10;
+const RIGIDEZ_BRAZO = 8;
 /** Diferencias menores a esta (en grados) son el avance normal de la canción: la aguja sigue el surco. */
 const UMBRAL_SEGUIMIENTO = 0.8;
 /** Cambio de disco entre canciones: funda entra, disco sale, entra el otro… */
@@ -36,9 +36,11 @@ export type ModoTocadiscos = 'sonando' | 'pausa' | 'detenido';
 export type Objetivo = {
   /** "sonando": la persona quiere escuchar (aunque el audio aún espere a la aguja). */
   modo: ModoTocadiscos;
-  /** Canción que debe estar en el plato. */
+  /** Disco (lanzamiento) que debe estar en el plato. */
   discoId: string | null;
-  /** Avance de la canción, de 0 a 1. */
+  /** Tamaño de ese disco: 7 pulgadas los sencillos, 12 los EP y álbumes. */
+  formato: FormatoDisco;
+  /** Avance en el lado del disco (todas las canciones del lanzamiento), de 0 a 1. */
   progreso: number;
   /** Momento de la pausa (reloj de pared, ms). */
   pausadoDesde: number | null;
@@ -57,10 +59,12 @@ export type EstadoTocadiscos = {
   /** Elevación: 0 = apoyado (en el disco o en su soporte), 1 = levantado. */
   brazo: { angulo: number; elevacion: number; ciclo: boolean };
   disco: {
-    /** Canción del disco que está en escena. */
+    /** Disco que está en escena. */
     id: string | null;
-    /** Canción que debe quedar al final. */
+    formato: FormatoDisco;
+    /** Disco que debe quedar al final. */
     proximoId: string | null;
+    proximoFormato: FormatoDisco;
     /** Avance del cambio de disco (0 a 1) o null si no hay cambio. */
     cambio: number | null;
     prisa: number;
@@ -125,12 +129,13 @@ export function estadoInstantaneo(
     o.modo === 'sonando' || (o.modo === 'pausa' && !enPausaLarga(o, ahora));
   const enSurco = o.discoId !== null && o.modo !== 'detenido';
   const pendiente = o.aterrizaje.pendiente;
+  const disco = geo.formatos[o.formato];
   return {
-    velocidad: girando ? VUELTAS_POR_SEGUNDO : 0,
+    velocidad: girando ? disco.vueltasPorSegundo : 0,
     anguloPlato: 0,
     anguloDisco: 0,
     brazo: {
-      angulo: enSurco ? geo.anguloParaProgreso(o.progreso) : 0,
+      angulo: enSurco ? disco.anguloParaProgreso(o.progreso) : 0,
       // Si el reproductor espera la aguja, queda levantada para bajar enseguida.
       elevacion:
         o.modo === 'pausa' || (o.modo === 'sonando' && pendiente) ? 1 : 0,
@@ -138,7 +143,9 @@ export function estadoInstantaneo(
     },
     disco: {
       id: o.discoId,
+      formato: o.formato,
       proximoId: o.discoId,
+      proximoFormato: o.formato,
       cambio: null,
       prisa: 1,
       ultimoCambio: -Infinity,
@@ -159,15 +166,24 @@ export function avanzar(
   const eventos: EventoTocadiscos[] = [];
 
   // 1. Disco: ¿hay que cambiarlo?
-  let { id, proximoId, cambio, prisa, ultimoCambio } = previo.disco;
+  let { id, formato, proximoId, proximoFormato, cambio, prisa, ultimoCambio } =
+    previo.disco;
+  // El brazo debe quedar fuera del disco que sale y del que entra.
+  const bordeCambio = () =>
+    Math.min(
+      geo.formatos[formato].anguloBordeDisco,
+      geo.formatos[proximoFormato].anguloBordeDisco,
+    );
   if (o.discoId !== null && o.discoId !== proximoId) {
     const seguidas = cambio !== null || ahora - ultimoCambio < VENTANA_PRISA_MS;
     prisa = seguidas ? Math.min(PRISA_MAXIMA, prisa * 1.8) : 1;
     proximoId = o.discoId;
+    proximoFormato = o.formato;
     ultimoCambio = ahora;
     if (id === null) {
       // No había disco: solo entra el nuevo desde su funda.
       id = proximoId;
+      formato = proximoFormato;
       cambio = 3 / 6;
     } else if (cambio === null) {
       cambio = 0;
@@ -177,12 +193,17 @@ export function avanzar(
 
   if (cambio !== null) {
     // El disco no sale del plato mientras la aguja esté encima.
-    const brazoFuera = !geo.sobreElDisco(previo.brazo.angulo);
+    const brazoFuera = previo.brazo.angulo <= bordeCambio();
     let siguiente = cambio + (dt * prisa) / DURACION_CAMBIO;
     if (cambio <= 1 / 6 && siguiente > 1 / 6 && !brazoFuera) siguiente = 1 / 6;
-    if (cambio < 3 / 6 && siguiente >= 3 / 6) id = proximoId;
-    // Si piden otra canción mientras el disco nuevo aún está en su funda, se cambia ahí mismo.
-    if (siguiente >= 3 / 6 && siguiente < 4 / 6) id = proximoId;
+    // Del disco nuevo, mientras aún está en su funda: si piden otro, se cambia ahí mismo.
+    if (
+      (cambio < 3 / 6 && siguiente >= 3 / 6) ||
+      (siguiente >= 3 / 6 && siguiente < 4 / 6)
+    ) {
+      id = proximoId;
+      formato = proximoFormato;
+    }
     if (siguiente >= 1) {
       cambio = id === proximoId ? null : 0;
       ultimoCambio = ahora;
@@ -197,7 +218,9 @@ export function avanzar(
     o.modo === 'sonando' ||
     (o.modo === 'pausa' && !enPausaLarga(o, ahora)) ||
     (cambiando && o.modo !== 'detenido');
-  const velocidadObjetivo = debeGirar ? VUELTAS_POR_SEGUNDO : 0;
+  // El plato va a la velocidad del disco que tiene encima (33⅓ o 45).
+  const enPlato = geo.formatos[formato];
+  const velocidadObjetivo = debeGirar ? enPlato.vueltasPorSegundo : 0;
   const tau = velocidadObjetivo > previo.velocidad ? TAU_ARRANQUE : TAU_FRENADO;
   let velocidad =
     previo.velocidad +
@@ -227,15 +250,16 @@ export function avanzar(
           {
             angulo: Math.min(
               Math.max(0, previo.brazo.angulo),
-              geo.anguloBordeDisco - MARGEN_FUERA_DEL_DISCO,
+              bordeCambio() - MARGEN_FUERA_DEL_DISCO,
             ),
             apoyar: previo.brazo.elevacion === 0 && previo.brazo.angulo <= 0,
           }
         : {
-            angulo: geo.anguloParaProgreso(o.progreso),
+            angulo: enPlato.anguloParaProgreso(o.progreso),
             // Como una persona: baja la aguja cuando el plato ya va a su velocidad.
             apoyar:
-              o.modo === 'sonando' && velocidad >= 0.95 * VUELTAS_POR_SEGUNDO,
+              o.modo === 'sonando' &&
+              velocidad >= 0.95 * enPlato.vueltasPorSegundo,
           };
 
   let { angulo, elevacion, ciclo } = previo.brazo;
@@ -244,7 +268,7 @@ export function avanzar(
   // hay que levantarla y volver a bajarla.
   if (o.aterrizaje.pendiente && o.aterrizaje.id !== cicloPara) {
     cicloPara = o.aterrizaje.id;
-    if (elevacion === 0 && geo.sobreElDisco(angulo)) ciclo = true;
+    if (elevacion === 0 && enPlato.sobreElDisco(angulo)) ciclo = true;
   }
 
   const ritmo = prisa;
@@ -257,7 +281,7 @@ export function avanzar(
     elevacion = subir(elevacion);
   } else if (
     elevacion === 0 &&
-    geo.sobreElDisco(angulo) &&
+    enPlato.sobreElDisco(angulo) &&
     Math.abs(diferencia) < UMBRAL_SEGUIMIENTO &&
     !ciclo
   ) {
@@ -285,7 +309,7 @@ export function avanzar(
     if (destino.apoyar) {
       const antes = elevacion;
       elevacion = bajar(elevacion);
-      if (antes > 0 && elevacion === 0 && geo.sobreElDisco(angulo)) {
+      if (antes > 0 && elevacion === 0 && enPlato.sobreElDisco(angulo)) {
         const pendiente =
           o.aterrizaje.pendiente && o.aterrizaje.id !== ultimoAterrizaje;
         eventos.push({
@@ -312,7 +336,15 @@ export function avanzar(
       anguloPlato,
       anguloDisco,
       brazo: { angulo, elevacion, ciclo },
-      disco: { id, proximoId, cambio, prisa, ultimoCambio },
+      disco: {
+        id,
+        formato,
+        proximoId,
+        proximoFormato,
+        cambio,
+        prisa,
+        ultimoCambio,
+      },
       cicloPara,
       ultimoAterrizaje,
       quieto,

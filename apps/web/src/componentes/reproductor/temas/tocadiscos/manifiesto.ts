@@ -14,9 +14,36 @@ const ruta = z
   .string()
   .regex(/^\/temas\/[a-z0-9-]+\/[a-z0-9-]+\.(webp|png|wav)$/);
 
+/** Un tamaño de disco. Los radios están en píxeles del lienzo, como todo lo demás. */
+const discoSchema = z
+  .object({
+    radio: z.number().positive(),
+    radioEtiqueta: z.number().positive(),
+    /** Donde empieza la música (la aguja baja aquí al inicio del lado). */
+    radioSurcoExterior: z.number().positive(),
+    /** Donde termina la música del lado. */
+    radioSurcoInterior: z.number().positive(),
+    /** Vueltas por minuto: 33⅓ los de 12 pulgadas, 45 los de 7. */
+    rpm: z.number().positive().max(78),
+  })
+  .refine(
+    (d) =>
+      d.radioEtiqueta < d.radioSurcoInterior &&
+      d.radioSurcoInterior < d.radioSurcoExterior &&
+      d.radioSurcoExterior <= d.radio,
+    {
+      message:
+        'Los radios deben cumplir: etiqueta < surco interior < surco exterior ≤ disco.',
+    },
+  );
+
+/** Sencillos en 7 pulgadas; EP y álbumes en 12. */
+export const FORMATOS_DISCO = ['12', '7'] as const;
+export type FormatoDisco = (typeof FORMATOS_DISCO)[number];
+
 export const manifiestoTocadiscosSchema = z
   .object({
-    version: z.literal(1),
+    version: z.literal(2),
     lienzo: z.number().int().positive(),
     /** Parte del lienzo que se muestra (la base sin márgenes vacíos). */
     recorte: z.object({
@@ -29,14 +56,9 @@ export const manifiestoTocadiscosSchema = z
     /** Eje del plato: el disco y el plato giran alrededor de este punto. */
     centro: punto,
     plato: z.object({ radio: z.number().positive() }),
-    disco: z.object({
-      radio: z.number().positive(),
-      radioEtiqueta: z.number().positive(),
-      /** Donde empieza la música (la aguja baja aquí al inicio). */
-      radioSurcoExterior: z.number().positive(),
-      /** Donde termina la música. */
-      radioSurcoInterior: z.number().positive(),
-    }),
+    discos: z.object({ '12': discoSchema, '7': discoSchema }),
+    /** Anillos lisos entre canción y canción (su ancho, en píxeles del lienzo). */
+    anillo: z.object({ ancho: z.number().min(1).max(12) }),
     brazo: z.object({
       /** Eje de giro del brazo. */
       pivote: punto,
@@ -53,16 +75,12 @@ export const manifiestoTocadiscosSchema = z
     }),
     sonidos: z.object({ crujido: ruta }),
   })
-  .refine(
-    (m) =>
-      m.disco.radioEtiqueta < m.disco.radioSurcoInterior &&
-      m.disco.radioSurcoInterior < m.disco.radioSurcoExterior &&
-      m.disco.radioSurcoExterior <= m.disco.radio,
-    {
-      message:
-        'Los radios deben cumplir: etiqueta < surco interior < surco exterior ≤ disco.',
-    },
-  );
+  .refine((m) => m.discos['7'].radio < m.discos['12'].radio, {
+    message: 'El disco de 7 pulgadas debe ser menor que el de 12.',
+  })
+  .refine((m) => m.discos['12'].radio <= m.plato.radio, {
+    message: 'El disco de 12 pulgadas no puede ser más grande que el plato.',
+  });
 
 export type ManifiestoTocadiscos = z.infer<typeof manifiestoTocadiscosSchema>;
 

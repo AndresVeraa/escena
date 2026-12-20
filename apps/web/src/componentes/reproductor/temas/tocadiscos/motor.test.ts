@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { crearGeometria } from './geometria';
+import { crearLado } from './lado';
 import { TEMA_TOCADISCOS } from './manifiesto';
 import {
   avanzar,
@@ -13,12 +14,16 @@ import {
 } from './motor';
 
 const geo = crearGeometria(TEMA_TOCADISCOS);
+/** La mayoría de las pruebas usan un EP (12 pulgadas). */
+const g12 = geo.formatos['12'];
+const g7 = geo.formatos['7'];
 const PASO = 1 / 60;
 const VPS = VUELTAS_POR_SEGUNDO;
 
 const objetivo = (cambios: Partial<Objetivo> = {}): Objetivo => ({
   modo: 'sonando',
   discoId: 'a',
+  formato: '12',
   progreso: 0,
   pausadoDesde: null,
   aterrizaje: { id: 0, pendiente: false },
@@ -119,7 +124,7 @@ describe('brazo', () => {
     expect(aterrizaje!.t).toBeLessThan(2.5);
     const enElAterrizaje = fotogramas.find((f) => f.eventos.length)!.estado;
     expect(enElAterrizaje.velocidad).toBeGreaterThanOrEqual(0.95 * VPS);
-    expect(final.brazo.angulo).toBeCloseTo(geo.anguloInicio, 5);
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloInicio, 5);
     expect(final.brazo.elevacion).toBe(0);
   });
 
@@ -132,13 +137,13 @@ describe('brazo', () => {
     expect(eventos).toHaveLength(0);
     for (const f of fotogramas) expect(f.estado.brazo.elevacion).toBe(0);
     expect(fotogramas.at(-1)!.estado.brazo.angulo).toBeCloseTo(
-      geo.anguloParaProgreso(0.51),
+      g12.anguloParaProgreso(0.51),
       5,
     );
   });
 
   it('en pausa se levanta en el mismo sitio y al reanudar baja ahí', () => {
-    const angulo = geo.anguloParaProgreso(0.4);
+    const angulo = g12.anguloParaProgreso(0.4);
     const pausa = simular(
       sonandoEn(0.4),
       objetivo({ modo: 'pausa', progreso: 0.4, pausadoDesde: 1_000_000 }),
@@ -168,7 +173,7 @@ describe('brazo', () => {
       1,
     );
     expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 2 })]);
-    expect(final.brazo.angulo).toBeCloseTo(geo.anguloParaProgreso(0.8), 5);
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(0.8), 5);
   });
 
   it('si el reproductor pide aterrizar con la aguja ya apoyada, hace el ciclo completo', () => {
@@ -222,7 +227,7 @@ describe('cambio de canción', () => {
       const { disco } = posicionesCambio(estado.disco.cambio);
       if (disco > 0) {
         vioElCambio = true;
-        expect(geo.sobreElDisco(estado.brazo.angulo)).toBe(false);
+        expect(g12.sobreElDisco(estado.brazo.angulo)).toBe(false);
       }
       expect(estado.velocidad).toBeGreaterThan(0.9 * VPS);
       if (estado.disco.cambio !== null && estado.disco.cambio < 0.5)
@@ -235,8 +240,8 @@ describe('cambio de canción', () => {
     expect(eventos[0]!.t).toBeLessThan(2.2);
     // Entre canciones el brazo no vuelve a su soporte: espera levantado junto al disco.
     const masAfuera = Math.min(...fotogramas.map((f) => f.estado.brazo.angulo));
-    expect(masAfuera).toBeGreaterThan(geo.anguloBordeDisco - 2);
-    expect(final.brazo.angulo).toBeCloseTo(geo.anguloInicio, 5);
+    expect(masAfuera).toBeGreaterThan(g12.anguloBordeDisco - 2);
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloInicio, 5);
   });
 
   it('si pasan varias canciones rápido, se acorta y nunca hace esperar más que un cambio normal', () => {
@@ -275,5 +280,119 @@ describe('posicionesCambio', () => {
     expect(posicionesCambio(0.5)).toMatchObject({ funda: 1, disco: 1 });
     expect(posicionesCambio(4.5 / 6).funda).toBe(0);
     expect(posicionesCambio(4.5 / 6).disco).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('varias canciones en un mismo disco (un lanzamiento)', () => {
+  // El EP de ejemplo: 44 + 45 + 38 segundos en un solo lado.
+  const lado = crearLado([
+    { id: 'a', duracionSegundos: 44 },
+    { id: 'b', duracionSegundos: 45 },
+    { id: 'c', duracionSegundos: 38 },
+  ]);
+  const pedir = (progreso: number, aterrizaje: number) =>
+    objetivo({ progreso, aterrizaje: { id: aterrizaje, pendiente: true } });
+
+  it('al elegir otra canción del mismo disco: no cambia el disco, el brazo va a su anillo y baja', () => {
+    const destino = lado.progreso(2, 0);
+    const { fotogramas, eventos, final } = simular(
+      sonandoEn(lado.progreso(0, 10)),
+      pedir(destino, 3),
+      3,
+    );
+    expect(fotogramas.every((f) => f.estado.disco.cambio === null)).toBe(true);
+    expect(fotogramas.some((f) => f.estado.brazo.elevacion === 1)).toBe(true);
+    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 3 })]);
+    // Mucho más rápido que cambiar de disco.
+    expect(eventos[0]!.t).toBeLessThan(1.2);
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(destino), 5);
+  });
+
+  it('al pasar de una canción a la siguiente sin tocar nada, la aguja cruza el anillo sin levantarse', () => {
+    // Los últimos 2 segundos de la primera canción y los primeros 2 de la segunda.
+    const progreso = (t: number) =>
+      t < 2 ? lado.progreso(0, 42 + t) : lado.progreso(1, t - 2);
+    const { fotogramas, eventos } = simular(
+      sonandoEn(progreso(0)),
+      (t) => objetivo({ progreso: progreso(t) }),
+      4,
+    );
+    expect(fotogramas.every((f) => f.estado.brazo.elevacion === 0)).toBe(true);
+    expect(eventos).toEqual([]);
+    expect(fotogramas.every((f) => f.estado.disco.cambio === null)).toBe(true);
+  });
+
+  it('repetir una canción: el brazo vuelve al inicio de su anillo', () => {
+    const inicio = lado.progreso(1, 0);
+    const { eventos, final } = simular(
+      sonandoEn(lado.progreso(1, 40)),
+      pedir(inicio, 7),
+      3,
+    );
+    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 7 })]);
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(inicio), 5);
+  });
+
+  it('una cola mezclada: solo cambia el disco cuando cambia el lanzamiento', () => {
+    const { fotogramas, final } = simular(
+      sonandoEn(lado.progreso(0, 10)),
+      (t) =>
+        t < 2
+          ? pedir(lado.progreso(2, 0), 1) // otra canción del mismo EP
+          : objetivo({
+              discoId: 'otro-ep',
+              progreso: 0.5, // una canción a mitad de otro disco
+              aterrizaje: { id: 2, pendiente: true },
+            }),
+      6,
+    );
+    const cambios = fotogramas.filter(
+      (f, i) =>
+        f.estado.disco.cambio !== null &&
+        fotogramas[i - 1]?.estado.disco.cambio === null,
+    );
+    expect(
+      fotogramas.slice(0, 115).every((f) => f.estado.disco.cambio === null),
+    ).toBe(true);
+    expect(cambios).toHaveLength(1);
+    expect(final.disco.id).toBe('otro-ep');
+    // La aguja va directo a esa canción, no al inicio del lado.
+    expect(final.brazo.angulo).toBeCloseTo(g12.anguloParaProgreso(0.5), 5);
+  });
+});
+
+describe('discos de 7 pulgadas (sencillos)', () => {
+  const sencillo = (cambios: Partial<Objetivo> = {}) =>
+    objetivo({ discoId: 's', formato: '7', ...cambios });
+
+  it('el plato gira a 45 rpm con un sencillo', () => {
+    const { final } = simular(detenido(), sencillo(), 4);
+    expect(final.velocidad * 60).toBeCloseTo(45, 3);
+  });
+
+  it('del EP al sencillo: el brazo espera fuera de los dos discos, el plato sube a 45 y la aguja baja al inicio del sencillo', () => {
+    const { fotogramas, eventos, final } = simular(
+      sonandoEn(0.5),
+      sencillo({ aterrizaje: { id: 9, pendiente: true } }),
+      5,
+    );
+    for (const { estado } of fotogramas) {
+      if (posicionesCambio(estado.disco.cambio).disco > 0) {
+        expect(estado.brazo.angulo).toBeLessThanOrEqual(
+          Math.min(g12.anguloBordeDisco, g7.anguloBordeDisco),
+        );
+      }
+    }
+    expect(final.disco).toMatchObject({ id: 's', formato: '7', cambio: null });
+    expect(final.velocidad * 60).toBeCloseTo(45, 2);
+    expect(eventos).toEqual([expect.objectContaining({ aterrizajeId: 9 })]);
+    expect(final.brazo.angulo).toBeCloseTo(g7.anguloInicio, 5);
+  });
+
+  it('al abrir el reproductor con un sencillo, todo queda acomodado en 7 pulgadas', () => {
+    const e = estadoInstantaneo(sencillo({ progreso: 0.5 }), geo, 0);
+    expect(e.disco.formato).toBe('7');
+    expect(e.velocidad * 60).toBeCloseTo(45, 5);
+    expect(e.brazo.angulo).toBeCloseTo(g7.anguloParaProgreso(0.5), 5);
   });
 });

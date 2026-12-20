@@ -8,11 +8,20 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import type { ManifiestoTocadiscos } from './manifiesto';
+import type { FormatoDisco, ManifiestoTocadiscos } from './manifiesto';
 import { posicionesCambio, type EstadoTocadiscos } from './motor';
 import { recortar } from './geometria';
 
-export type MetaDisco = { titulo: string; artista: string; portadaUrl: string };
+/** Lo que se dibuja de un disco: un lanzamiento completo. */
+export type MetaDisco = {
+  /** Título del lanzamiento (va en la etiqueta). */
+  titulo: string;
+  artista: string;
+  portadaUrl: string;
+  formato: FormatoDisco;
+  /** Dónde empieza cada canción menos la primera, de 0 (borde) a 1 (final del lado). */
+  anillos: number[];
+};
 
 /** Lo que el animador puede hacer con la escena sin volver a pintar React. */
 export type PintorTocadiscos = {
@@ -80,8 +89,6 @@ export function EscenaTocadiscos({
       '--centro-x': m.centro.x,
       '--centro-y': m.centro.y,
       '--radio-plato': m.plato.radio,
-      '--radio-disco': m.disco.radio,
-      '--etiqueta-rel': (m.disco.radioEtiqueta / m.disco.radio) * 100,
       '--pivote-x': m.brazo.pivote.x,
       '--pivote-y': m.brazo.pivote.y,
       '--aguja-x': m.brazo.aguja.x,
@@ -90,6 +97,15 @@ export function EscenaTocadiscos({
     };
     for (const [nombre, valor] of Object.entries(variables))
       el.style.setProperty(nombre, String(valor));
+    // Tamaño del disco por defecto (12 pulgadas) hasta el primer fotograma, que pone el real.
+    if (!el.style.getPropertyValue('--radio-disco')) {
+      const d = m.discos['12'];
+      el.style.setProperty('--radio-disco', String(d.radio));
+      el.style.setProperty(
+        '--etiqueta-rel',
+        String((d.radioEtiqueta / d.radio) * 100),
+      );
+    }
   }, [m]);
 
   useImperativeHandle(ref, () => {
@@ -98,16 +114,33 @@ export function EscenaTocadiscos({
       ultimos.current.set(el, transform);
       el.style.transform = transform;
     };
-    const diametroDisco = 2 * m.disco.radio;
-    const diametroFunda = diametroDisco * m.funda.escala;
-    // Distancia (en el lienzo) que recorre el disco para entrar en la funda,
-    // y la que recorre la funda para salir de escena por la izquierda.
-    const haciaFunda = m.funda.separacion * diametroFunda;
-    const haciaFuera =
-      m.centro.x - haciaFunda + diametroFunda / 2 - m.recorte.x + 24;
+    // Medidas que dependen del tamaño del disco (7 o 12 pulgadas).
+    const medidas = (formato: FormatoDisco) => {
+      const d = m.discos[formato];
+      const diametroDisco = 2 * d.radio;
+      const diametroFunda = diametroDisco * m.funda.escala;
+      // Distancia (en el lienzo) que recorre el disco para entrar en la funda,
+      // y la que recorre la funda para salir de escena por la izquierda.
+      const haciaFunda = m.funda.separacion * diametroFunda;
+      const haciaFuera =
+        m.centro.x - haciaFunda + diametroFunda / 2 - m.recorte.x + 24;
+      return { d, diametroDisco, diametroFunda, haciaFunda, haciaFuera };
+    };
+    let formatoPintado: FormatoDisco | null = null;
 
     return {
       pintar(estado) {
+        const { d, diametroDisco, diametroFunda, haciaFunda, haciaFuera } =
+          medidas(estado.disco.formato);
+        // El tamaño cambia justo cuando el motor cambia de disco (fuera de escena).
+        if (formatoPintado !== estado.disco.formato && escena.current) {
+          formatoPintado = estado.disco.formato;
+          escena.current.style.setProperty('--radio-disco', String(d.radio));
+          escena.current.style.setProperty(
+            '--etiqueta-rel',
+            String((d.radioEtiqueta / d.radio) * 100),
+          );
+        }
         escribir(plato.current, `rotate(${estado.anguloPlato.toFixed(2)}deg)`);
         escribir(
           discoGiro.current,
@@ -174,7 +207,7 @@ export function EscenaTocadiscos({
         >
           <div
             ref={discoGiro}
-            key={fundido ? (disco?.portadaUrl ?? 'vacio') : 'disco'}
+            key={fundido ? `${disco?.titulo}·${disco?.portadaUrl}` : 'disco'}
             className={`tocadiscos-giratorio size-full ${fundido ? 'aparecer-rapido' : ''}`}
           >
             <img
@@ -183,6 +216,7 @@ export function EscenaTocadiscos({
               className="size-full"
               draggable={false}
             />
+            {disco && <Anillos manifiesto={m} disco={disco} />}
             {disco && (
               <div className="tocadiscos-etiqueta">
                 <img
@@ -236,5 +270,55 @@ export function EscenaTocadiscos({
         {encima}
       </div>
     </div>
+  );
+}
+
+/**
+ * Anillos lisos entre canción y canción, calculados con la duración de cada una.
+ * Van en el disco (giran con él), justo antes de donde empieza cada canción.
+ */
+function Anillos({
+  manifiesto: m,
+  disco,
+}: {
+  manifiesto: ManifiestoTocadiscos;
+  disco: MetaDisco;
+}) {
+  const d = m.discos[disco.formato];
+  if (disco.anillos.length === 0) return null;
+  // viewBox de 100: el radio del disco mide 50.
+  const escala = 50 / d.radio;
+  const ancho = m.anillo.ancho * escala;
+  return (
+    <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
+      {disco.anillos.map((fraccion) => {
+        const radio =
+          d.radioSurcoExterior -
+          fraccion * (d.radioSurcoExterior - d.radioSurcoInterior);
+        const r = radio * escala + ancho / 2;
+        return (
+          <g key={fraccion}>
+            <circle
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke="#050506"
+              strokeWidth={ancho}
+            />
+            {/* Un filo apenas más claro: el borde liso refleja un poco de luz. */}
+            <circle
+              cx="50"
+              cy="50"
+              r={r + ancho / 2}
+              fill="none"
+              stroke="#ffffff"
+              strokeOpacity="0.09"
+              strokeWidth={ancho * 0.18}
+            />
+          </g>
+        );
+      })}
+    </svg>
   );
 }

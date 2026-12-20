@@ -6,9 +6,12 @@ import {
   type PintorTocadiscos,
 } from '@/componentes/reproductor/temas/tocadiscos/EscenaTocadiscos';
 import { crearGeometria } from '@/componentes/reproductor/temas/tocadiscos/geometria';
+import { crearLado } from '@/componentes/reproductor/temas/tocadiscos/lado';
 import {
+  FORMATOS_DISCO,
   manifiestoTocadiscosSchema,
   TEMA_TOCADISCOS,
+  type FormatoDisco,
   type ManifiestoTocadiscos,
 } from '@/componentes/reproductor/temas/tocadiscos/manifiesto';
 import {
@@ -16,15 +19,23 @@ import {
   type EstadoTocadiscos,
 } from '@/componentes/reproductor/temas/tocadiscos/motor';
 
+/** Anillos de muestra: los del EP de ejemplo "Entre ríos" (44, 45 y 38 segundos). */
+const ANILLOS_DE_MUESTRA = crearLado([
+  { id: 'a', duracionSegundos: 44 },
+  { id: 'b', duracionSegundos: 45 },
+  { id: 'c', duracionSegundos: 38 },
+]).anillos;
+
 /** Campos numéricos editables: ruta dentro del manifiesto y nombre visible. */
-const CAMPOS: [string, string][] = [
+const camposDe = (formato: FormatoDisco): [string, string][] => [
   ['centro.x', 'Centro del plato · x'],
   ['centro.y', 'Centro del plato · y'],
   ['plato.radio', 'Radio del plato'],
-  ['disco.radio', 'Radio del disco'],
-  ['disco.radioEtiqueta', 'Radio de la etiqueta'],
-  ['disco.radioSurcoExterior', 'Radio del surco exterior (inicio)'],
-  ['disco.radioSurcoInterior', 'Radio del surco interior (final)'],
+  [`discos.${formato}.radio`, `Radio del disco de ${formato}"`],
+  [`discos.${formato}.radioEtiqueta`, 'Radio de la etiqueta'],
+  [`discos.${formato}.radioSurcoExterior`, 'Radio del surco exterior (inicio)'],
+  [`discos.${formato}.radioSurcoInterior`, 'Radio del surco interior (final)'],
+  ['anillo.ancho', 'Ancho de los anillos'],
   ['brazo.pivote.x', 'Pivote del brazo · x'],
   ['brazo.pivote.y', 'Pivote del brazo · y'],
   ['brazo.aguja.x', 'Punta de la aguja en reposo · x'],
@@ -68,6 +79,7 @@ export function Calibrador() {
   const [elevacion, setElevacion] = useState(0);
   const [guias, setGuias] = useState(true);
   const [copiado, setCopiado] = useState(false);
+  const [formato, setFormato] = useState<FormatoDisco>('12');
   const pintor = useRef<PintorTocadiscos>(null);
   const geo = useMemo(() => crearGeometria(manifiesto), [manifiesto]);
 
@@ -76,6 +88,7 @@ export function Calibrador() {
       {
         modo: 'detenido',
         discoId: 'muestra',
+        formato,
         progreso: 0,
         pausadoDesde: null,
         aterrizaje: { id: 0, pendiente: false },
@@ -88,7 +101,7 @@ export function Calibrador() {
       ...base,
       brazo: { angulo, elevacion, ciclo: false },
     });
-  }, [geo, angulo, elevacion, manifiesto]);
+  }, [geo, angulo, elevacion, manifiesto, formato]);
 
   function cambiar(ruta: string, texto: string) {
     const valor = Number(texto);
@@ -104,8 +117,15 @@ export function Calibrador() {
     }
   }
 
-  const { centro, disco, brazo } = manifiesto;
-  const punta = geo.puntaEn(angulo);
+  const { centro, brazo } = manifiesto;
+  const disco = manifiesto.discos[formato];
+  const g = geo.formatos[formato];
+  // Redondeado: el servidor y el navegador calculan senos y cosenos con distinta precisión.
+  const sinRedondear = geo.puntaEn(angulo);
+  const punta = {
+    x: Math.round(sinRedondear.x * 100) / 100,
+    y: Math.round(sinRedondear.y * 100) / 100,
+  };
   const json = JSON.stringify(manifiesto, null, 2);
 
   return (
@@ -121,9 +141,11 @@ export function Calibrador() {
           ref={pintor}
           manifiesto={manifiesto}
           disco={{
-            titulo: 'Atardecer en el Zulia',
+            titulo: 'Entre ríos',
             artista: 'Artista de ejemplo',
-            portadaUrl: '/demo/portada-atardecer.svg',
+            portadaUrl: '/demo/portada-entre-rios.svg',
+            formato,
+            anillos: ANILLOS_DE_MUESTRA,
           }}
           encima={
             guias && (
@@ -226,12 +248,30 @@ export function Calibrador() {
             />
           </label>
         </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Tamaño del disco"
+        >
+          {FORMATOS_DISCO.map((f) => (
+            <button
+              key={f}
+              type="button"
+              aria-pressed={formato === f}
+              onClick={() => setFormato(f)}
+              className="h-11 rounded-md border border-borde bg-superficie px-4 hover:bg-texto/12 aria-pressed:border-accion aria-pressed:text-accion"
+            >
+              Disco de {f} pulgadas (
+              {manifiesto.discos[f].rpm.toFixed(f === '12' ? 2 : 0)} rpm)
+            </button>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-2">
           {[
             ['Reposo', 0],
-            ['Borde del disco', geo.anguloBordeDisco],
-            ['Inicio (surco exterior)', geo.anguloInicio],
-            ['Final (surco interior)', geo.anguloFin],
+            ['Borde del disco', g.anguloBordeDisco],
+            ['Inicio (surco exterior)', g.anguloInicio],
+            ['Final (surco interior)', g.anguloFin],
           ].map(([nombre, valor]) => (
             <button
               key={nombre as string}
@@ -255,8 +295,11 @@ export function Calibrador() {
       </div>
 
       <aside className="flex flex-col gap-3">
-        {CAMPOS.map(([ruta, nombre]) => (
-          <label key={ruta} className="flex items-center justify-between gap-3">
+        {camposDe(formato).map(([ruta, nombre]) => (
+          <label
+            key={`${formato}-${ruta}`}
+            className="flex items-center justify-between gap-3"
+          >
             <span>{nombre}</span>
             <input
               type="number"
