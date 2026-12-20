@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "capas:tocadiscos": "node scripts/preparar-capas-tocadiscos.mjs && node scripts/generar-crujido.mjs"
+    "capas:tocadiscos": "node scripts/preparar-capas-tocadiscos.mjs && node scripts/generar-crujido.mjs",
+    "sonidos:casete": "node scripts/generar-sonidos-casete.mjs",
+    "envolventes:demo": "node scripts/generar-envolventes-demo.mjs"
   },
   "dependencies": {
     "@escena/diseno": "workspace:*",

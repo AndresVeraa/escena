@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "lienzo": 1024,
+  "recorte": { "x": 40, "y": 96, "ancho": 944, "alto": 832 },
+  "puerta": { "x": 172, "y": 140, "ancho": 680, "alto": 420 },
+  "casete": { "x": 212, "y": 160, "ancho": 600, "alto": 381 },
+  "carretes": {
+    "izquierdo": { "x": 384.7, "y": 327 },
+    "derecho": { "x": 639.3, "y": 327 },
+    "radioEje": 36,
+    "rollo": { "eje": 46, "lleno": { "normal": 120, "corto": 86 } }
+  },
+  "teclas": {
+    "x": 172,
+    "y": 600,
+    "ancho": 120,
+    "alto": 88,
+    "separacion": 20,
+    "hundimiento": 12
+  },
+  "medidores": {
+    "izquierdo": { "x": 172, "y": 728, "ancho": 250, "alto": 160 },
+    "derecho": { "x": 602, "y": 728, "ancho": 250, "alto": 160 },
+    "angulo": 48
+  },
+  "contador": { "x": 452, "y": 790, "ancho": 120, "alto": 56 },
+  "sonidos": {
+    "tecla": "/temas/casete/tecla.wav",
+    "cinta": "/temas/casete/cinta.wav"
+  }
+}
