@@ -1,0 +1,32 @@
+# Dependencias y builds
+node_modules/
+.pnpm-store/
+dist/
+build/
+.next/
+out/
+.turbo/
+coverage/
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Expo
+.expo/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Claude Code: ajustes locales personales
+.claude/settings.local.json

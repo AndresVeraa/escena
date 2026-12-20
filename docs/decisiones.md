@@ -1,0 +1,86 @@
+# Escena — decisiones del proyecto
+
+Resumen de todo lo decidido en la etapa de análisis y diseño (diciembre de 2026). El documento completo, con el análisis de mercado y la competencia, está en Claude: https://claude.ai/artifact/EA2z7LDSsRQR1sc8aaDUVF
+
+## Qué es
+
+- Red social de música centrada en la conexión entre artistas independientes y sus fans.
+- El perfil del artista es también su portafolio: biografía, discografía, historia de cada canción, fechas de conciertos y enlaces a todas sus plataformas.
+- Lo que solo está aquí: la historia detrás de cada canción, los demos, las versiones acústicas, las notas de voz y el día a día del artista.
+- No compite con Spotify: lo complementa. Spotify es donde se escucha; Escena es donde se conoce al artista. Escena manda a los fans a las demás plataformas.
+- Mercado real: los fans fieles de artistas independientes. Los primeros artistas a buscar son los que ya tienen una comunidad fiel, aunque sea pequeña.
+
+## Público y lanzamiento
+
+- Público objetivo: de 18 a más de 60 años. Edad mínima para tener cuenta: 14.
+- Ciudad de lanzamiento: Cúcuta y Norte de Santander.
+- **Arranque cerrado:** no se importan artistas ni catálogos de otras plataformas. Primero entran solo artistas emergentes locales invitados con código de fundador; cuando haya unos 30 con perfil completo, se abre al público y todos comparten su enlace el mismo día. Mientras tanto, el público ve la página "Muy pronto" con lista de espera.
+- **Perfil autocompletado:** el artista pega el enlace de su perfil de Spotify y Escena llena su foto, discografía y enlaces (vía Odesli). No prueba identidad: la verificación la hace un moderador.
+
+## Usuarios
+
+| Perfil | Qué necesita | ¿Paga? |
+| --- | --- | --- |
+| El que solo escucha | Música de fondo | No |
+| El que descubre | Música nueva, la escena de su ciudad | A veces |
+| El de conciertos | Fechas y beneficios | Sí, si recupera lo que paga |
+| El fan fiel | Estar cerca del artista | Sí |
+| El músico | Mostrarse y conectar | Nunca |
+
+Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista, moderador.
+
+## Funciones
+
+- **Perfil del artista:** personalizable (portada, colores, tema del reproductor, orden de secciones), publicaciones (foto, texto, video, nota de voz, adelanto; con canción adjunta opcional), pestañas Publicaciones · Música · Fechas · Sobre mí.
+- **Botón junto a "Seguir"** que elige el artista: Boletas, Merch, Contratar o Compartir.
+- **Reproductor con temas:** un solo motor de audio con varias pieles. Para el lanzamiento: tocadiscos y casete. Después: bolsillo con rueda, MP3 de llavero, radio antigua, rocola, minimalista. Diseños originales que evocan la época sin copiar productos reales.
+- **Feed:** cronológico, solo de artistas seguidos, sin anuncios. Lema: "Sin anuncios, y tu feed sin algoritmos".
+- **Explorar y buscar:** por ciudad, género y artista; tolerante a errores; resultados de artistas, canciones y playlists.
+- **Playlists de los fans:** crear, editar, reordenar, compartir; públicas o privadas.
+- **Comentarios y reacciones**, con menú "⋯" para reportar. Las respuestas del artista llevan marca "Artista".
+- **Calidad de sonido igual para todos, sin pagar:** calidad alta (AAC 256 kbps) por defecto, también con datos móviles; baja sola solo si la conexión es muy lenta. Opción "Sin pérdida" (FLAC) en Ajustes, solo con wifi por defecto, en canciones subidas en WAV o FLAC.
+- **Estudio del artista:** inicio con resumen semanal (visitas, escuchas, seguidores, clics a plataformas), editar perfil, crear publicación, subir canción, estadísticas.
+- **Mensajes privados:** ninguno en el lanzamiento; en la fase 3, entre artistas; en la fase 4, miembros del círculo mayores de 18 hacia el artista que apoyan. Siempre con "Bloquear" y "Reportar".
+- **Administración:** panel general, moderación (descartar, ocultar, marcar como explícito, advertir, suspender con motivo y apelación; registro de acciones), verificación de artistas, consulta de solicitudes de menores.
+
+## Modelo de negocio
+
+- Para los artistas, todo es gratis siempre. Escena no se queda con ningún porcentaje de lo que ganan fuera.
+- **Lanzamiento:** todo gratis para todos. El contenido exclusivo lleva el aviso "Gratis durante el lanzamiento".
+- **Fase 4, membresía de fans:** 6.000 COP al mes o 60.000 al año. Fans fundadores: 48.000 al año para siempre (solo anual).
+- **Círculo de fans fieles:** como los "mejores amigos" de Instagram. Lo normal es público; lo exclusivo solo lo ve el círculo. Con la membresía, el fan entra al círculo de cada artista que elige apoyar, sin límite.
+- **Reparto:** se descuenta la comisión de la pasarela; del resto, 70% a los artistas elegidos (en partes iguales) y 30% a la plataforma. El plan anual se reparte el día del pago; el dinero no se guarda.
+- **Regalos** opcionales (mínimo 5.000 COP) solo dentro del círculo, sin comisión de Escena. No hay botón de propina ni números de Nequi o Daviplata en el perfil.
+- Pagos en la web, nunca dentro de la app (para no depender de las tiendas).
+- Pasarela de referencia: Wompi (2,65% + 700 COP + IVA por transacción).
+
+## Normas y legal
+
+- Libertad artística total. Prohibido: acoso, odio contra grupos, subir música ajena y cualquier contenido sexual con menores. Se permiten letras explícitas, no imágenes ni videos sexuales.
+- Contenido explícito: no se borra; lleva etiqueta y confirmación de edad. En la app, aviso con enlace a la web. Bloqueado para menores.
+- **Menores de 14 a 17 (Ley 1581 de 2012):** el registro pide nombre, contacto y parentesco del acudiente; la cuenta queda pendiente hasta que él autoriza desde un enlace (vence en 7 días); el acudiente puede revocar; se guarda prueba (fecha, hora, IP, datos, texto aceptado).
+- Todos los usuarios marcan una casilla de autorización del tratamiento de datos. Ajustes incluye "Eliminar mi cuenta" y "Descargar mis datos".
+- Pendiente: revisar el flujo de menores y la política de privacidad con un abogado antes del lanzamiento.
+
+## Hoja de ruta
+
+1. **Prototipo:** página de artista, temas tocadiscos y casete, enlaces a mano. Meta: 10 artistas comparten su página.
+2. **Lanzamiento:** todo gratis; 30 a 50 fundadores; perfiles, feed, publicaciones, comentarios, historias y demos; búsqueda; playlists; moderación; flujo de menores; página "Muy pronto". Meta: 50 artistas y 5.000 visitas al mes.
+3. **Comunidad:** notificaciones, temas desbloqueables, chat entre músicos, enlaces automáticos. Meta: los fans dicen que pagarían.
+4. **Membresía:** círculos de fans, regalos, contenido exclusivo y app móvil.
+
+**Orden de construcción (acordado el 19 de diciembre de 2026):** primero la página "Muy pronto", para recibir la lista de espera mientras se invita a los fundadores; después, el perfil del artista con el tocadiscos.
+
+## Lista de espera ("Muy pronto")
+
+- Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) sobre Neon con Drizzle. Mientras no exista la cuenta de Neon, el envío es simulado.
+- Se guarda como prueba del consentimiento: correo, fecha y hora, IP, texto exacto aceptado y su versión. La política de privacidad dice que se guarda la IP.
+- Protección contra abuso: campo trampa invisible para bots y límite de envíos por IP.
+- Si el correo ya está inscrito, se muestra la misma confirmación (no se revela quién está en la lista).
+- Cada persona puede darse de baja de la lista con un enlace propio.
+
+## Costos estimados
+
+- Lanzamiento (50 artistas, 10.000 escuchas al mes): unos 6 USD al mes (~21.000 COP): Railway Hobby 5 USD, Neon gratis, R2 casi gratis (sin costo de salida), dominio .com ~10 USD al año.
+- Crecimiento (500 artistas, 100.000 escuchas al mes): unos 35 USD al mes (~124.000 COP).
+- App (fase 4): cuenta de Apple 99 USD al año y Google Play 25 USD una vez.
