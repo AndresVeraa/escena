@@ -4,13 +4,14 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { CatalogoModule } from './catalogo/catalogo.module.js';
 import { GuardiaRutasPublicas } from './comun/guardia-rutas-publicas.js';
 import { EntornoModule } from './config/entorno.module.js';
 import { ListaEsperaModule } from './lista-espera/lista-espera.module.js';
 import { SaludModule } from './salud/salud.module.js';
 
 @Module({
-  imports: [EntornoModule, SaludModule, ListaEsperaModule],
+  imports: [EntornoModule, SaludModule, ListaEsperaModule, CatalogoModule],
   providers: [
     // Nada se permite por defecto: solo las rutas marcadas con @Publica().
     { provide: APP_GUARD, useClass: GuardiaRutasPublicas },

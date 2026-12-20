@@ -71,6 +71,14 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 
 **Orden de construcción (acordado el 19 de diciembre de 2026):** primero la página "Muy pronto", para recibir la lista de espera mientras se invita a los fundadores; después, el perfil del artista con el tocadiscos.
 
+## Perfil del artista y reproductor (prototipo, decidido el 20 de diciembre de 2026)
+
+- **Dirección del perfil:** `escena.co/nombre`. El nombre usa minúsculas, números y guiones (3 a 30 caracteres); la comparación no distingue mayúsculas y `escena.co/Nombre` redirige a `escena.co/nombre`.
+- **Palabras reservadas:** ningún artista puede usar una ruta de la web, palabras como admin, soporte o escena, ni nombres que sirvan para suplantar a la plataforma (también con guiones o con números en lugar de letras, como "3scena"). La lista vive en `packages/tipos` y la usan la web y la API.
+- **Artista de ejemplo:** mientras no haya permiso escrito de un artista real de Cúcuta, el prototipo muestra un artista ficticio marcado como "Artista de ejemplo", con audio generado por nosotros e ilustraciones abstractas. Se reemplaza en cuanto llegue ese permiso.
+- **Tocadiscos en SVG y CSS.** Rive queda para después.
+- **Fuera del prototipo** (necesitan cuentas, fase 2): Seguir, Favorito, Publicaciones y comentarios. No se muestran.
+
 ## Lista de espera ("Muy pronto")
 
 - Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) sobre Neon con Drizzle. Mientras no exista la cuenta de Neon, el envío es simulado.

@@ -1,0 +1,288 @@
+import { z } from 'zod';
+
+/**
+ * Palabras que ningún artista puede usar como dirección (escena.co/nombre).
+ * Incluye todas las rutas de la web (presentes y planeadas), palabras del sistema
+ * y nombres que servirían para suplantar a la plataforma.
+ * Si se agrega una ruta nueva a la web, se agrega aquí también.
+ */
+export const PALABRAS_RESERVADAS: ReadonlySet<string> = new Set([
+  // Rutas de la web, de hoy y de la hoja de ruta
+  'privacidad',
+  'diseno',
+  'diseño',
+  'inicio',
+  'explorar',
+  'buscar',
+  'busqueda',
+  'entrar',
+  'salir',
+  'registro',
+  'registrarse',
+  'iniciar-sesion',
+  'cerrar-sesion',
+  'crear-cuenta',
+  'recuperar',
+  'contrasena',
+  'verificar',
+  'verificacion',
+  'confirmar',
+  'baja',
+  'ajustes',
+  'configuracion',
+  'cuenta',
+  'cuentas',
+  'perfil',
+  'mi-perfil',
+  'coleccion',
+  'mi-coleccion',
+  'playlist',
+  'playlists',
+  'cancion',
+  'canciones',
+  'album',
+  'albumes',
+  'publicacion',
+  'publicaciones',
+  'historia',
+  'historias',
+  'artista',
+  'artistas',
+  'fan',
+  'fans',
+  'estudio',
+  'estadisticas',
+  'notificaciones',
+  'mensajes',
+  'chat',
+  'feed',
+  'fechas',
+  'conciertos',
+  'eventos',
+  'boletas',
+  'merch',
+  'contratar',
+  'compartir',
+  'ciudad',
+  'ciudades',
+  'genero',
+  'generos',
+  'calidad',
+  'reproductor',
+  'temas',
+  'tema',
+  'menores',
+  'acudiente',
+  'autorizacion',
+  'autorizar',
+  'revocar',
+  'lista-espera',
+  'muy-pronto',
+  'como-funciona',
+  'para-artistas',
+  'fundador',
+  'fundadores',
+  'invitacion',
+  'codigo',
+  'membresia',
+  'circulo',
+  'regalos',
+  'pagos',
+  'pago',
+  'suscripcion',
+  'tienda',
+  'descargar',
+  'descargar-mis-datos',
+  'eliminar-cuenta',
+  'datos',
+  // Administración y moderación
+  'admin',
+  'administrador',
+  'administracion',
+  'administradores',
+  'moderador',
+  'moderadores',
+  'moderacion',
+  'reportes',
+  'reportar',
+  'denuncias',
+  'panel',
+  'dashboard',
+  'staff',
+  'equipo',
+  'root',
+  'superusuario',
+  'sistema',
+  'system',
+  'sysadmin',
+  // Ayuda, legal y comunicación
+  'soporte',
+  'support',
+  'ayuda',
+  'help',
+  'contacto',
+  'contact',
+  'legal',
+  'terminos',
+  'condiciones',
+  'cookies',
+  'seguridad',
+  'security',
+  'abuso',
+  'abuse',
+  'prensa',
+  'press',
+  'blog',
+  'noticias',
+  'acerca',
+  'about',
+  'nosotros',
+  'empleo',
+  'trabajo',
+  'jobs',
+  'estado',
+  'status',
+  'salud',
+  'health',
+  'docs',
+  'documentacion',
+  'desarrolladores',
+  'developers',
+  'api',
+  'oficial',
+  'official',
+  'info',
+  'noreply',
+  'no-reply',
+  'correo',
+  'mail',
+  'email',
+  'webmaster',
+  'postmaster',
+  'hostmaster',
+  // Marca
+  'escena',
+  'escenaco',
+  'escena-co',
+  'escenaoficial',
+  'escena-oficial',
+  'team',
+  // Inglés y técnicas
+  'login',
+  'logout',
+  'signin',
+  'signup',
+  'register',
+  'settings',
+  'account',
+  'profile',
+  'search',
+  'explore',
+  'home',
+  'terms',
+  'privacy',
+  'auth',
+  'oauth',
+  'callback',
+  'sso',
+  'webhook',
+  'webhooks',
+  'static',
+  'assets',
+  'public',
+  'cdn',
+  'media',
+  'uploads',
+  'files',
+  'app',
+  'apps',
+  'movil',
+  'mobile',
+  'ios',
+  'android',
+  'www',
+  'web',
+  'null',
+  'undefined',
+  'true',
+  'false',
+  'me',
+  'yo',
+  'user',
+  'users',
+  'usuario',
+  'usuarios',
+  'test',
+  'prueba',
+  'demo',
+  'ejemplo',
+  'robots-txt',
+  'sitemap',
+  'favicon',
+  'icon',
+  'manifest',
+  'next',
+]);
+
+/**
+ * Raíces que no pueden aparecer en NINGUNA parte del nombre, para que nadie se haga
+ * pasar por la plataforma ("soporte-escena", "escena-ayuda", "admin2"…).
+ */
+const RAICES_PROHIBIDAS = [
+  'escena',
+  'admin',
+  'moderador',
+  'moderacion',
+  'soporte',
+  'support',
+  'staff',
+  'verificad',
+  'oficialescena',
+  'equipoescena',
+];
+
+/** Cambia números que imitan letras ("3scena" → "escena", "4dmin" → "admin"). */
+function quitarImitaciones(texto: string): string {
+  const cambios: Record<string, string> = {
+    '0': 'o',
+    '1': 'i',
+    '3': 'e',
+    '4': 'a',
+    '5': 's',
+    '7': 't',
+    '8': 'b',
+  };
+  return texto.replace(/[0134578]/g, (c) => cambios[c] ?? c);
+}
+
+/** true si el nombre está reservado. No distingue mayúsculas, guiones ni números que imitan letras. */
+export function esNombreReservado(nombre: string): boolean {
+  const minusculas = nombre.trim().toLowerCase();
+  if (PALABRAS_RESERVADAS.has(minusculas)) return true;
+  const sinGuiones = minusculas.replaceAll('-', '');
+  if (PALABRAS_RESERVADAS.has(sinGuiones)) return true;
+  const variantes = [sinGuiones, quitarImitaciones(sinGuiones)];
+  return variantes.some(
+    (v) =>
+      PALABRAS_RESERVADAS.has(v) ||
+      RAICES_PROHIBIDAS.some((raiz) => v.includes(raiz)),
+  );
+}
+
+/**
+ * Nombre del artista en la dirección: escena.co/nombre.
+ * Minúsculas, números y guiones; de 3 a 30 caracteres; sin guiones al inicio, al
+ * final ni dobles. Se convierte a minúsculas antes de revisar.
+ */
+export const slugArtistaSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(
+    /^[a-z0-9](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$/,
+    'Usa de 3 a 30 letras sin tildes, números o guiones.',
+  )
+  .refine(
+    (nombre) => !esNombreReservado(nombre),
+    'Ese nombre está reservado. Elige otro.',
+  );

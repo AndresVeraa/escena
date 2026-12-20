@@ -75,8 +75,9 @@ describe('POST /lista-espera (e2e)', () => {
       textosAceptados: {
         edad: 'Tengo 18 años o más.',
         autorizacion:
-          TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[VERSION_CONSENTIMIENTO_LISTA_ESPERA]
-            .autorizacion,
+          TEXTOS_CONSENTIMIENTO_LISTA_ESPERA[
+            VERSION_CONSENTIMIENTO_LISTA_ESPERA
+          ].autorizacion,
       },
       estado: 'sin_confirmar',
     });
