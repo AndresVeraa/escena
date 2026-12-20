@@ -1,0 +1,53 @@
+/* Estilos base de Escena. El generador los agrega después de los tokens. */
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-fondo);
+  }
+
+  body {
+    background-color: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    font-size: var(--text-cuerpo);
+    line-height: var(--text-cuerpo--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  /* Foco visible para teclado en todo lo que se puede enfocar. */
+  :focus-visible {
+    outline: 2px solid transparent; /* se mantiene visible en modo de alto contraste de Windows */
+    box-shadow: var(--anillo-foco);
+  }
+}
+
+/* Vidrio esmerilado: SOLO barra del reproductor y barras de navegación. */
+@utility vidrio {
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+/* Velo oscuro detrás de todo texto sobre foto o degradado. */
+@utility velo {
+  background-image: var(--velo);
+}
+
+/* Reducir movimiento: sin animaciones, y las transiciones pasan a un fundido de 150 ms. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity !important;
+    transition-duration: var(--duracion-reducida) !important;
+    scroll-behavior: auto !important;
+  }
+}
