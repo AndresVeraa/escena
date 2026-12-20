@@ -63,37 +63,167 @@
   animation: deriva 40s ease-in-out infinite alternate;
 }
 
-/* Tocadiscos: 33⅓ vueltas por minuto = una vuelta cada 1,8 s. */
-@keyframes girar {
-  to {
-    transform: rotate(360deg);
-  }
+/* Fundido de 150 ms (cambio de disco con "reducir movimiento"). */
+@utility aparecer-rapido {
+  animation: aparecer 150ms var(--ease-estandar) both;
 }
 
-.tocadiscos-disco {
-  transform-box: view-box;
-  transform-origin: 150px 165px;
-  animation: girar 1.8s linear infinite;
-  animation-play-state: paused;
+/* ---------- Tocadiscos por capas ----------
+   Las medidas llegan del manifiesto como variables (ver EscenaTocadiscos.tsx).
+   Todo se posiciona en % del lienzo cuadrado de las capas; solo se anima transform. */
+.tocadiscos-escena {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: var(--recorte-ancho) / var(--recorte-alto);
+  width: 100%;
+  user-select: none;
+  container-type: inline-size;
 }
 
-.tocadiscos-disco[data-girando='true'] {
-  animation-play-state: running;
+.tocadiscos-lienzo {
+  position: absolute;
+  width: calc(var(--lienzo) / var(--recorte-ancho) * 100%);
+  aspect-ratio: 1;
+  left: calc(var(--recorte-x) / var(--recorte-ancho) * -100%);
+  top: calc(var(--recorte-y) / var(--recorte-alto) * -100%);
 }
 
-/* El brazo se mueve suave al reanudar o saltar, pero no mientras se arrastra. */
+.tocadiscos-capa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tocadiscos-giratorio {
+  will-change: transform;
+}
+
+.tocadiscos-circulo-plato,
+.tocadiscos-circulo-disco,
+.tocadiscos-funda {
+  --radio: var(--radio-plato);
+  position: absolute;
+  width: calc(var(--radio) * 2 / var(--lienzo) * 100%);
+  aspect-ratio: 1;
+  left: calc((var(--centro-x) - var(--radio)) / var(--lienzo) * 100%);
+  top: calc((var(--centro-y) - var(--radio)) / var(--lienzo) * 100%);
+  pointer-events: none;
+}
+
+.tocadiscos-circulo-disco {
+  --radio: var(--radio-disco);
+  border-radius: 50%;
+  /* Sombra suave del disco sobre el plato (fija: no se anima). */
+  box-shadow: 0 0.3cqi 1.2cqi rgb(0 0 0 / 0.55);
+}
+
+.tocadiscos-funda {
+  --radio: calc(var(--radio-disco) * var(--funda-escala));
+  overflow: hidden;
+  border-radius: 1.5%;
+  background: #1e1f22;
+  box-shadow:
+    0.6cqi 0.9cqi 2cqi rgb(0 0 0 / 0.6),
+    inset -0.4cqi 0 0 rgb(255 255 255 / 0.12);
+  will-change: transform;
+}
+
+.tocadiscos-etiqueta {
+  position: absolute;
+  width: calc(var(--etiqueta-rel) * 1%);
+  aspect-ratio: 1;
+  left: calc(50% - var(--etiqueta-rel) * 0.5%);
+  top: calc(50% - var(--etiqueta-rel) * 0.5%);
+  border-radius: 50%;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.tocadiscos-texto-artista {
+  font-size: 9cqi;
+  line-height: 1.1;
+}
+
+.tocadiscos-texto-titulo {
+  font-size: 11.5cqi;
+  line-height: 1.05;
+}
+
+/* Eje del plato, en el centro de la etiqueta. */
+.tocadiscos-eje {
+  position: absolute;
+  width: 7%;
+  aspect-ratio: 1;
+  left: 46.5%;
+  top: 46.5%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f1f1f1, #8c9099 60%, #3a3d44);
+}
+
+/* Reflejo de la luz en los surcos: fijo, solo sobre la zona de vinilo. */
+.tocadiscos-brillo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(
+      from 290deg,
+      transparent 0deg,
+      rgb(255 255 255 / 0.13) 22deg,
+      transparent 48deg,
+      transparent 180deg,
+      rgb(255 255 255 / 0.07) 202deg,
+      transparent 228deg
+    ),
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.06), transparent 55%);
+  mask-image: radial-gradient(
+    closest-side,
+    transparent calc(var(--etiqueta-rel) * 1%),
+    #000 calc(var(--etiqueta-rel) * 1% + 2%),
+    #000 97%,
+    transparent 100%
+  );
+}
+
 .tocadiscos-brazo {
-  transition: transform 300ms var(--ease-estandar);
+  transform-origin: calc(var(--pivote-x) / var(--lienzo) * 100%)
+    calc(var(--pivote-y) / var(--lienzo) * 100%);
+  will-change: transform;
 }
 
-.tocadiscos-brazo[data-arrastrando='true'] {
-  transition: none;
+.tocadiscos-sombra-brazo {
+  filter: brightness(0) blur(3px);
+  opacity: 0.45;
+}
+
+/* Zona de la cápsula para arrastrar el brazo (44 px o más en pantalla). */
+.tocadiscos-asa {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  left: calc(var(--aguja-x) / var(--lienzo) * 100% - 5.5%);
+  top: calc(var(--aguja-y) / var(--lienzo) * 100% - 8%);
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.tocadiscos-asa:active {
+  cursor: grabbing;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Con "reducir movimiento", el disco no gira y los degradados quedan quietos. */
-  .tocadiscos-disco,
+  /* Con "reducir movimiento", los degradados quedan quietos. */
   .degradado-artista {
     animation: none;
+  }
+
+  /* Excepción a la regla global: el cambio de disco es un fundido de 150 ms, no un salto. */
+  .aparecer-rapido {
+    animation-duration: 150ms !important;
   }
 }
