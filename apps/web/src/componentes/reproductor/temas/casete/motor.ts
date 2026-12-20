@@ -35,12 +35,18 @@ const T_TECLA = 0.09;
 /** Agujas de los medidores: el tiempo de un medidor de volumen clásico (99% en 300 ms). */
 const TAU_AGUJA = 0.065;
 /** Cambio de casete: expulsar, sacar, meter el otro y cerrar la puerta. */
-const DURACION_CAMBIO = 1.3;
+const DURACION_CAMBIO = 1.8;
 /** Si se piden casetes seguidos dentro de esta ventana, la animación se acelera. */
 const VENTANA_PRISA_MS = 3000;
 const PRISA_MAXIMA = 4;
 /** En el cambio, el casete que sale se reemplaza por el nuevo aquí (fuera de la puerta). */
-const MOMENTO_RELEVO = 0.4;
+const MOMENTO_RELEVO = 0.45;
+/** Hasta aquí se abre la puerta (y la tecla Expulsar sigue hundida). */
+const PUERTA_ABIERTA = 0.25;
+/** Desde aquí se cierra la puerta. */
+const PUERTA_CERRANDO = 0.7;
+/** Cuánto sale el casete con la puerta al abrirse (fracción de la salida completa). */
+const SALTO_CASETE = 0.12;
 
 export type Objetivo = Pedido & {
   formato: FormatoCasete;
@@ -94,20 +100,30 @@ const limitar = (v: number, min: number, max: number) =>
 const suavizar = (t: number) => t * t * (3 - 2 * t);
 
 /**
- * Posiciones durante el cambio de casete:
- * la puerta se abre · el casete salta y sale · entra el nuevo · la puerta se cierra.
+ * Posiciones durante el cambio de casete, como en una casetera real:
+ * la puerta se inclina hacia adelante y el casete sale un poco con ella · el casete
+ * sale · entra el nuevo · la puerta se cierra.
  * puerta: 0 = cerrada, 1 = abierta. casete: 0 = en su sitio, 1 = fuera de escena.
  */
 export function posicionesCambio(cambio: number | null) {
   if (cambio === null) return { puerta: 0, casete: 0 };
   const tramo = (a: number, b: number) =>
     suavizar(limitar((cambio - a) / (b - a), 0, 1));
-  if (cambio < 0.15) return { puerta: tramo(0, 0.15), casete: 0 };
+  if (cambio < PUERTA_ABIERTA)
+    return {
+      puerta: tramo(0, PUERTA_ABIERTA),
+      casete: SALTO_CASETE * tramo(0, PUERTA_ABIERTA),
+    };
   if (cambio < MOMENTO_RELEVO)
-    return { puerta: 1, casete: tramo(0.15, MOMENTO_RELEVO) };
-  if (cambio < 0.75)
-    return { puerta: 1, casete: 1 - tramo(MOMENTO_RELEVO, 0.75) };
-  return { puerta: 1 - tramo(0.75, 1), casete: 0 };
+    return {
+      puerta: 1,
+      casete:
+        SALTO_CASETE +
+        (1 - SALTO_CASETE) * tramo(PUERTA_ABIERTA, MOMENTO_RELEVO),
+    };
+  if (cambio < PUERTA_CERRANDO)
+    return { puerta: 1, casete: 1 - tramo(MOMENTO_RELEVO, PUERTA_CERRANDO) };
+  return { puerta: 1 - tramo(PUERTA_CERRANDO, 1), casete: 0 };
 }
 
 const sinTeclas = (): Record<Tecla, number> => ({
@@ -134,7 +150,8 @@ function teclasPedidas(
   e: Pick<EstadoCasete, 'casete' | 'bobinado'>,
 ): Set<Tecla> {
   const { id, cambio } = e.casete;
-  if (cambio !== null) return new Set(cambio < 0.15 ? ['expulsar'] : []);
+  if (cambio !== null)
+    return new Set(cambio < PUERTA_ABIERTA ? ['expulsar'] : []);
   if (id === null) return new Set();
   if (e.bobinado) return new Set([e.bobinado]);
   if (o.modo === 'sonando') return new Set(['reproducir']);
@@ -208,7 +225,9 @@ export function avanzar(
     // El relevo ocurre fuera de la puerta; si piden otro mientras entra, se cambia ahí mismo.
     const relevo =
       (cambio <= MOMENTO_RELEVO && siguiente >= MOMENTO_RELEVO) ||
-      (cambio >= MOMENTO_RELEVO && cambio < 0.75 && id !== proximoId);
+      (cambio >= MOMENTO_RELEVO &&
+        cambio < PUERTA_CERRANDO &&
+        id !== proximoId);
     if (relevo && id !== proximoId) {
       id = proximoId;
       formato = proximoFormato;

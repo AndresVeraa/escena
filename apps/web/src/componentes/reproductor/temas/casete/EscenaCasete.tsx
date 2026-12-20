@@ -53,7 +53,7 @@ const ICONOS: Record<Tecla, string> = {
 /** En eje-carrete.webp el radio exterior mide 193 de 401 px: lado de la imagen / radio. */
 const EJE_RELATIVO = 401 / 193;
 
-/** Las piezas que se mueven de una copia del casete. */
+/** Las piezas del casete que se mueven. */
 type PiezasCasete = {
   grupo: SVGGElement | null;
   rollos: (SVGCircleElement | null)[];
@@ -61,13 +61,14 @@ type PiezasCasete = {
 };
 
 /**
- * Casetera por capas (diseno/capas/casete/geometria.md), de atrás hacia adelante:
- * fondo de la puerta · casete (rollos, ejes, carcasa y etiqueta) · acrílico ·
- * medidores · agujas · contador · cuerpo · teclas.
- *
- * El casete se dibuja dos veces: detrás del cuerpo (en su lugar, con las pestañas
- * de la puerta por delante, como en una casetera real) y delante, solo mientras
- * sale o entra. Todo se anima con transform escrito por CSSOM (compatible con la CSP).
+ * Casetera por capas, en tres pisos con el mismo lienzo:
+ * 1. El aparato, fijo: caras de los medidores · agujas · cifras del contador ·
+ *    cuerpo (con el hueco de la puerta oscuro) · teclas.
+ * 2. La puerta, que se inclina hacia adelante sobre su bisagra de abajo (rotateX con
+ *    perspectiva) y lleva el casete adentro: rollos · ejes · casete y etiqueta ·
+ *    acrílico de la ventana · puerta.
+ * 3. Lo que agregue el calibrador.
+ * Todo se anima con transform escrito por CSSOM (compatible con la CSP estricta).
  */
 export function EscenaCasete({
   manifiesto: m,
@@ -77,10 +78,8 @@ export function EscenaCasete({
   encima,
 }: Props) {
   const id = useId().replace(/:/g, '');
-  const copias = useRef<PiezasCasete[]>([
-    { grupo: null, rollos: [], ejes: [] },
-    { grupo: null, rollos: [], ejes: [] },
-  ]);
+  const piezas = useRef<PiezasCasete>({ grupo: null, rollos: [], ejes: [] });
+  const puerta = useRef<SVGSVGElement>(null);
   const teclas = useRef<Partial<Record<Tecla, SVGGElement | null>>>({});
   const sombras = useRef<Partial<Record<Tecla, SVGRectElement | null>>>({});
   const agujas = useRef<(SVGImageElement | null)[]>([]);
@@ -91,11 +90,11 @@ export function EscenaCasete({
   useImperativeHandle(ref, () => {
     const { carretes: c, teclas: t, medidores: med, contador: cont } = m;
     const escribir = (
-      el: SVGElement | null | undefined,
-      propiedad: 'transform' | 'opacity',
+      el: Element | null | undefined,
+      propiedad: 'transform' | 'opacity' | 'transformOrigin',
       valor: string,
     ) => {
-      if (!el) return;
+      if (!(el instanceof SVGElement)) return;
       const clave = `${propiedad}:${valor}`;
       if (ultimos.current.get(el) === clave) return;
       ultimos.current.set(el, clave);
@@ -108,11 +107,9 @@ export function EscenaCasete({
       x: med.pivote.x + i * med.separacion,
       y: med.pivote.y,
     }));
-    const centroCasete = {
-      x: m.casete.x + m.casete.ancho / 2,
-      y: m.casete.y + m.casete.alto / 2,
-    };
-    // Al salir, el casete sube hasta perderse por arriba del recorte.
+    // La bisagra: el borde de abajo de la puerta, en porcentaje de la escena.
+    const bisagra = `${(((m.puerta.x + m.puerta.ancho / 2 - m.recorte.x) / m.recorte.ancho) * 100).toFixed(3)}% ${(((m.puerta.y + m.puerta.alto - m.recorte.y) / m.recorte.alto) * 100).toFixed(3)}%`;
+    // Al salir, el casete sube hasta perderse por arriba de la escena.
     const salida = m.casete.y + m.casete.alto - m.recorte.y + 20;
 
     return {
@@ -125,33 +122,45 @@ export function EscenaCasete({
         ];
         const angulos = [e.carretes.izquierdo, e.carretes.derecho];
 
-        // Cambio de casete: salta hacia quien mira, sube y sale; el otro entra igual.
+        // Cambio de casete: la puerta se inclina hacia adelante y el casete sale.
         const pos = posicionesCambio(e.casete.cambio);
-        const fuera = e.casete.cambio !== null;
-        const crece = 1 + 0.05 * Math.min(1, pos.puerta * 2);
-        const movimiento = `translate(0px, ${(-pos.casete * salida).toFixed(2)}px) ${alrededor(centroCasete.x, centroCasete.y, `scale(${crece.toFixed(4)})`)}`;
-
-        copias.current.forEach((copia, n) => {
-          // 0: detrás del cuerpo, en su lugar; 1: delante, mientras sale o entra.
-          escribir(copia.grupo, 'opacity', (n === 1) === fuera ? '1' : '0');
-          escribir(copia.grupo, 'transform', movimiento);
-          centros.forEach((centro, i) => {
-            const escala = (radios[i]! / c.rollo.lleno.normal).toFixed(4);
-            escribir(
-              copia.rollos[i],
-              'transform',
-              alrededor(centro.x, centro.y, `scale(${escala})`),
-            );
-            escribir(
-              copia.ejes[i],
-              'transform',
-              alrededor(
-                centro.x,
-                centro.y,
-                `rotate(${angulos[i]!.toFixed(2)}deg)`,
-              ),
-            );
-          });
+        const p = puerta.current;
+        escribir(p, 'transformOrigin', bisagra);
+        if (p && pos.puerta > 0) {
+          // La perspectiva va en píxeles de pantalla: se escala con el tamaño de la escena.
+          const escala = p.clientWidth / m.recorte.ancho || 1;
+          const distancia = Math.round(m.puerta.perspectiva * escala);
+          // Negativo: la parte de arriba viene hacia quien mira.
+          const angulo = (-pos.puerta * m.puerta.angulo).toFixed(2);
+          escribir(
+            p,
+            'transform',
+            `perspective(${distancia}px) rotateX(${angulo}deg)`,
+          );
+        } else {
+          escribir(p, 'transform', 'none');
+        }
+        escribir(
+          piezas.current.grupo,
+          'transform',
+          `translate(0px, ${(-pos.casete * salida).toFixed(2)}px)`,
+        );
+        centros.forEach((centro, i) => {
+          const escala = (radios[i]! / c.rollo.lleno.normal).toFixed(4);
+          escribir(
+            piezas.current.rollos[i],
+            'transform',
+            alrededor(centro.x, centro.y, `scale(${escala})`),
+          );
+          escribir(
+            piezas.current.ejes[i],
+            'transform',
+            alrededor(
+              centro.x,
+              centro.y,
+              `rotate(${angulos[i]!.toFixed(2)}deg)`,
+            ),
+          );
         });
 
         // Teclas: bajan y se oscurecen un poco al hundirse.
@@ -166,12 +175,12 @@ export function EscenaCasete({
         }
 
         // Medidores: la aguja reposa a la izquierda y sube hacia la derecha.
-        pivotes.forEach((p, i) => {
+        pivotes.forEach((punto, i) => {
           const angulo = -med.angulo + 2 * med.angulo * e.agujas[i]!;
           escribir(
             agujas.current[i],
             'transform',
-            alrededor(p.x, p.y, `rotate(${angulo.toFixed(2)}deg)`),
+            alrededor(punto.x, punto.y, `rotate(${angulo.toFixed(2)}deg)`),
           );
         });
 
@@ -194,225 +203,231 @@ export function EscenaCasete({
 
   const { teclas: t, medidores: med, contador: cont, capas, recorte: r } = m;
   const anchoRueda = cont.ancho / 3;
-  const claveFundido = fundido
-    ? `${casete?.titulo}·${casete?.artista}`
-    : 'casete';
-  const casetes = [0, 1].map((n) => (
-    <g
-      key={n}
-      ref={(el) => {
-        copias.current[n]!.grupo = el;
-      }}
-      className={n === 1 ? 'opacity-0' : undefined}
-    >
-      <g key={claveFundido} className={fundido ? 'aparecer-rapido' : undefined}>
-        {casete && <Casete m={m} casete={casete} copias={copias} n={n} />}
-      </g>
-    </g>
-  ));
+  const viewBox = `${r.x} ${r.y} ${r.ancho} ${r.alto}`;
+  const ventana = m.ventana;
 
   return (
-    <svg
-      viewBox={`${r.x} ${r.y} ${r.ancho} ${r.alto}`}
-      className="block h-auto w-full select-none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id={`${id}-acrilico`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.14" />
-          <stop offset="0.34" stopColor="#ffffff" stopOpacity="0.03" />
-          <stop offset="0.35" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.05" />
-        </linearGradient>
-        <clipPath id={`${id}-contador`}>
-          <rect x={cont.x} y={cont.y} width={cont.ancho} height={cont.alto} />
-        </clipPath>
-      </defs>
+    <div className="relative select-none" aria-hidden="true">
+      {/* 1. El aparato. */}
+      <svg viewBox={viewBox} className="block h-auto w-full">
+        <defs>
+          <clipPath id={`${id}-contador`}>
+            <rect x={cont.x} y={cont.y} width={cont.ancho} height={cont.alto} />
+          </clipPath>
+        </defs>
 
-      {/* 1. Fondo oscuro de la puerta. */}
-      <rect
-        x={m.puerta.x}
-        y={m.puerta.y}
-        width={m.puerta.ancho}
-        height={m.puerta.alto}
-        fill="#050506"
-      />
+        {/* Caras de los medidores y sus agujas. */}
+        {[0, 1].map((i) => (
+          <g key={i}>
+            <image
+              href={capas.caraMedidor.url}
+              x={capas.caraMedidor.x + i * med.separacion}
+              y={capas.caraMedidor.y}
+              width={capas.caraMedidor.ancho}
+              height={capas.caraMedidor.alto}
+            />
+            <image
+              ref={(el) => {
+                agujas.current[i] = el;
+              }}
+              href={capas.agujaMedidor.url}
+              x={capas.agujaMedidor.x + i * med.separacion}
+              y={capas.agujaMedidor.y}
+              width={capas.agujaMedidor.ancho}
+              height={capas.agujaMedidor.alto}
+            />
+          </g>
+        ))}
 
-      {/* 2–4. El casete en su lugar. */}
-      {casetes[0]}
-
-      {/* 5. Acrílico ahumado con un reflejo fijo. */}
-      <rect
-        x={m.puerta.x}
-        y={m.puerta.y}
-        width={m.puerta.ancho}
-        height={m.puerta.alto}
-        fill="#0b0d10"
-        fillOpacity="0.16"
-      />
-      <rect
-        x={m.puerta.x}
-        y={m.puerta.y}
-        width={m.puerta.ancho}
-        height={m.puerta.alto}
-        fill={`url(#${id}-acrilico)`}
-      />
-
-      {/* 6–7. Caras de los medidores y sus agujas. */}
-      {[0, 1].map((i) => (
-        <g key={i}>
-          <image
-            href={capas.caraMedidor.url}
-            x={capas.caraMedidor.x + i * med.separacion}
-            y={capas.caraMedidor.y}
-            width={capas.caraMedidor.ancho}
-            height={capas.caraMedidor.alto}
+        {/* Ruedas del contador mecánico. */}
+        <g clipPath={`url(#${id}-contador)`}>
+          <rect
+            x={cont.x}
+            y={cont.y}
+            width={cont.ancho}
+            height={cont.alto}
+            fill="#0d0e10"
           />
-          <image
-            ref={(el) => {
-              agujas.current[i] = el;
-            }}
-            href={capas.agujaMedidor.url}
-            x={capas.agujaMedidor.x + i * med.separacion}
-            y={capas.agujaMedidor.y}
-            width={capas.agujaMedidor.ancho}
-            height={capas.agujaMedidor.alto}
+          {[0, 1, 2].map((rueda) => {
+            const x = cont.x + rueda * anchoRueda;
+            return (
+              <g key={rueda}>
+                <rect
+                  x={x + 1.5}
+                  y={cont.y}
+                  width={anchoRueda - 3}
+                  height={cont.alto}
+                  fill="#1b1c1f"
+                />
+                <g
+                  ref={(el) => {
+                    cifras.current[rueda] = el;
+                  }}
+                >
+                  {/* 0 a 9 y otra vez 0, para que el 9 ruede hasta el 0. */}
+                  {Array.from({ length: 11 }, (_, n) => (
+                    <text
+                      key={n}
+                      x={x + anchoRueda / 2}
+                      y={cont.y + n * cont.alto + cont.alto * 0.76}
+                      textAnchor="middle"
+                      fontSize={cont.alto * 0.7}
+                      className="font-display font-semibold"
+                      fill="#f4f1ea"
+                    >
+                      {n % 10}
+                    </text>
+                  ))}
+                </g>
+              </g>
+            );
+          })}
+          {/* Sombra arriba y abajo: las cifras parecen ruedas. */}
+          <rect
+            x={cont.x}
+            y={cont.y}
+            width={cont.ancho}
+            height={cont.alto * 0.2}
+            fill="#000000"
+            fillOpacity="0.45"
+          />
+          <rect
+            x={cont.x}
+            y={cont.y + cont.alto * 0.8}
+            width={cont.ancho}
+            height={cont.alto * 0.2}
+            fill="#000000"
+            fillOpacity="0.45"
           />
         </g>
-      ))}
 
-      {/* 8. Ruedas del contador mecánico. */}
-      <g clipPath={`url(#${id}-contador)`}>
-        <rect
-          x={cont.x}
-          y={cont.y}
-          width={cont.ancho}
-          height={cont.alto}
-          fill="#0d0e10"
+        {/* Cuerpo, con el hueco de la puerta oscuro. */}
+        <image
+          href={capas.cuerpo.url}
+          x={capas.cuerpo.x}
+          y={capas.cuerpo.y}
+          width={capas.cuerpo.ancho}
+          height={capas.cuerpo.alto}
         />
-        {[0, 1, 2].map((rueda) => {
-          const x = cont.x + rueda * anchoRueda;
+
+        {/* Teclas, encima del cuerpo. */}
+        {TECLAS.map((tecla, i) => {
+          const caja = cajaDeTecla(m, i);
+          const hueco = t.huecos[i]!;
           return (
-            <g key={rueda}>
-              <rect
-                x={x + 1.5}
-                y={cont.y}
-                width={anchoRueda - 3}
-                height={cont.alto}
-                fill="#1b1c1f"
+            <g
+              key={tecla}
+              ref={(el) => {
+                teclas.current[tecla] = el;
+              }}
+            >
+              <image
+                href={capas.tecla.url}
+                x={caja.x}
+                y={caja.y}
+                width={caja.ancho}
+                height={caja.alto}
+                preserveAspectRatio="none"
               />
-              <g
+              <path
+                d={ICONOS[tecla]}
+                transform={`translate(${caja.centro} ${t.icono.y}) scale(${t.icono.tamano / 32})`}
+                fill="#2a2c30"
+              />
+              <rect
                 ref={(el) => {
-                  cifras.current[rueda] = el;
+                  sombras.current[tecla] = el;
                 }}
-              >
-                {/* 0 a 9 y otra vez 0, para que el 9 ruede hasta el 0. */}
-                {Array.from({ length: 11 }, (_, n) => (
-                  <text
-                    key={n}
-                    x={x + anchoRueda / 2}
-                    y={cont.y + n * cont.alto + cont.alto * 0.76}
-                    textAnchor="middle"
-                    fontSize={cont.alto * 0.7}
-                    className="font-display font-semibold"
-                    fill="#f4f1ea"
-                  >
-                    {n % 10}
-                  </text>
-                ))}
-              </g>
+                x={hueco.x - t.margen}
+                y={t.y}
+                width={hueco.ancho + 2 * t.margen}
+                height={t.alto}
+                rx="3"
+                fill="#000000"
+                className="opacity-0"
+              />
             </g>
           );
         })}
-        {/* Sombra arriba y abajo: las cifras parecen ruedas. */}
-        <rect
-          x={cont.x}
-          y={cont.y}
-          width={cont.ancho}
-          height={cont.alto * 0.2}
-          fill="#000000"
-          fillOpacity="0.45"
-        />
-        <rect
-          x={cont.x}
-          y={cont.y + cont.alto * 0.8}
-          width={cont.ancho}
-          height={cont.alto * 0.2}
-          fill="#000000"
-          fillOpacity="0.45"
-        />
-      </g>
 
-      {/* 9. Cuerpo. */}
-      <image
-        href={capas.cuerpo.url}
-        x={capas.cuerpo.x}
-        y={capas.cuerpo.y}
-        width={capas.cuerpo.ancho}
-        height={capas.cuerpo.alto}
-      />
-
-      {/* 10. Teclas, encima del cuerpo. */}
-      {TECLAS.map((tecla, i) => {
-        const caja = cajaDeTecla(m, i);
-        const hueco = t.huecos[i]!;
-        return (
-          <g
-            key={tecla}
-            ref={(el) => {
-              teclas.current[tecla] = el;
-            }}
-          >
-            <image
-              href={capas.tecla.url}
-              x={caja.x}
-              y={caja.y}
-              width={caja.ancho}
-              height={caja.alto}
-              preserveAspectRatio="none"
-            />
+        {/* Auto-reverse (solo en casetes de dos lados): ▶ lado A, ◀ lado B. */}
+        {casete?.lados === 2 &&
+          [
+            `M${cont.x + cont.ancho / 2 + 5} ${cont.y - 20}l11 6-11 6Z`,
+            `M${cont.x + cont.ancho / 2 - 5} ${cont.y - 20}l-11 6 11 6Z`,
+          ].map((d, i) => (
             <path
-              d={ICONOS[tecla]}
-              transform={`translate(${caja.centro} ${t.icono.y}) scale(${t.icono.tamano / 32})`}
-              fill="#2a2c30"
-            />
-            <rect
+              key={d}
               ref={(el) => {
-                sombras.current[tecla] = el;
+                flechas.current[i] = el;
               }}
-              x={hueco.x - t.margen}
-              y={t.y}
-              width={hueco.ancho + 2 * t.margen}
-              height={t.alto}
-              rx="3"
-              fill="#000000"
-              className="opacity-0"
+              d={d}
+              fill="#f2b705"
             />
+          ))}
+      </svg>
+
+      {/* 2. La puerta con el casete adentro; gira sobre su bisagra. */}
+      <svg
+        ref={puerta}
+        viewBox={viewBox}
+        className="pointer-events-none absolute inset-0 h-full w-full"
+      >
+        <defs>
+          <linearGradient id={`${id}-acrilico`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.14" />
+            <stop offset="0.34" stopColor="#ffffff" stopOpacity="0.03" />
+            <stop offset="0.35" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
+        <g
+          ref={(el) => {
+            piezas.current.grupo = el;
+          }}
+        >
+          <g
+            key={fundido ? `${casete?.titulo}·${casete?.artista}` : 'casete'}
+            className={fundido ? 'aparecer-rapido' : undefined}
+          >
+            {casete && <Casete m={m} casete={casete} piezas={piezas} />}
           </g>
-        );
-      })}
+        </g>
+        {/* Acrílico ahumado de la ventana, con un reflejo fijo. */}
+        <rect
+          x={ventana.x}
+          y={ventana.y}
+          width={ventana.ancho}
+          height={ventana.alto}
+          fill="#0b0d10"
+          fillOpacity="0.16"
+        />
+        <rect
+          x={ventana.x}
+          y={ventana.y}
+          width={ventana.ancho}
+          height={ventana.alto}
+          fill={`url(#${id}-acrilico)`}
+        />
+        <image
+          href={capas.puerta.url}
+          x={m.puerta.x}
+          y={m.puerta.y}
+          width={m.puerta.ancho}
+          height={m.puerta.alto}
+        />
+      </svg>
 
-      {/* Auto-reverse (solo en casetes de dos lados): ▶ lado A, ◀ lado B. */}
-      {casete?.lados === 2 &&
-        [
-          `M${cont.x + cont.ancho / 2 + 5} ${cont.y - 20}l11 6-11 6Z`,
-          `M${cont.x + cont.ancho / 2 - 5} ${cont.y - 20}l-11 6 11 6Z`,
-        ].map((d, i) => (
-          <path
-            key={d}
-            ref={(el) => {
-              flechas.current[i] = el;
-            }}
-            d={d}
-            fill="#f2b705"
-          />
-        ))}
-
-      {/* El casete mientras sale o entra, delante del cuerpo. */}
-      {casetes[1]}
-
-      {encima}
-    </svg>
+      {/* 3. Guías del calibrador. */}
+      {encima && (
+        <svg
+          viewBox={viewBox}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {encima}
+        </svg>
+      )}
+    </div>
   );
 }
 
@@ -423,14 +438,12 @@ export function EscenaCasete({
 function Casete({
   m,
   casete,
-  copias,
-  n,
+  piezas,
 }: {
   m: ManifiestoCasete;
   casete: MetaCasete;
-  /** Las piezas de cada copia; se registran solo al montar (nunca se leen al dibujar). */
-  copias: RefObject<PiezasCasete[]>;
-  n: number;
+  /** Las piezas se registran solo al montar (nunca se leen al dibujar). */
+  piezas: RefObject<PiezasCasete>;
 }) {
   const { carretes: c, capas, etiqueta: et } = m;
   const centros = [c.izquierdo, c.derecho];
@@ -450,7 +463,7 @@ function Casete({
         <circle
           key={i}
           ref={(el) => {
-            copias.current[n]!.rollos[i] = el;
+            piezas.current.rollos[i] = el;
           }}
           cx={centro.x}
           cy={centro.y}
@@ -464,7 +477,7 @@ function Casete({
         <image
           key={i}
           ref={(el) => {
-            copias.current[n]!.ejes[i] = el;
+            piezas.current.ejes[i] = el;
           }}
           href={capas.ejeCarrete.url}
           x={centro.x - ladoEje / 2}

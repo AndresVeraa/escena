@@ -233,6 +233,19 @@ describe('cambio de casete', () => {
     expect(final.x).toBeCloseTo(0.5);
   });
 
+  it('la puerta se abre con el casete adentro, que sale un poco con ella', () => {
+    const abriendo = posicionesCambio(0.2);
+    expect(abriendo.puerta).toBeGreaterThan(0.5);
+    expect(abriendo.casete).toBeGreaterThan(0);
+    expect(abriendo.casete).toBeLessThan(0.15);
+    // Al final la puerta se cierra con el casete nuevo en su sitio.
+    expect(posicionesCambio(0.85)).toEqual({
+      puerta: expect.any(Number),
+      casete: 0,
+    });
+    expect(posicionesCambio(1).puerta).toBe(0);
+  });
+
   it('si se pasan varios casetes seguidos, solo entra el último y más rápido', () => {
     const desde = estadoInstantaneo(objetivo(), geo, AHORA);
     const { fotogramas, eventos, final } = simular(

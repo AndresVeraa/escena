@@ -6,9 +6,10 @@ import datos from './tema.json';
  * Manifiesto del tema casete. Todas las medidas están en píxeles del lienzo cuadrado
  * de las capas (1024, el de cuerpo.png). Se ajusta en /diseno/calibrar.
  *
- * Orden de las capas, de atrás hacia adelante (diseno/capas/casete/geometria.md):
- * fondo de la puerta · rollos de cinta · ejes · casete y etiqueta · acrílico ·
- * caras de los medidores · agujas · cifras del contador · cuerpo · teclas.
+ * Orden de las capas, de atrás hacia adelante:
+ * caras de los medidores · agujas · cifras del contador · cuerpo (con el hueco de la
+ * puerta oscuro) · teclas · y encima, la puerta con su bisagra abajo: rollos de cinta ·
+ * ejes · casete y etiqueta · acrílico de la ventana · puerta.
  */
 const punto = z.object({ x: z.number(), y: z.number() });
 const caja = z.object({
@@ -26,11 +27,20 @@ const texto = z.object({ y: z.number(), tamano: z.number().positive() });
 
 export const manifiestoCaseteSchema = z
   .object({
-    version: z.literal(2),
+    version: z.literal(3),
     lienzo: z.number().int().positive(),
     recorte: caja,
-    /** Hueco de la puerta (fondo oscuro y acrílico). */
-    puerta: caja,
+    /** Ventana de la puerta (acrílico ahumado). */
+    ventana: caja,
+    /**
+     * Puerta: se recorta de cuerpo.png y gira sobre su borde de abajo (la bisagra).
+     * angulo: cuánto se inclina hacia adelante al abrirse, en grados.
+     * perspectiva: distancia del ojo, en píxeles del lienzo.
+     */
+    puerta: caja.extend({
+      angulo: z.number().min(5).max(80),
+      perspectiva: z.number().min(300).max(10000),
+    }),
     /** Casete en su lugar. */
     casete: caja,
     /** Etiqueta crema donde va el nombre del lanzamiento, escrito con Caveat. */
@@ -71,7 +81,10 @@ export const manifiestoCaseteSchema = z
     }),
     contador: caja,
     capas: z.object({
+      /** Con el hueco de la puerta pintado oscuro. */
       cuerpo: capa,
+      /** Recortada en la caja de la puerta. */
+      puerta: z.object({ url: capa.shape.url }),
       casete: capa,
       /** Alineada con el primer hueco; en los demás se ajusta su ancho. */
       tecla: capa,
@@ -94,6 +107,14 @@ export const manifiestoCaseteSchema = z
       m.carretes.rollo.lleno.normal + m.carretes.rollo.eje <
       m.carretes.derecho.x - m.carretes.izquierdo.x,
     { message: 'Un rollo lleno y uno vacío no pueden tocarse.' },
+  )
+  .refine(
+    (m) =>
+      m.ventana.x >= m.puerta.x &&
+      m.ventana.y >= m.puerta.y &&
+      m.ventana.x + m.ventana.ancho <= m.puerta.x + m.puerta.ancho &&
+      m.ventana.y + m.ventana.alto <= m.puerta.y + m.puerta.alto,
+    { message: 'La ventana tiene que quedar dentro de la puerta.' },
   )
   .refine(
     (m) =>

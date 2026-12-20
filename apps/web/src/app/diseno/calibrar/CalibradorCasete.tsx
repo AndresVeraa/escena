@@ -58,10 +58,12 @@ const CAMPOS: [string, string][] = [
   ['contador.y', 'Contador · y'],
   ['contador.ancho', 'Contador · ancho'],
   ['contador.alto', 'Contador · alto'],
-  ['puerta.x', 'Puerta · x'],
-  ['puerta.y', 'Puerta · y'],
-  ['puerta.ancho', 'Puerta · ancho'],
-  ['puerta.alto', 'Puerta · alto'],
+  ['ventana.x', 'Ventana · x'],
+  ['ventana.y', 'Ventana · y'],
+  ['ventana.ancho', 'Ventana · ancho'],
+  ['ventana.alto', 'Ventana · alto'],
+  ['puerta.angulo', 'Puerta abierta · inclinación (°)'],
+  ['puerta.perspectiva', 'Puerta · perspectiva'],
 ];
 
 const leer = (objeto: unknown, ruta: string) =>
@@ -163,7 +165,9 @@ export function CalibradorCasete() {
         <p className="text-texto-secundario">
           Ajusta las medidas hasta que las guías coincidan con las capas.
           Medidas en píxeles del lienzo de {manifiesto.lienzo} px. Copia el
-          manifiesto en <code>temas/casete/tema.json</code>.
+          manifiesto en <code>temas/casete/tema.json</code>. Si cambias la caja
+          de la puerta, vuelve a recortar las capas con{' '}
+          <code>pnpm capas:casete</code>.
         </p>
         <EscenaCasete
           ref={pintor}
@@ -177,7 +181,18 @@ export function CalibradorCasete() {
           encima={
             guias && (
               <g fill="none" strokeWidth="1.5">
-                <rect {...caja(manifiesto.puerta)} stroke="#B5B0A8" />
+                <rect {...caja(manifiesto.ventana)} stroke="#B5B0A8" />
+                <rect
+                  {...caja(manifiesto.puerta)}
+                  stroke="#7DD3FC"
+                  strokeDasharray="4 4"
+                />
+                {/* La bisagra de la puerta. */}
+                <path
+                  d={`M${manifiesto.puerta.x} ${manifiesto.puerta.y + manifiesto.puerta.alto}h${manifiesto.puerta.ancho}`}
+                  stroke="#F2B705"
+                  strokeWidth="3"
+                />
                 <rect {...caja(et)} stroke="#FF6B6B" strokeDasharray="6 4" />
                 <path
                   d={`M${et.x} ${et.titulo.y}h${et.ancho}M${et.x} ${et.artista.y}h${et.ancho}`}
