@@ -78,6 +78,11 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 - **Artista de ejemplo:** mientras no haya permiso escrito de un artista real de Cúcuta, el prototipo muestra un artista ficticio marcado como "Artista de ejemplo", con audio generado por nosotros e ilustraciones abstractas. Se reemplaza en cuanto llegue ese permiso.
 - **Tocadiscos en SVG y CSS.** Rive queda para después.
 - **Fuera del prototipo** (necesitan cuentas, fase 2): Seguir, Favorito, Publicaciones y comentarios. No se muestran.
+- **Probar en el celular:** en desarrollo, la web y la API aceptan la IP privada del computador en la red local (`HOSTS_DESARROLLO` y `ORIGENES_DESARROLLO`). En producción la API no arranca si `ORIGENES_DESARROLLO` tiene algún valor. Pasos en `docs/probar-en-el-celular.md`.
+
+### Pendientes técnicos del prototipo
+
+- [ ] **Recuperar las imágenes optimizadas cuando las fotos estén en R2.** Hoy se usa `<img>` simple porque `next/image` agrega `style="color:transparent"` y la CSP estricta bloquea los estilos en línea (las imágenes de ejemplo son SVG y no necesitan optimizarse). Con fotos reales en R2 hay que volver a tamaños y formatos optimizados (AVIF/WebP, `srcset`), sin estilos en línea: por ejemplo, con `getImageProps` de Next.js y un cargador para la CDN de R2, o con variantes generadas por el worker. Agregar el dominio de la CDN a `img-src` de la CSP.
 
 ## Lista de espera ("Muy pronto")
 

@@ -19,4 +19,45 @@ describe('leerEntorno', () => {
       /WEB_ORIGIN/,
     );
   });
+
+  describe('ORIGENES_DESARROLLO (celular en la misma wifi)', () => {
+    const base = { WEB_ORIGIN: 'http://localhost:3000' };
+
+    it('por defecto está vacío', () => {
+      expect(leerEntorno(base).ORIGENES_DESARROLLO).toEqual([]);
+    });
+
+    it('en desarrollo acepta direcciones privadas de la red local, separadas por comas', () => {
+      const entorno = leerEntorno({
+        ...base,
+        ORIGENES_DESARROLLO: 'http://192.168.1.50:3000, http://10.0.0.7:3000',
+      });
+      expect(entorno.ORIGENES_DESARROLLO).toEqual([
+        'http://192.168.1.50:3000',
+        'http://10.0.0.7:3000',
+      ]);
+    });
+
+    it.each([
+      'https://evil.example',
+      'http://8.8.8.8:3000',
+      'http://192.168.1.50',
+      '*',
+      'null',
+    ])('rechaza "%s": solo direcciones privadas con puerto', (origen) => {
+      expect(() =>
+        leerEntorno({ ...base, ORIGENES_DESARROLLO: origen }),
+      ).toThrow(/ORIGENES_DESARROLLO/);
+    });
+
+    it('en producción no arranca si tiene algún valor', () => {
+      expect(() =>
+        leerEntorno({
+          NODE_ENV: 'production',
+          WEB_ORIGIN: 'https://escena.co',
+          ORIGENES_DESARROLLO: 'http://192.168.1.50:3000',
+        }),
+      ).toThrow(/ORIGENES_DESARROLLO/);
+    });
+  });
 });

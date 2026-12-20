@@ -27,6 +27,11 @@ export function configurarApp(
     }),
   );
   // CORS cerrado: solo la web de Escena puede llamar a la API desde el navegador.
-  app.enableCors({ origin: entorno.WEB_ORIGIN, methods: ['GET', 'POST'] });
+  // En desarrollo se pueden sumar equipos de la red local (ORIGENES_DESARROLLO); en producción, nunca.
+  const origenes = [entorno.WEB_ORIGIN, ...entorno.ORIGENES_DESARROLLO];
+  app.enableCors({
+    origin: origenes.length === 1 ? entorno.WEB_ORIGIN : origenes,
+    methods: ['GET', 'POST'],
+  });
   app.enableShutdownHooks();
 }
