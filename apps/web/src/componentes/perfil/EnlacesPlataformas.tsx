@@ -29,7 +29,7 @@ export function EnlacesPlataformas({
                 conNombre ? undefined : `${nombre} (se abre en otra pestaña)`
               }
               className={unirClases(
-                'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-borde bg-superficie text-texto hover:bg-texto/12',
+                'inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-superficie text-texto transition-colors duration-200 hover:bg-texto/14',
                 conNombre && 'px-4',
               )}
             >

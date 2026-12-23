@@ -21,6 +21,7 @@ export function BotonDinamico({ artista }: { artista: ArtistaPublico }) {
         ruta={`/${artista.slug}`}
         titulo={`${artista.nombre} en Escena`}
         texto={`Escucha a ${artista.nombre} en Escena`}
+        variante="suave"
       />
     );
   }
@@ -30,7 +31,7 @@ export function BotonDinamico({ artista }: { artista: ArtistaPublico }) {
       href={boton.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-12 items-center gap-2 rounded-md border-[1.5px] border-borde bg-superficie px-5 text-boton hover:bg-texto/12"
+      className="inline-flex h-12 items-center gap-2 rounded-full bg-superficie px-5 text-boton transition-[background-color,scale] duration-200 ease-estandar hover:bg-texto/14 active:scale-[0.97]"
     >
       <Icono />
       {texto}

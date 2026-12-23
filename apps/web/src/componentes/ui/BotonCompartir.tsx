@@ -9,7 +9,7 @@ type PropsBotonCompartir = {
   ruta: string;
   titulo: string;
   texto?: string;
-  variante?: 'principal' | 'secundario';
+  variante?: 'principal' | 'secundario' | 'suave';
   className?: string;
 };
 

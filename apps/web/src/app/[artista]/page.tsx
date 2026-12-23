@@ -1,21 +1,15 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { slugArtistaSchema, type ArtistaPublico } from '@escena/tipos';
-import { BotonDinamico } from '@/componentes/perfil/BotonDinamico';
-import { BotonEscuchar } from '@/componentes/perfil/BotonEscuchar';
+import { EncabezadoPerfil } from '@/componentes/perfil/EncabezadoPerfil';
 import { EnlacesPlataformas } from '@/componentes/perfil/EnlacesPlataformas';
-import { ListaCanciones } from '@/componentes/perfil/ListaCanciones';
-import { PestanasPerfil } from '@/componentes/perfil/PestanasPerfil';
 import {
-  BotonCompartir,
-  IconoEstrella,
-  IconoUbicacion,
-  Logo,
-  Pildora,
-  Tarjeta,
-} from '@/componentes/ui';
+  CancionesArtista,
+  Discografia,
+  LoNuevo,
+  TituloSeccion,
+} from '@/componentes/perfil/MusicaArtista';
 import { buscarArtista } from '@/lib/artistas';
 import { fechaCorta, fechaLarga, hora, proximas } from '@/lib/fechas';
 
@@ -47,208 +41,145 @@ export async function generateMetadata({
   };
 }
 
+/**
+ * Perfil del artista (docs/patrones-de-diseno.md, sección 4): una sola página que se
+ * desliza, sin pestañas ni cajas. Las secciones se separan con espacio y tamaño de letra.
+ */
 export default async function PerfilArtista({
   params,
 }: PageProps<'/[artista]'>) {
   const artista = await artistaDeLaRuta(params);
   const nonce = (await headers()).get('x-nonce') ?? undefined;
   const fechas = proximas(artista.fechas);
-  const proxima = fechas[0];
-
-  const sobreMi = (
-    <div className="flex flex-col gap-4">
-      {artista.biografia.split('\n\n').map((p) => (
-        <p key={p.slice(0, 32)}>{p}</p>
-      ))}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-texto-secundario">
-        <dt>Ciudad</dt>
-        <dd className="text-texto">{artista.ciudad}</dd>
-        <dt>Géneros</dt>
-        <dd className="text-texto">{artista.generos.join(', ')}</dd>
-      </dl>
-    </div>
-  );
-
-  const listaFechas =
-    fechas.length === 0 ? (
-      <p className="text-texto-secundario">
-        No hay fechas anunciadas por ahora.
-      </p>
-    ) : (
-      <ul className="flex flex-col gap-2">
-        {fechas.map((f) => (
-          <li
-            key={f.id}
-            className="flex flex-wrap items-center gap-4 rounded-lg border border-borde bg-superficie p-4"
-          >
-            <span
-              className="flex w-14 flex-col items-center rounded-md bg-texto/10 py-1 font-display font-bold"
-              aria-hidden="true"
-            >
-              {fechaCorta(f.fecha)}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold">{f.lugar}</span>
-              <span className="text-texto-secundario">
-                <time dateTime={f.fecha}>
-                  {fechaLarga(f.fecha)} · {hora(f.fecha)}
-                </time>{' '}
-                · {f.ciudad}
-              </span>
-            </span>
-            {f.boletasUrl && (
-              <a
-                href={f.boletasUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center rounded-md border border-borde px-4 font-semibold hover:bg-texto/12"
-              >
-                Boletas
-                <span className="sr-only">
-                  {' '}
-                  para {f.lugar} (se abre en otra pestaña)
-                </span>
-              </a>
-            )}
-          </li>
-        ))}
-      </ul>
-    );
 
   return (
-    <div className="perfil-artista flex min-h-dvh flex-col pb-24">
+    <div className="perfil-artista relative isolate flex min-h-dvh flex-col pb-32">
       {/* Colores del artista (ya validados como #RRGGBB). Con nonce para la CSP estricta. */}
       <style nonce={nonce}>
         {`.perfil-artista{--artista-primario:${artista.colores.primario};--artista-secundario:${artista.colores.secundario}}`}
       </style>
+      {/* La página entera toma los colores del artista, que se apagan hacia abajo. */}
+      <div
+        aria-hidden="true"
+        className="degradado-artista pointer-events-none absolute inset-x-0 top-0 -z-10 h-[140vh] mask-b-from-40% mask-b-to-100%"
+      />
 
-      <header className="vidrio sticky top-0 z-20 border-b border-borde bg-fondo/70">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
-          <Link
-            href="/"
-            aria-label="Escena, ir al inicio"
-            className="inline-flex min-h-11 items-center rounded-md"
-          >
-            <Logo tamano="sm" />
-          </Link>
-          {/* Si el botón elegido por el artista ya es Compartir, no se repite aquí. */}
-          {artista.botonDinamico.tipo !== 'compartir' && (
-            <BotonCompartir
-              ruta={`/${artista.slug}`}
-              titulo={`${artista.nombre} en Escena`}
-              texto={`Escucha a ${artista.nombre} en Escena`}
-            />
-          )}
+      <EncabezadoPerfil artista={artista} />
+
+      <main className="mx-auto grid w-full max-w-6xl gap-12 px-4 pt-10 md:px-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-16">
+        <div className="flex min-w-0 flex-col gap-12">
+          <LoNuevo artista={artista} />
+          <CancionesArtista artista={artista} />
+          <Discografia artista={artista} />
+
+          <section aria-labelledby="titulo-fechas" className="flex flex-col gap-2">
+            <TituloSeccion id="titulo-fechas">Fechas</TituloSeccion>
+            {fechas.length === 0 ? (
+              <p className="text-texto-secundario">
+                No hay fechas anunciadas por ahora.
+              </p>
+            ) : (
+              <ul className="-mx-2 flex flex-col">
+                {fechas.map((f) => (
+                  <li
+                    key={f.id}
+                    className="flex flex-wrap items-center gap-4 rounded-md p-2"
+                  >
+                    <span
+                      className="flex size-14 shrink-0 flex-col items-center justify-center rounded-md bg-superficie font-display text-h3 leading-none"
+                      aria-hidden="true"
+                    >
+                      {fechaCorta(f.fecha)
+                        .split(' ')
+                        .map((parte, i) => (
+                          <span
+                            key={parte}
+                            className={i === 1 ? 'text-leyenda uppercase text-texto-secundario' : ''}
+                          >
+                            {parte}
+                          </span>
+                        ))}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="font-semibold">{f.lugar}</span>
+                      <span className="text-texto-secundario">
+                        <time dateTime={f.fecha}>
+                          {fechaLarga(f.fecha)} · {hora(f.fecha)}
+                        </time>{' '}
+                        · {f.ciudad}
+                      </span>
+                    </span>
+                    {f.boletasUrl && (
+                      <a
+                        href={f.boletasUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-11 items-center rounded-full bg-superficie px-5 font-semibold transition-colors duration-200 hover:bg-texto/14"
+                      >
+                        Boletas
+                        <span className="sr-only">
+                          {' '}
+                          para {f.lugar} (se abre en otra pestaña)
+                        </span>
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
-      </header>
 
-      <main className="flex-1">
-        {/* Encabezado con el degradado del artista y el velo (al menos 50%) detrás del texto. */}
-        <section className="degradado-artista" aria-labelledby="nombre-artista">
-          <div className="bg-linear-to-b from-fondo/50 to-fondo">
-            <div className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pt-10 pb-8 md:flex-row md:items-end md:gap-8 md:px-6 md:pt-16">
-              {/* <img> simple: next/image agrega estilos en línea que la CSP estricta bloquea. */}
+        {/* En computador, columna lateral; en celular y tableta, va al final. */}
+        <aside
+          aria-label={`Sobre ${artista.nombre}`}
+          className="flex flex-col gap-12 self-start xl:sticky xl:top-24"
+        >
+          {artista.enlaces.length > 0 && (
+            <section
+              aria-labelledby="titulo-escucha-en"
+              className="hidden flex-col gap-4 xl:flex"
+            >
+              <TituloSeccion id="titulo-escucha-en">Escucha en</TituloSeccion>
+              <EnlacesPlataformas enlaces={artista.enlaces} conNombre />
+            </section>
+          )}
+          <section
+            aria-labelledby="titulo-sobre"
+            className="flex flex-col gap-4"
+          >
+            <TituloSeccion id="titulo-sobre">Sobre el artista</TituloSeccion>
+            <div className="overflow-hidden rounded-lg bg-superficie">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={artista.fotoUrl}
                 alt=""
-                width={160}
-                height={160}
-                className="size-28 rounded-full border-2 border-borde md:size-40"
+                width={640}
+                height={360}
+                className="aspect-video w-full object-cover"
               />
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {artista.esEjemplo && (
-                    <Pildora variante="destacada">Artista de ejemplo</Pildora>
-                  )}
-                  {artista.fundador && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-accion px-3 py-1 font-semibold text-sobre-accion">
-                      <IconoEstrella className="size-4" />
-                      Fundador
-                    </span>
-                  )}
-                </div>
-                <h1
-                  id="nombre-artista"
-                  className="text-display md:text-[3.5rem] md:leading-none"
-                >
-                  {artista.nombre}
-                </h1>
-                <p className="flex items-center gap-1 text-texto-secundario">
-                  <IconoUbicacion className="size-4" />
-                  {artista.ciudad} · {artista.generos.join(', ')}
-                </p>
-                {artista.biografiaCorta && (
-                  <p className="max-w-prose">{artista.biografiaCorta}</p>
-                )}
-                {proxima && (
-                  <p className="self-start rounded-full border border-borde bg-fondo/60 px-4 py-2 lg:hidden">
-                    Próximo concierto:{' '}
-                    <strong>{fechaCorta(proxima.fecha)}</strong> ·{' '}
-                    {proxima.lugar}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <BotonEscuchar artista={artista} />
-                  <BotonDinamico artista={artista} />
-                </div>
-                <EnlacesPlataformas
-                  enlaces={artista.enlaces}
-                  className="lg:hidden"
-                />
+              <div className="flex flex-col gap-4 p-4">
+                {artista.biografia.split('\n\n').map((p) => (
+                  <p key={p.slice(0, 32)}>{p}</p>
+                ))}
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-texto-secundario">
+                  <dt>Ciudad</dt>
+                  <dd className="text-texto">{artista.ciudad}</dd>
+                  <dt>Géneros</dt>
+                  <dd className="text-texto">{artista.generos.join(', ')}</dd>
+                </dl>
               </div>
             </div>
-          </div>
-        </section>
-
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 md:px-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
-          <PestanasPerfil
-            etiqueta={`Secciones del perfil de ${artista.nombre}`}
-            pestanas={[
-              {
-                id: 'musica',
-                titulo: 'Música',
-                contenido: <ListaCanciones artista={artista} />,
-              },
-              { id: 'fechas', titulo: 'Fechas', contenido: listaFechas },
-              { id: 'sobre-mi', titulo: 'Sobre mí', contenido: sobreMi },
-            ]}
-          />
-
-          {/* Escritorio: columna lateral fija con el próximo concierto y las plataformas. */}
-          <aside
-            className="hidden flex-col gap-4 self-start lg:sticky lg:top-20 lg:flex"
-            aria-label="Datos rápidos"
-          >
-            {proxima && (
-              <Tarjeta className="flex flex-col gap-2">
-                <h2 className="text-h3">Próximo concierto</h2>
-                <p className="font-semibold">{proxima.lugar}</p>
-                <p className="text-texto-secundario">
-                  <time dateTime={proxima.fecha}>
-                    {fechaLarga(proxima.fecha)} · {hora(proxima.fecha)}
-                  </time>
-                  <br />
-                  {proxima.ciudad}
-                </p>
-              </Tarjeta>
-            )}
-            {artista.enlaces.length > 0 && (
-              <Tarjeta className="flex flex-col gap-3">
-                <h2 className="text-h3">Escucha en:</h2>
-                <EnlacesPlataformas enlaces={artista.enlaces} conNombre />
-              </Tarjeta>
-            )}
-          </aside>
-        </div>
-
-        {artista.esEjemplo && (
-          <p className="mx-auto max-w-6xl px-4 pb-6 text-texto-secundario md:px-6">
-            Este perfil es de ejemplo: el artista no existe, el audio fue creado
-            por computador y las imágenes son ilustraciones abstractas.
-          </p>
-        )}
+          </section>
+        </aside>
       </main>
+
+      {artista.esEjemplo && (
+        <p className="mx-auto w-full max-w-6xl px-4 pt-12 text-texto-secundario md:px-6">
+          Este perfil es de ejemplo: el artista no existe, el audio fue creado
+          por computador y las imágenes son ilustraciones abstractas.
+        </p>
+      )}
     </div>
   );
 }
