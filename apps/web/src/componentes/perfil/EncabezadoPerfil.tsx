@@ -124,12 +124,13 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
             ref={foto}
             src={artista.fotoUrl}
             alt=""
-            className="absolute inset-0 size-full origin-top object-cover will-change-transform"
+            className="absolute inset-0 size-full origin-top object-cover will-change-transform mask-b-from-55% mask-b-to-100%"
           />
-          {/* Velo: liviano arriba, al menos 50% detrás del texto, sólido al final. */}
+          {/* Velo: liviano arriba y al menos 60% detrás del texto. La foto se desvanece
+              hacia abajo (máscara) para fundirse con el degradado de la página. */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-b from-fondo/15 via-fondo/60 via-55% to-fondo"
+            className="absolute inset-0 bg-linear-to-b from-fondo/15 via-fondo/60 via-50% to-fondo/75"
           />
           <div className="absolute inset-x-0 bottom-0">
             <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 pb-6 md:px-6">
