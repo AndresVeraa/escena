@@ -13,6 +13,7 @@ import {
 import type {
   ArtistaPublico,
   CancionPublica,
+  FechaPublica,
   LanzamientoPublico,
 } from '@escena/tipos';
 import { esContinuacion } from './continuidad';
@@ -39,8 +40,19 @@ export type CancionEnCola = CancionPublica & {
   lanzamiento: LanzamientoEnCola;
   artista: Pick<
     ArtistaPublico,
-    'nombre' | 'slug' | 'colores' | 'esEjemplo' | 'ciudad' | 'generos' | 'tema'
-  >;
+    | 'nombre'
+    | 'slug'
+    | 'colores'
+    | 'esEjemplo'
+    | 'ciudad'
+    | 'generos'
+    | 'tema'
+    | 'fotoUrl'
+    | 'biografiaCorta'
+  > & {
+    /** Para la tarjeta "Próxima fecha" del reproductor grande. */
+    proximaFecha: FechaPublica | null;
+  };
 };
 
 /** Si el tema nunca avisa que el aparato está listo, el sonido empieza igual. */

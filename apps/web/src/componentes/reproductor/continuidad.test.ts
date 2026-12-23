@@ -36,6 +36,9 @@ const cancion = (
     ciudad: 'Cúcuta',
     generos: ['Fusión'],
     tema: 'tocadiscos',
+    fotoUrl: '/demo/foto.svg',
+    biografiaCorta: '',
+    proximaFecha: null,
   },
 });
 

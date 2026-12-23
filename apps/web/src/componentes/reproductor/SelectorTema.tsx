@@ -63,7 +63,7 @@ export function SelectorTema({ delArtista }: { delArtista: TemaReproductor }) {
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => setAbierto((a) => !a)}
-        className="inline-flex min-h-11 items-center gap-1 rounded-full border border-borde bg-superficie pr-2 pl-3 font-semibold hover:bg-texto/12"
+        className="inline-flex min-h-11 items-center gap-1 rounded-full bg-superficie pr-2 pl-3 font-semibold transition-colors duration-200 hover:bg-texto/14"
       >
         {NOMBRES_TEMA_REPRODUCTOR[visto]}
         <span className="sr-only">: cambiar el tema del reproductor</span>
@@ -72,7 +72,7 @@ export function SelectorTema({ delArtista }: { delArtista: TemaReproductor }) {
       {abierto && (
         <div
           id={id}
-          className="absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-borde bg-fondo p-4 shadow-md"
+          className="absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-lg bg-campo p-4 shadow-md"
         >
           <fieldset ref={panel} className="flex flex-col gap-1">
             <legend className="mb-2 font-semibold">Tema del reproductor</legend>

@@ -1,4 +1,5 @@
 import type { ArtistaPublico, LanzamientoPublico } from '@escena/tipos';
+import { proximas } from '@/lib/fechas';
 import type {
   CancionEnCola,
   LanzamientoEnCola,
@@ -7,8 +8,29 @@ import type {
 type ArtistaEnCola = CancionEnCola['artista'];
 
 function datosDelArtista(artista: ArtistaPublico): ArtistaEnCola {
-  const { nombre, slug, colores, esEjemplo, ciudad, generos, tema } = artista;
-  return { nombre, slug, colores, esEjemplo, ciudad, generos, tema };
+  const {
+    nombre,
+    slug,
+    colores,
+    esEjemplo,
+    ciudad,
+    generos,
+    tema,
+    fotoUrl,
+    biografiaCorta,
+  } = artista;
+  return {
+    nombre,
+    slug,
+    colores,
+    esEjemplo,
+    ciudad,
+    generos,
+    tema,
+    fotoUrl,
+    biografiaCorta,
+    proximaFecha: proximas(artista.fechas)[0] ?? null,
+  };
 }
 
 /** Lo que viaja de un lanzamiento con cada una de sus canciones. */

@@ -10,17 +10,14 @@ export const TEMAS: Record<
     Aparato: ComponentType<{ abierto: boolean }>;
     /** Para lectores de pantalla: por qué el sonido tarda un instante. */
     textoEspera: string;
-    volver: string;
   }
 > = {
   tocadiscos: {
     Aparato: TocadiscosAnimado,
     textoEspera: 'Bajando la aguja…',
-    volver: 'Volver al tocadiscos',
   },
   casete: {
     Aparato: CaseteAnimado,
     textoEspera: 'Buscando la canción en la cinta…',
-    volver: 'Volver al casete',
   },
 };
