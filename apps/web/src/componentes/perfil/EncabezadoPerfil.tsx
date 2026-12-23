@@ -119,19 +119,23 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
       <section aria-labelledby="nombre-artista" className="relative">
         {/* Foto a sangre. <img> simple: next/image agrega estilos en línea que la CSP bloquea. */}
         <div className="relative h-[26rem] overflow-hidden md:h-[30rem] xl:h-[34rem]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            ref={foto}
-            src={artista.fotoUrl}
-            alt=""
-            className="absolute inset-0 size-full origin-top object-cover will-change-transform mask-b-from-55% mask-b-to-100%"
-          />
-          {/* Velo: liviano arriba y al menos 60% detrás del texto. La foto se desvanece
-              hacia abajo (máscara) para fundirse con el degradado de la página. */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-linear-to-b from-fondo/15 via-fondo/60 via-50% to-fondo/75"
-          />
+          {/* La foto y su velo se desvanecen juntos hasta quedar transparentes (máscara):
+              debajo está el mismo fondo de la página, así que no queda ninguna línea.
+              Detrás del texto siempre hay al menos un 55% de oscuridad: el velo de la foto
+              mientras se ve y el de la página cuando ya se desvaneció. */}
+          <div className="absolute inset-0 mask-b-from-45% mask-b-to-100%">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={foto}
+              src={artista.fotoUrl}
+              alt=""
+              className="absolute inset-0 size-full origin-top object-cover object-[50%_30%] will-change-transform"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-linear-to-b from-fondo/15 via-fondo/60 via-50% to-fondo/70"
+            />
+          </div>
           <div className="absolute inset-x-0 bottom-0">
             <div className="mx-auto flex max-w-6xl flex-col items-start gap-3 px-4 pb-6 md:px-6">
               {(artista.esEjemplo || artista.fundador) && (

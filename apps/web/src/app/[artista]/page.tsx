@@ -58,11 +58,14 @@ export default async function PerfilArtista({
       <style nonce={nonce}>
         {`.perfil-artista{--artista-primario:${artista.colores.primario};--artista-secundario:${artista.colores.secundario}}`}
       </style>
-      {/* La página entera toma los colores del artista, que se apagan hacia abajo. */}
+      {/* La página entera toma los colores del artista, que se apagan hacia abajo hasta
+          el fondo. Con velo del 55%: también hay texto encima (secciones). */}
       <div
         aria-hidden="true"
         className="degradado-artista pointer-events-none absolute inset-x-0 top-0 -z-10 h-[140vh] mask-b-from-40% mask-b-to-100%"
-      />
+      >
+        <div className="absolute inset-0 bg-fondo/55" />
+      </div>
 
       <EncabezadoPerfil artista={artista} />
 
@@ -177,7 +180,7 @@ export default async function PerfilArtista({
       {artista.esEjemplo && (
         <p className="mx-auto w-full max-w-6xl px-4 pt-12 text-texto-secundario md:px-6">
           Este perfil es de ejemplo: el artista no existe, el audio fue creado
-          por computador y las imágenes son ilustraciones abstractas.
+          por computador y las imágenes son solo de muestra.
         </p>
       )}
     </div>
