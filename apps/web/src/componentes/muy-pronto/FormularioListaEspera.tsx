@@ -132,7 +132,7 @@ export function FormularioListaEspera() {
   if (estado === 'listo') {
     return (
       <Tarjeta className="aparecer flex flex-col gap-3 text-center">
-        <h2 ref={confirmacion} tabIndex={-1} className="text-h1 outline-none">
+        <h2 ref={confirmacion} tabIndex={-1} className="text-h2 outline-none">
           ¡Listo! Te avisaremos cuando abramos en Cúcuta.
         </h2>
         <p className="text-texto-secundario">

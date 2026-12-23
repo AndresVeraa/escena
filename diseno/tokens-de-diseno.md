@@ -171,3 +171,21 @@ Escena es **oscura por defecto**. El modo claro queda para más adelante.
 * Todo texto sobre foto o degradado lleva detrás el velo de al menos 50%.
 * Degradados animados solo en el encabezado del perfil y en el reproductor; estáticos con `prefers-reduced-motion`, y transiciones de 150 ms en fundido.
 * Íconos de plataformas en blanco monocromo sobre fondo oscuro, iguales en todas las pantallas.
+
+---
+
+## Escala tipográfica marcada (22 de diciembre de 2026, reemplaza a la de la sección 2)
+
+Tomada de `docs/patrones-de-diseno.md`: el nombre del artista o de la canción es enorme y lo demás es pequeño y tenue. Títulos en Space Grotesk 700 con las letras un poco más juntas.
+
+| Token | Tamaño | Uso |
+| --- | --- | --- |
+| `micro` | 12 px | Insignias y metadatos cortos |
+| `leyenda` | 14 px | Datos secundarios (año, duración) |
+| `cuerpo` / `boton` | 16 px | Lectura y botones (mínimo de lectura) |
+| `h3` | 20 px · −0,01em | Título de sección y de tarjeta |
+| `h2` | 28 px · −0,015em | Título de la canción en el reproductor, títulos grandes |
+| `h1` | 40 px · −0,02em | Título de página; nombre del artista en celular |
+| `display` | 56 px · −0,025em | Nombre del artista en tableta |
+| `nombre` | 72 px · −0,03em | Nombre del artista en computador |
+| `nombre-xl` | 96 px · −0,035em | Nombre del artista en pantallas grandes |

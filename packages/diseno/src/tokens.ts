@@ -51,31 +51,60 @@ export const degradadoArtista = {
 export const velo =
   'linear-gradient(to bottom, rgba(11, 13, 16, 0.5), #0B0D10)';
 
-/** Escala tipográfica. `familia` apunta a una de las tres fuentes. */
+/**
+ * Escala tipográfica marcada (docs/patrones-de-diseno.md, sección 6):
+ * 12 · 14 · 16 · 20 · 28 · 40 · 56, y 72 · 96 solo para el nombre del artista en computador.
+ * Los títulos van en Space Grotesk 700 con las letras un poco más juntas (`espaciado`).
+ * `familia` apunta a una de las tres fuentes.
+ */
 export const tipografia = {
+  /** 96 px: nombre del artista en computador grande. */
+  'nombre-xl': {
+    familia: 'display',
+    tamano: '6rem',
+    interlineado: '0.95',
+    peso: '700',
+    espaciado: '-0.035em',
+  },
+  /** 72 px: nombre del artista en computador. */
+  nombre: {
+    familia: 'display',
+    tamano: '4.5rem',
+    interlineado: '0.95',
+    peso: '700',
+    espaciado: '-0.03em',
+  },
+  /** 56 px: nombre del artista en tableta, titulares de portada. */
   display: {
     familia: 'display',
-    tamano: '2rem',
-    interlineado: '1.15',
+    tamano: '3.5rem',
+    interlineado: '1',
     peso: '700',
+    espaciado: '-0.025em',
   },
+  /** 40 px: título de página; nombre del artista en celular. */
   h1: {
     familia: 'display',
-    tamano: '1.5rem',
-    interlineado: '1.2',
+    tamano: '2.5rem',
+    interlineado: '1.05',
     peso: '700',
+    espaciado: '-0.02em',
   },
+  /** 28 px: título de sección grande, título de la canción en el reproductor. */
   h2: {
+    familia: 'display',
+    tamano: '1.75rem',
+    interlineado: '1.15',
+    peso: '700',
+    espaciado: '-0.015em',
+  },
+  /** 20 px: título de sección y de tarjeta. */
+  h3: {
     familia: 'display',
     tamano: '1.25rem',
     interlineado: '1.25',
-    peso: '600',
-  },
-  h3: {
-    familia: 'display',
-    tamano: '1.125rem',
-    interlineado: '1.3',
-    peso: '600',
+    peso: '700',
+    espaciado: '-0.01em',
   },
   /** Texto de lectura: nunca menos de 16 px. */
   cuerpo: { familia: 'sans', tamano: '1rem', interlineado: '1.5', peso: '400' },

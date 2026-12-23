@@ -16,7 +16,7 @@ export default function MuyPronto() {
         <Logo tamano="lg" />
 
         <div className="flex flex-col gap-3">
-          <h1 className="text-display md:text-[3.5rem] md:leading-[1.1]">
+          <h1 className="text-h1 md:text-display">
             Muy pronto
           </h1>
           <p className="text-h3 md:text-h2">

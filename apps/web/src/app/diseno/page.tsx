@@ -57,7 +57,7 @@ function Seccion({
 }) {
   return (
     <section className="flex flex-col gap-6 border-t border-borde pt-8">
-      <h2 className="text-h1">{titulo}</h2>
+      <h2 className="text-h2">{titulo}</h2>
       {children}
     </section>
   );
@@ -78,7 +78,7 @@ export default function PaginaDiseno() {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 py-12 md:px-8">
       <header className="flex flex-col gap-3">
         <Logo />
-        <h1 className="text-display">Sistema de diseño</h1>
+        <h1 className="text-h1">Sistema de diseño</h1>
         <p className="text-texto-secundario">
           Página interna para revisar los tokens y los componentes. Solo existe
           en desarrollo. Prueba a recorrerla con la tecla Tab para ver el foco.
@@ -244,7 +244,7 @@ export default function PaginaDiseno() {
 
       <Seccion titulo="Componentes">
         <div className="flex flex-col gap-4">
-          <h3 className="text-h2">Botones</h3>
+          <h3 className="text-h3">Botones</h3>
           <div className="flex flex-wrap items-center gap-4">
             <Boton icono={<IconoNota />}>Escuchar</Boton>
             <Boton variante="secundario">Seguir</Boton>

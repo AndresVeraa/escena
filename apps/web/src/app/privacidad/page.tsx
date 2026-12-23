@@ -18,7 +18,7 @@ function Apartado({
 }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-h2">{titulo}</h2>
+      <h2 className="text-h3">{titulo}</h2>
       {children}
     </section>
   );
@@ -64,7 +64,7 @@ export default function Privacidad() {
 
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10 md:px-8">
         <div className="flex flex-col gap-3">
-          <h1 className="text-display">Política de privacidad</h1>
+          <h1 className="text-h1">Política de privacidad</h1>
           <p className="text-texto-secundario">
             Lista de espera de Escena · Versión del 19 de diciembre de 2026
           </p>

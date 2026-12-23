@@ -39,6 +39,9 @@ const tema = [
     `  --text-${nombre}: ${t.tamano};`,
     `  --text-${nombre}--line-height: ${t.interlineado};`,
     `  --text-${nombre}--font-weight: ${t.peso};`,
+    ...('espaciado' in t
+      ? [`  --text-${nombre}--letter-spacing: ${t.espaciado};`]
+      : []),
   ]),
   ...lineas(radios, 'radius'),
   ...lineas(sombras, 'shadow'),
