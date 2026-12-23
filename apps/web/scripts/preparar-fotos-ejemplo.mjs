@@ -2,7 +2,7 @@
 // (public/demo/*.webp). Uso: pnpm --filter @escena/web fotos:ejemplo
 //
 // Nombres que espera (jpg, jpeg, png, webp o avif):
-//   encabezado.*            Foto del encabezado del perfil (horizontal, 2000 px de ancho o más).
+//   encabezado.*            Foto del encabezado del perfil (horizontal, 1400 px de ancho o más).
 //   portada-<lanzamiento>.* Portada de cada lanzamiento, por ejemplo portada-entre-rios.jpg.
 //
 // Salida: public/demo/encabezado.webp (hasta 2400 px de ancho) y
@@ -20,6 +20,9 @@ const archivo = (url) => url.pathname.replace(/^\/([A-Z]:)/, '$1');
 const EXTENSIONES = /\.(jpe?g|png|webp|avif)$/i;
 const TAMANO_MAXIMO = 30 * 1024 * 1024; // 30 MB por foto
 const NOMBRE = /^(encabezado|portada-[a-z0-9-]+)\.[a-z]+$/i;
+/** Medidas mínimas: más chicas se verían borrosas en el encabezado o en el disco. */
+const ANCHO_MINIMO_ENCABEZADO = 1400;
+const LADO_MINIMO_PORTADA = 1000;
 
 await mkdir(destino, { recursive: true });
 
@@ -40,9 +43,72 @@ if (entradas.length === 0) {
 const hex = (r, g, b) =>
   `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 
-/** Oscurece un color hasta que el texto blanco encima tenga buen contraste. */
-function oscurecer([r, g, b], factor = 0.55) {
-  return [r * factor, g * factor, b * factor];
+/** Luminancia relativa (WCAG) de un color en 0–255. */
+function luminancia([r, g, b]) {
+  const lineal = (v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lineal(r) + 0.7152 * lineal(g) + 0.0722 * lineal(b);
+}
+
+/** Contraste del texto blanco cálido (#FAF8F5) sobre un color. */
+const contrasteConTexto = (color) =>
+  (luminancia([250, 248, 245]) + 0.05) / (luminancia(color) + 0.05);
+
+/**
+ * Oscurece un color hasta que el texto blanco tenga al menos 4,5:1 encima, aun sin
+ * el velo (con el velo del 55% queda todavía más oscuro).
+ */
+function oscurecer(color) {
+  let actual = color;
+  while (contrasteConTexto(actual) < 4.5)
+    actual = actual.map((v) => v * 0.95);
+  return actual;
+}
+
+/** Tono (0–360) y saturación (0–1) de un color, en el modelo HSV. */
+function tonoYSaturacion([r, g, b]) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return { tono: 0, saturacion: 0 };
+  let tono;
+  if (max === r) tono = ((g - b) / d) % 6;
+  else if (max === g) tono = (b - r) / d + 2;
+  else tono = (r - g) / d + 4;
+  return { tono: (tono * 60 + 360) % 360, saturacion: d / max };
+}
+
+/**
+ * Dos colores para el degradado: el más vivo de la portada y el más vivo con un tono
+ * distinto (al menos 60° de diferencia). Promediar zonas enteras da colores apagados.
+ */
+async function coloresDeLaPortada(ruta) {
+  const { data } = await sharp(ruta)
+    .rotate()
+    .resize(24, 24, { fit: 'fill' })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixeles = [];
+  for (let i = 0; i < data.length; i += 3) {
+    const color = [data[i], data[i + 1], data[i + 2]];
+    const brillo = Math.max(...color) / 255;
+    const { tono, saturacion } = tonoYSaturacion(color);
+    // Ni casi negros ni casi blancos: no dan color al degradado.
+    if (brillo < 0.15 || (saturacion < 0.15 && brillo > 0.85)) continue;
+    pixeles.push({ color, tono, puntaje: saturacion * Math.sqrt(brillo) });
+  }
+  pixeles.sort((a, b) => b.puntaje - a.puntaje);
+  const primero = pixeles[0];
+  if (!primero) return null;
+  const distancia = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  const segundo =
+    pixeles.find((p) => distancia(p.tono, primero.tono) >= 60) ?? primero;
+  return [oscurecer(segundo.color), oscurecer(primero.color)].map((c) =>
+    hex(...c),
+  );
 }
 
 for (const nombre of entradas) {
@@ -61,6 +127,21 @@ for (const nombre of entradas) {
   // sharp lee el contenido real: si no es una imagen válida, falla aquí.
   const imagen = sharp(archivo(ruta), { failOn: 'error' }).rotate();
   const base = coincide[1].toLowerCase();
+  const { width = 0, height = 0, orientation } = await imagen.metadata();
+  // Las orientaciones 5 a 8 están giradas 90°: el ancho real es el alto guardado.
+  const [ancho, alto] = orientation >= 5 ? [height, width] : [width, height];
+  if (base === 'encabezado' && ancho < ANCHO_MINIMO_ENCABEZADO) {
+    console.warn(
+      `Se omite ${nombre}: mide ${ancho} px de ancho y el mínimo es ${ANCHO_MINIMO_ENCABEZADO}.`,
+    );
+    continue;
+  }
+  if (base !== 'encabezado' && Math.min(ancho, alto) < LADO_MINIMO_PORTADA) {
+    console.warn(
+      `Se omite ${nombre}: mide ${ancho}×${alto} px y el mínimo es ${LADO_MINIMO_PORTADA}×${LADO_MINIMO_PORTADA}.`,
+    );
+    continue;
+  }
   const salida = new URL(`${base}.webp`, destino);
 
   const preparada =
@@ -76,18 +157,11 @@ for (const nombre of entradas) {
   );
 
   if (base.startsWith('portada-')) {
-    // Dos colores para el degradado: la mitad de arriba a la izquierda y la de abajo
-    // a la derecha, oscurecidos para que el texto blanco siga leyéndose.
-    const { data } = await sharp(archivo(ruta))
-      .rotate()
-      .resize(2, 2, { fit: 'fill' })
-      .removeAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true });
-    const primario = hex(...oscurecer([data[0], data[1], data[2]]));
-    const secundario = hex(...oscurecer([data[9], data[10], data[11]]));
-    console.log(
-      `  Colores sugeridos para el degradado: primario ${primario}, secundario ${secundario}`,
-    );
+    // El tono más vivo (casi siempre el más cálido) va como secundario, a la derecha.
+    const colores = await coloresDeLaPortada(archivo(ruta));
+    if (colores)
+      console.log(
+        `  Colores sugeridos para el degradado: primario ${colores[0]}, secundario ${colores[1]}`,
+      );
   }
 }

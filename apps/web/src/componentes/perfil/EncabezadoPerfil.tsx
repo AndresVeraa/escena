@@ -129,7 +129,7 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
               ref={foto}
               src={artista.fotoUrl}
               alt=""
-              className="absolute inset-0 size-full origin-top object-cover object-[50%_30%] will-change-transform"
+              className="absolute inset-0 size-full origin-top object-cover object-[70%_55%] will-change-transform xl:object-[50%_60%]"
             />
             <div
               aria-hidden="true"

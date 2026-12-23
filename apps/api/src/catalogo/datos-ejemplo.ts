@@ -14,18 +14,18 @@ const ILUSTRACIONES = {
 } as const;
 
 /**
- * Fotos de ejemplo (diseno/fotos-ejemplo/LEEME.md). Se generan con
- * `pnpm --filter @escena/web fotos:ejemplo`; los colores, con los que sugiere el script.
- * Solo con permiso escrito o licencia de las fotos.
+ * Fotos de ejemplo (diseno/fotos-ejemplo/LEEME.md): escenas sin personas. Se generan con
+ * `pnpm --filter @escena/web fotos:ejemplo`. Los colores son los que sugiere el script a
+ * partir de la portada: el azul del cielo al anochecer y el ámbar del atardecer.
  */
 const FOTOS_REALES = {
   encabezado: '/demo/encabezado.webp',
   portadaEntreRios: '/demo/portada-entre-rios.webp',
-  colores: { primario: '#0F3A42', secundario: '#9E4718' },
+  colores: { primario: '#345061', secundario: '#9B663D' },
 } as const;
 
-/** Lo que usa hoy el artista de ejemplo. Cambiar a FOTOS_REALES cuando estén las fotos. */
-const FOTOS_EJEMPLO: typeof ILUSTRACIONES | typeof FOTOS_REALES = ILUSTRACIONES;
+/** Lo que usa hoy el artista de ejemplo (ILUSTRACIONES o FOTOS_REALES). */
+const FOTOS_EJEMPLO: typeof ILUSTRACIONES | typeof FOTOS_REALES = FOTOS_REALES;
 
 const artistaDeEjemplo: ArtistaPublico = {
   slug: 'artista-de-ejemplo',
