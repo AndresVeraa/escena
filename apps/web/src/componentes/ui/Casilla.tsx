@@ -26,7 +26,11 @@ export function Casilla({
   return (
     <div className={unirClases('flex flex-col gap-1', className)}>
       <div className="flex min-h-11 items-start gap-3">
-        <span className="relative inline-flex size-11 shrink-0 items-center justify-center">
+        {/* También es <label>: los 44 px alrededor de la casilla responden al toque. */}
+        <label
+          htmlFor={id}
+          className="relative inline-flex size-11 shrink-0 cursor-pointer items-center justify-center"
+        >
           <input
             id={id}
             type="checkbox"
@@ -55,7 +59,7 @@ export function Casilla({
               strokeLinejoin="round"
             />
           </svg>
-        </span>
+        </label>
         <label
           htmlFor={id}
           className="cursor-pointer py-[10px] text-cuerpo text-texto-secundario"

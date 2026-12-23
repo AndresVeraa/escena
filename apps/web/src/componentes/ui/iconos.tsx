@@ -138,6 +138,69 @@ export const IconoExterno = (p: PropsIcono) => (
   </Base>
 );
 
+export const IconoPersona = (p: PropsIcono) => (
+  <Base {...p}>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21a8 8 0 0 1 16 0" />
+  </Base>
+);
+export const IconoCorreo = (p: PropsIcono) => (
+  <Base {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3.5 7l8.5 6 8.5-6" />
+  </Base>
+);
+export const IconoCandado = (p: PropsIcono) => (
+  <Base {...p}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Base>
+);
+export const IconoEscudo = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+  </Base>
+);
+export const IconoOjo = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Base>
+);
+export const IconoOjoCerrado = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M10 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.800M6.5 6.600A17 17 0 0 0 2 12s3.5 7 10 7a10 10 0 0 0 5-1.3" />
+    <path d="M9.9 9.900a3 3 0 0 0 4.2 4.200M3 3l18 18" />
+  </Base>
+);
+export const IconoSalir = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5" />
+    <path d="M15 8l4 4-4 4M19 12H9" />
+  </Base>
+);
+export const IconoDescargar = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M12 3v12M7 11l5 5 5-5M5 21h14" />
+  </Base>
+);
+export const IconoBasura = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+  </Base>
+);
+export const IconoCheck = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M5 12.5l4.5 4.500L19 7.5" />
+  </Base>
+);
+export const IconoReloj = (p: PropsIcono) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Base>
+);
+
 /** Íconos de plataformas, simplificados y en blanco monocromo (correcciones-para-codigo.md). */
 const PLATAFORMAS: Record<Plataforma, (p: PropsIcono) => React.JSX.Element> = {
   spotify: (p) => (

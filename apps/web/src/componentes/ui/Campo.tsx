@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 import { unirClases } from './unir-clases';
 
 type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
@@ -10,6 +10,8 @@ type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
   error?: string;
   /** Oculta la etiqueta a la vista (sigue existiendo para lectores de pantalla). */
   etiquetaOculta?: boolean;
+  /** Botón dentro del campo, a la derecha (por ejemplo, ver la contraseña). */
+  accion?: ReactNode;
 };
 
 export function Campo({
@@ -17,6 +19,7 @@ export function Campo({
   ayuda,
   error,
   etiquetaOculta,
+  accion,
   className,
   ...resto
 }: PropsCampo) {
@@ -37,18 +40,28 @@ export function Campo({
       >
         {etiqueta}
       </label>
-      <input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={descritoPor}
-        className={unirClases(
-          'h-12 w-full rounded-sm border bg-campo px-4 text-cuerpo text-texto',
-          'placeholder:text-texto-secundario',
-          'transition-[border-color] duration-200 ease-estandar',
-          error ? 'border-error' : 'border-borde hover:border-texto-secundario',
+      <div className="relative">
+        <input
+          id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={descritoPor}
+          className={unirClases(
+            'h-12 w-full rounded-sm border bg-campo px-4 text-cuerpo text-texto',
+            'placeholder:text-texto-secundario',
+            'transition-[border-color] duration-200 ease-estandar',
+            error
+              ? 'border-error'
+              : 'border-borde hover:border-texto-secundario',
+            Boolean(accion) && 'pr-14',
+          )}
+          {...resto}
+        />
+        {accion && (
+          <div className="absolute inset-y-0 right-1 flex items-center">
+            {accion}
+          </div>
         )}
-        {...resto}
-      />
+      </div>
       {ayuda && (
         <p id={idAyuda} className="text-cuerpo text-texto-secundario">
           {ayuda}
