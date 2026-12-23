@@ -14,16 +14,21 @@
     "test:cov": "vitest run --coverage",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "dev": "nest start --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migracion:crear": "drizzle-kit generate",
+    "semilla": "nest build && node dist/semilla/ejecutar.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@escena/tipos": "workspace:*",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/platform-express": "^12.0.1",
+    "better-auth": "^1.7.31",
+    "drizzle-orm": "^0.45.4",
+    "helmet": "^9.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "@escena/tipos": "workspace:*",
-    "helmet": "^9.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -34,6 +39,7 @@
     "@types/node": "^24.0.0",
     "@types/supertest": "^7.0.0",
     "@vitest/coverage-v8": "^4.1.2",
+    "drizzle-kit": "^0.31.11",
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "source-map-support": "^0.5.21",

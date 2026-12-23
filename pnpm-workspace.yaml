@@ -4,5 +4,6 @@ packages:
 
 # pnpm no ejecuta scripts de instalación de paquetes salvo los que se aprueben aquí.
 allowBuilds:
+  esbuild: false
   sharp: false
   unrs-resolver: false

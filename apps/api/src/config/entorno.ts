@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { z } from 'zod';
 
 /**
@@ -57,6 +59,18 @@ const entornoSchema = z
       .min(1)
       .max(1440)
       .default(15),
+    /**
+     * Firma las cookies de sesión y los enlaces de correo. Obligatorio en producción.
+     * En desarrollo, si falta, se genera uno y se guarda en CARPETA_DATOS.
+     */
+    SECRETO_SESIONES: z.string().min(32).optional(),
+    /**
+     * SOLO DESARROLLO: dónde vive la base local, fuera del repositorio.
+     * "memoria" no guarda nada en el disco (lo usan las pruebas).
+     */
+    CARPETA_DATOS: z.string().min(1).optional(),
+    /** Si se pueden crear cuentas. En producción nace cerrado: el arranque es con invitación. */
+    REGISTRO_ABIERTO: z.enum(['si', 'no']).optional(),
   })
   .refine(
     (e) => e.NODE_ENV !== 'production' || e.ORIGENES_DESARROLLO.length === 0,
@@ -64,7 +78,20 @@ const entornoSchema = z
       path: ['ORIGENES_DESARROLLO'],
       message: 'En producción no se permiten orígenes de desarrollo.',
     },
-  );
+  )
+  .refine((e) => e.NODE_ENV !== 'production' || e.SECRETO_SESIONES, {
+    path: ['SECRETO_SESIONES'],
+    message: 'En producción hace falta el secreto de las sesiones.',
+  })
+  .transform((e) => ({
+    ...e,
+    CARPETA_DATOS:
+      e.CARPETA_DATOS ??
+      (e.NODE_ENV === 'test' ? 'memoria' : join(homedir(), '.escena')),
+    REGISTRO_ABIERTO:
+      (e.REGISTRO_ABIERTO ?? (e.NODE_ENV === 'production' ? 'no' : 'si')) ===
+      'si',
+  }));
 
 export type Entorno = z.infer<typeof entornoSchema>;
 
