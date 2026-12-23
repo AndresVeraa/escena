@@ -128,6 +128,28 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
 - [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway.
 
+## Dos espacios separados: Escena (oyentes) y Escena Estudio (creadores) — decidido el 21 de diciembre de 2026
+
+La experiencia de quien crea música (artista de cualquier género, productor, beatmaker, DJ, compositor, mezcla y máster) es **totalmente distinta** a la del oyente, y las dos no se mezclan. Es el mismo modelo de YouTube y YouTube Studio, o Spotify y Spotify for Artists.
+
+**Escena (oyentes):** escuchar y conectar. Inicio con el feed de los que sigue, Explorar (artistas, canciones y la escena de su ciudad), Mi colección, playlists, notificaciones y ajustes. Estilo inmersivo.
+
+**Escena Estudio (creadores):** trabajar. Navegación propia y un estilo más sobrio y denso de información (mismo sistema de diseño, menos degradados, más datos). Secciones:
+- **Inicio del estudio:** resumen de la semana, tareas pendientes (créditos por confirmar, solicitudes de fecha, convocatorias que respondieron).
+- **Mi música:** subir, lanzamientos, borradores, créditos.
+- **Beats:** catálogo para buscar beats (filtros de BPM, tonalidad, género, ambiente) y el catálogo propio del productor.
+- **Convocatorias:** "Busco voz", "Busco productor", "Busco banda", "Busco DJ".
+- **Agenda:** fechas y solicitudes de contratación (sobre todo DJs).
+- **Estadísticas** y **Editar perfil** (incluido el kit de prensa).
+- Más adelante: mensajes entre creadores (fase 3).
+
+**Reglas:**
+- Una cuenta de creador entra por defecto a Escena Estudio. Puede pasar a **escuchar** como cualquier oyente con un cambio claro ("Ir a escuchar" / "Volver al estudio"), nunca las dos cosas en la misma pantalla.
+- Un oyente no ve nada del estudio: ni catálogo de beats, ni convocatorias, ni estadísticas. Para entrar debe pedir una cuenta de creador (verificación del moderador).
+- **El único punto de encuentro es lo público:** el perfil del creador, sus canciones, historias, publicaciones y fechas. Ahí el oyente sigue, reacciona, comenta y guarda; el creador responde y publica desde el estudio.
+- El perfil público que ve un oyente muestra lo que le sirve a un oyente (música, producciones, historias, fechas, Seguir y el botón dinámico como Boletas o Contratar). El catálogo de beats y el kit de prensa completo se ven en el estudio; desde el perfil público solo hay un enlace "Para creadores y organizadores", que exige cuenta de creador.
+- Las solicitudes de fecha ("Contratar") las puede enviar cualquier persona con sesión iniciada (organizadores, bares), y llegan a la Agenda del DJ en el estudio y a su correo.
+
 ## Costos estimados
 
 - Lanzamiento (50 artistas, 10.000 escuchas al mes): unos 6 USD al mes (~21.000 COP): Railway Hobby 5 USD, Neon gratis, R2 casi gratis (sin costo de salida), dominio .com ~10 USD al año.
