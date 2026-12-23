@@ -24,7 +24,7 @@ const esProduccion = process.env.NODE_ENV === 'production';
 export const metadata: Metadata = esProduccion
   ? {}
   : {
-      title: 'Sistema de diseño · Escena',
+      title: 'Sistema de diseño',
       robots: { index: false, follow: false },
     };
 

@@ -6,8 +6,10 @@ import type { ArtistaPublico } from '@escena/tipos';
 import {
   BotonCompartir,
   IconoEstrella,
+  IconoPersona,
   IconoUbicacion,
   Logo,
+  unirClases,
 } from '@/componentes/ui';
 import { reducirMovimiento, RESORTES } from '@/lib/resorte';
 import { useResorte } from '@/lib/useResorte';
@@ -113,6 +115,16 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
             </p>
             <BotonEscuchar artista={artista} tamano="compacto" />
           </div>
+          <Link
+            href="/ajustes"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-fondo/50 px-3 font-semibold transition-colors duration-200 hover:bg-texto/14"
+          >
+            <IconoPersona />
+            {/* En celular, al colapsar, el espacio es para "Escuchar": queda el ícono. */}
+            <span className={unirClases(colapsado && 'max-md:sr-only')}>
+              Mi cuenta
+            </span>
+          </Link>
         </div>
       </header>
 

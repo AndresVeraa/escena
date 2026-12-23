@@ -1,0 +1,110 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { ingresoSchema } from '@escena/tipos';
+import { Boton, Campo, CampoContrasena, Tarjeta } from '@/componentes/ui';
+import { llamarApi } from '@/lib/api';
+import { pedirMiCuenta } from '@/lib/cuenta';
+import { validar } from '@/lib/formularios';
+import {
+  alEnviar,
+  Aviso,
+  AvisoBandeja,
+  CLASE_ENLACE,
+  Titulo,
+  useFormulario,
+} from './partes';
+import { Pestanas } from './Pestanas';
+import { ReenviarConfirmacion } from './ReenviarConfirmacion';
+
+export function FormularioEntrar({ volver }: { volver: string }) {
+  const router = useRouter();
+  const [correo, setCorreo] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [sinConfirmar, setSinConfirmar] = useState<string | null>(null);
+  const f = useFormulario();
+
+  async function entrar() {
+    f.setErrorGeneral(null);
+    setSinConfirmar(null);
+    const { datos, errores } = validar(ingresoSchema, { correo, contrasena });
+    if (!datos) {
+      f.setErrores(errores);
+      return;
+    }
+    const r = await f.enviar(async () => {
+      const ingreso = await llamarApi('POST', '/cuentas/ingresar', {
+        cuerpo: datos,
+      });
+      return ingreso.ok ? pedirMiCuenta() : ingreso;
+    });
+    if (!r) return;
+    if (r.ok && r.datos)
+      router.replace(
+        r.datos.estado === 'activa' ? volver : '/cuenta-pendiente',
+      );
+    else if (!r.ok && r.codigo === 'correo-sin-confirmar') {
+      f.setErrorGeneral(null);
+      setSinConfirmar(datos.correo);
+    }
+  }
+
+  return (
+    <>
+      <Titulo>Hola de nuevo</Titulo>
+      <Tarjeta className="flex flex-col gap-6">
+        <Pestanas actual="entrar" />
+        <form
+          data-formulario={f.id}
+          noValidate
+          onSubmit={alEnviar(entrar)}
+          className="flex flex-col gap-5"
+        >
+          <Campo
+            etiqueta="Correo electrónico"
+            type="email"
+            name="correo"
+            inputMode="email"
+            autoComplete="email"
+            maxLength={254}
+            value={correo}
+            onChange={(e) => setCorreo(e.target.value)}
+            error={f.errores.correo}
+          />
+          <CampoContrasena
+            etiqueta="Contraseña"
+            name="contrasena"
+            autoComplete="current-password"
+            value={contrasena}
+            onChange={(e) => setContrasena(e.target.value)}
+            error={f.errores.contrasena}
+          />
+          {f.errorGeneral && <Aviso tipo="error">{f.errorGeneral}</Aviso>}
+          <Boton
+            type="submit"
+            ancho="completo"
+            aria-disabled={f.enviando}
+            aria-busy={f.enviando}
+          >
+            {f.enviando ? 'Entrando…' : 'Entrar'}
+          </Boton>
+          <Link href="/recuperar" className={`${CLASE_ENLACE} self-center`}>
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </form>
+        {sinConfirmar && (
+          <div className="flex flex-col gap-3 border-t border-borde pt-6">
+            <p role="alert">
+              Falta confirmar tu correo. Abre el enlace que enviamos a{' '}
+              <strong className="break-words">{sinConfirmar}</strong>.
+            </p>
+            <ReenviarConfirmacion correo={sinConfirmar} />
+          </div>
+        )}
+      </Tarjeta>
+      {sinConfirmar && <AvisoBandeja />}
+    </>
+  );
+}

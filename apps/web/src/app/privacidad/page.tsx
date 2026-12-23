@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { CORREO_CONTACTO } from '@/config/publico';
 
 export const metadata: Metadata = {
-  title: 'Política de privacidad · Escena',
+  title: 'Política de privacidad',
   description:
-    'Qué datos guarda Escena de la lista de espera, para qué y cómo pedir que los borremos.',
+    'Qué datos guarda Escena, para qué, por cuánto tiempo y cómo pedir que los borremos.',
 };
 
 function Apartado({
@@ -66,7 +66,7 @@ export default function Privacidad() {
         <div className="flex flex-col gap-3">
           <h1 className="text-h1">Política de privacidad</h1>
           <p className="text-texto-secundario">
-            Lista de espera de Escena · Versión del 19 de diciembre de 2026
+            Cuentas y lista de espera · Versión del 22 de diciembre de 2026
           </p>
           {/* Se quita cuando un abogado revise el texto (docs/decisiones.md). */}
           <p className="rounded-md border border-accion/70 bg-accion/10 p-4 text-accion">
@@ -74,36 +74,84 @@ export default function Privacidad() {
           </p>
         </div>
 
-        <Apartado titulo="Solo para mayores de 18 años">
+        <Apartado titulo="Si creas una cuenta">
+          <p>Guardamos solo lo necesario para que funcione:</p>
+          <ul className="flex list-disc flex-col gap-2 pl-6">
+            <li>Tu nombre de usuario. No te pedimos tu nombre real.</li>
+            <li>Tu correo electrónico.</li>
+            <li>
+              Tu contraseña, transformada en un código que no permite saber cuál
+              es.
+            </li>
+            <li>
+              Tu fecha de nacimiento, para saber si necesitas permiso de tu
+              acudiente y proteger a los menores del contenido explícito. No la
+              mostramos a nadie.
+            </li>
+            <li>Tus preferencias, como mostrar o no contenido explícito.</li>
+            <li>
+              De cada sesión que abres: la fecha, la dirección IP y el
+              navegador, para proteger tu cuenta.
+            </li>
+            <li>
+              La prueba de tu autorización: la fecha, la hora, la IP, el texto
+              exacto que aceptaste y su versión.
+            </li>
+          </ul>
+        </Apartado>
+
+        <Apartado titulo="Si tienes entre 14 y 17 años">
           <p>
-            La lista de espera es solo para personas de 18 años o más. Por eso
-            te pedimos confirmarlo con una casilla. No te pedimos tu fecha de
-            nacimiento.
+            Para tener una cuenta hay que haber cumplido 14 años. Si alguien
+            menor lo intenta, no guardamos sus datos.
+          </p>
+          <p>
+            De los 14 a los 17, tu mamá, tu papá o quien te cuida tiene que
+            autorizar la cuenta. Te pedimos su nombre, su correo y su
+            parentesco, y le enviamos un enlace que vence en 7 días. Al abrirlo
+            ve tu nombre de usuario, tu correo y tu edad, para saber qué cuenta
+            está autorizando.
+          </p>
+          <p>
+            Guardamos su respuesta como prueba: la fecha, la hora, la IP, sus
+            datos y el texto exacto que aceptó. Puede revocar su permiso en
+            cualquier momento con el enlace que recibe al autorizar.
+          </p>
+          <p>
+            Si no autoriza, si revoca su permiso o si no responde, la cuenta
+            queda sin uso y borramos todos sus datos a los 30 días.
           </p>
         </Apartado>
 
-        <Apartado titulo="Qué datos guardamos">
-          <p>Cuando te inscribes en la lista de espera guardamos:</p>
+        <Apartado titulo="Si te inscribes en la lista de espera">
+          <p>
+            La lista de espera es solo para personas de 18 años o más. Por eso
+            te pedimos confirmarlo con una casilla. Guardamos:
+          </p>
           <ul className="flex list-disc flex-col gap-2 pl-6">
             <li>Tu correo electrónico.</li>
-            <li>La fecha y la hora de tu inscripción.</li>
-            <li>La dirección IP desde la que te inscribiste.</li>
-            <li>Tu confirmación de que tienes 18 años o más.</li>
+            <li>La fecha, la hora y la dirección IP de tu inscripción.</li>
             <li>
-              El texto exacto de las casillas que marcaste (edad y autorización)
-              y su versión.
+              Tu confirmación de edad, el texto exacto de las casillas que
+              marcaste y su versión.
             </li>
           </ul>
-          <p>No te pedimos tu nombre ni ningún otro dato.</p>
         </Apartado>
 
         <Apartado titulo="Para qué los usamos">
           <ul className="flex list-disc flex-col gap-2 pl-6">
-            <li>Tu correo, para avisarte cuando Escena abra al público.</li>
             <li>
-              La fecha, la hora, la IP, tu confirmación de edad y los textos
-              aceptados, como prueba de que nos diste tu autorización, como lo
-              pide la Ley 1581 de 2012.
+              Para que puedas entrar y usar tu cuenta, y para enviarte los
+              correos que necesita: confirmar tu correo, recuperar tu contraseña
+              o pedir el permiso de tu acudiente.
+            </li>
+            <li>
+              Si estás en la lista de espera, para avisarte cuando Escena abra
+              al público.
+            </li>
+            <li>
+              Como prueba de que nos diste tu autorización, como lo pide la Ley
+              1581 de 2012.
             </li>
             <li>
               La IP, también para evitar abusos, por ejemplo, limitando los
@@ -113,6 +161,15 @@ export default function Privacidad() {
           <p>
             No vendemos tus datos, no los usamos para mostrarte anuncios y no
             los compartimos con otras empresas para su propio uso.
+          </p>
+        </Apartado>
+
+        <Apartado titulo="Cookies">
+          <p>
+            Usamos una sola cookie, y solo si entras a tu cuenta: la que
+            recuerda tu sesión. Dura 14 días desde la última vez que la usas, o
+            hasta que cierres la sesión. El tema del reproductor que eliges se
+            guarda en tu equipo y no nos llega.
           </p>
         </Apartado>
 
@@ -127,9 +184,14 @@ export default function Privacidad() {
 
         <Apartado titulo="Cuánto tiempo">
           <p>
-            Guardamos tu correo hasta que abramos o hasta que nos pidas darte de
-            baja o borrarlo, lo que ocurra primero. La prueba de tu autorización
-            la conservamos solo el tiempo que la ley lo exija.
+            Los datos de tu cuenta, mientras la tengas. Si la eliminas, los
+            borramos en ese momento. Solo queda una prueba mínima de tu
+            autorización: qué autorizaste, la fecha, la versión del texto y un
+            código creado a partir de tu correo, que no permite leerlo.
+          </p>
+          <p>
+            Tu correo de la lista de espera, hasta que abramos o hasta que nos
+            pidas borrarlo, lo que ocurra primero.
           </p>
         </Apartado>
 
@@ -147,10 +209,16 @@ export default function Privacidad() {
           </ul>
         </Apartado>
 
-        <Apartado titulo="Darte de baja o pedir que borremos tus datos">
+        <Apartado titulo="Cómo ejercerlos">
           <p>
-            Escríbenos a <CorreoContacto /> desde el correo que inscribiste y
-            dinos qué necesitas. Respondemos las consultas en un máximo de 10
+            Si tienes cuenta, en Ajustes puedes corregir tus datos, descargarlos
+            y eliminar tu cuenta sin pedirle permiso a nadie.
+          </p>
+          <p>
+            Para lo demás, o para salir de la lista de espera, escríbenos a{' '}
+            <CorreoContacto /> desde el correo que registraste y dinos qué
+            necesitas. Si eres acudiente, escríbenos desde el correo en el que
+            recibiste el enlace. Respondemos las consultas en un máximo de 10
             días hábiles y los reclamos en un máximo de 15 días hábiles.
           </p>
         </Apartado>
