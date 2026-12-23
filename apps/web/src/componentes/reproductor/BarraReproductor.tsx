@@ -11,6 +11,8 @@ import {
 import { animarResorte, reducirMovimiento, RESORTES } from '@/lib/resorte';
 import { BarraProgreso } from './BarraProgreso';
 import { useReproductor } from './ReproductorProvider';
+import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
+import { precargarImagen, precargarTema } from './temas/precarga';
 
 /** Distancia (px) que hay que deslizar para cambiar de canción o abrir el reproductor. */
 const UMBRAL_LATERAL = 72;
@@ -53,6 +55,19 @@ export function BarraReproductor() {
     eje: 'x' | 'y' | null;
   } | null>(null);
   const huboArrastre = useRef(false);
+  const [eleccion] = useEleccionTema();
+  const temaVisible = actual
+    ? temaQueSeVe(eleccion, actual.artista.tema)
+    : null;
+
+  // Apenas aparece el mini reproductor, se precargan las capas del aparato y la
+  // portada: al abrir el reproductor grande, el aparato ya está listo para mostrarse.
+  useEffect(() => {
+    if (temaVisible) void precargarTema(temaVisible);
+  }, [temaVisible]);
+  useEffect(() => {
+    if (actual) void precargarImagen(actual.portadaUrl);
+  }, [actual]);
 
   const haySiguiente = indice + 1 < cola.length;
 

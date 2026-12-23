@@ -16,6 +16,7 @@ import type {
   FechaPublica,
   LanzamientoPublico,
 } from '@escena/tipos';
+import { marcarApertura } from './apertura';
 import { esContinuacion } from './continuidad';
 
 /**
@@ -423,7 +424,10 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       anterior,
       siguiente,
       buscar,
-      expandir: () => setExpandido(true),
+      expandir: () => {
+        marcarApertura();
+        setExpandido(true);
+      },
       cerrar: () => setExpandido(false),
       activarEspera,
       confirmarListo,

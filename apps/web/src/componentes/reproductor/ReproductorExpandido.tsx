@@ -22,10 +22,20 @@ import {
 } from '@/lib/resorte';
 import { useResorte } from '@/lib/useResorte';
 import { BarraProgreso } from './BarraProgreso';
+import { msDesdeApertura } from './apertura';
 import { useReproductor } from './ReproductorProvider';
 import { SelectorTema } from './SelectorTema';
 import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
 import { TEMAS } from './temas/registro';
+
+/**
+ * Lo más que se espera, al abrir, para mostrar el aparato en lugar de la portada que
+ * viaja: aunque el resorte siga moviéndose o falte alguna capa por llegar.
+ * Las capas se precargan desde el mini reproductor (temas/precarga.ts).
+ */
+const ESPERA_MAXIMA_APARATO_MS = 350;
+/** Margen para el fotograma en que se pinta el cambio (en celulares lentos, ~50 ms). */
+const MARGEN_FOTOGRAMA_MS = 50;
 
 /** Lo que hay que arrastrar hacia abajo (px) para cerrar. */
 const UMBRAL_CERRAR = 120;
@@ -67,6 +77,9 @@ export function ReproductorExpandido() {
   const volando = useRef<HTMLImageElement>(null);
   const tarjetaHistoria = useRef<HTMLHeadingElement>(null);
   const transicion = useRef<AnimacionResorte | null>(null);
+  // Temporizador que muestra el aparato a los 350 ms como máximo.
+  const temporizadorAparato = useRef<number | undefined>(undefined);
+  const aparatoVisible = useRef(true);
   // Desplazamiento del contenido al soltar el gesto de cerrar (el cierre parte de ahí).
   const desplazamientoArrastre = useRef(0);
   const arrastre = useRef<{ y: number; dy: number } | null>(null);
@@ -102,7 +115,7 @@ export function ReproductorExpandido() {
       const dy = (desde.top - hasta.y) * (1 - t) + desdeY * t;
       const s = mezclar(desde.width / hasta.lado, 1, t);
       volando.current.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(${s})`;
-    } else if (aparato.current) {
+    } else if (aparato.current && !aparatoVisible.current) {
       aparato.current.style.opacity = String(entre0y1((t - 0.25) / 0.75));
     }
   }
@@ -146,7 +159,17 @@ export function ReproductorExpandido() {
     }, 180);
   }
 
+  /** Muestra el aparato y funde la portada que viaja (una sola vez por apertura). */
+  function mostrarAparato() {
+    window.clearTimeout(temporizadorAparato.current);
+    if (aparatoVisible.current) return;
+    aparatoVisible.current = true;
+    if (aparato.current) aparato.current.style.opacity = '1';
+    terminarVolando();
+  }
+
   function limpiarEstilos() {
+    aparatoVisible.current = true;
     for (const el of [fondo.current, contenido.current, aparato.current]) {
       if (!el) continue;
       el.style.opacity = '1';
@@ -175,11 +198,21 @@ export function ReproductorExpandido() {
         return;
       }
       const viaje = medirViaje();
+      aparatoVisible.current = false;
       if (viaje) {
         prepararVolando(viaje);
         if (aparato.current) aparato.current.style.opacity = '0';
       }
       dibujar(0, viaje, 0);
+      // El aparato aparece al terminar el viaje o a los 350 ms, lo que llegue primero.
+      // Se cuenta desde el toque, no desde que el diálogo se abrió.
+      temporizadorAparato.current = window.setTimeout(
+        mostrarAparato,
+        Math.max(
+          0,
+          ESPERA_MAXIMA_APARATO_MS - MARGEN_FOTOGRAMA_MS - msDesdeApertura(),
+        ),
+      );
       transicion.current = animarResorte({
         desde: 0,
         hasta: 1,
@@ -187,14 +220,15 @@ export function ReproductorExpandido() {
         alCambiar: (t) => dibujar(t, viaje, 0),
         alTerminar: () => {
           transicion.current = null;
-          if (aparato.current) aparato.current.style.opacity = '1';
-          terminarVolando();
+          mostrarAparato();
         },
       });
     }
 
     if (!expandido && elemento.open) {
       transicion.current?.detener();
+      window.clearTimeout(temporizadorAparato.current);
+      aparatoVisible.current = false;
       if (reducirMovimiento()) {
         elemento
           .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 })
@@ -229,6 +263,8 @@ export function ReproductorExpandido() {
   function alCerrar() {
     transicion.current?.detener();
     transicion.current = null;
+    window.clearTimeout(temporizadorAparato.current);
+    aparatoVisible.current = true;
     if (volando.current) volando.current.hidden = true;
     limpiarEstilos();
     cerrar();
@@ -249,7 +285,13 @@ export function ReproductorExpandido() {
     );
   }, [actual]);
 
-  useEffect(() => () => transicion.current?.detener(), []);
+  useEffect(
+    () => () => {
+      transicion.current?.detener();
+      window.clearTimeout(temporizadorAparato.current);
+    },
+    [],
+  );
 
   if (!actual) return null;
 
@@ -368,7 +410,9 @@ export function ReproductorExpandido() {
                 className="mx-auto h-1 w-10 rounded-full bg-texto/30 md:hidden"
               />
               {/* Encabezado igual en todos los temas: Cerrar · origen · tema. */}
-              <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2">
+              {/* La columna del centro puede encogerse (minmax): así el selector nunca
+                  se sale de la pantalla en 375 px. */}
+              <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                 <button
                   type="button"
                   onClick={cerrar}
@@ -377,9 +421,11 @@ export function ReproductorExpandido() {
                   <IconoBajar />
                   Cerrar
                 </button>
-                <p className="text-center text-texto-secundario">
-                  <span className="block text-micro tracking-wider uppercase">
-                    Reproduciendo desde
+                <p className="min-w-0 text-center text-texto-secundario">
+                  {/* En celular se oculta a la vista (lo sigue leyendo el lector de
+                      pantalla) y queda solo el nombre, en una línea. */}
+                  <span className="sr-only sm:not-sr-only sm:block sm:truncate sm:text-micro sm:tracking-wider sm:uppercase">
+                    Reproduciendo desde{' '}
                   </span>
                   <span className="block truncate font-semibold text-texto">
                     {actual.artista.nombre}

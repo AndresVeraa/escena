@@ -63,7 +63,7 @@ export function SelectorTema({ delArtista }: { delArtista: TemaReproductor }) {
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => setAbierto((a) => !a)}
-        className="inline-flex min-h-11 items-center gap-1 rounded-full bg-superficie pr-2 pl-3 font-semibold transition-colors duration-200 hover:bg-texto/14"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-superficie pr-2 pl-3 font-semibold transition-colors duration-200 hover:bg-texto/14"
       >
         {NOMBRES_TEMA_REPRODUCTOR[visto]}
         <span className="sr-only">: cambiar el tema del reproductor</span>
