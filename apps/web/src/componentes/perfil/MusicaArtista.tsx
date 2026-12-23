@@ -31,7 +31,10 @@ function useReproducirLanzamiento(artista: ArtistaPublico) {
       actual?.artista.slug === artista.slug && actual.lanzamiento.id === l.id,
     reproduciendo,
     elegir: (l: LanzamientoPublico) => {
-      if (actual?.artista.slug === artista.slug && actual.lanzamiento.id === l.id)
+      if (
+        actual?.artista.slug === artista.slug &&
+        actual.lanzamiento.id === l.id
+      )
         return alternar();
       reproducir(cola, posicionEnCola(cola, l.canciones[0].id));
     },
@@ -118,7 +121,10 @@ export function CancionesArtista({ artista }: { artista: ArtistaPublico }) {
 
   if (cola.length === 0) {
     return (
-      <section aria-labelledby="titulo-canciones" className="flex flex-col gap-4">
+      <section
+        aria-labelledby="titulo-canciones"
+        className="flex flex-col gap-4"
+      >
         <TituloSeccion id="titulo-canciones">Canciones</TituloSeccion>
         <p className="text-texto-secundario">
           Este artista todavía no ha subido canciones.
@@ -278,10 +284,17 @@ export function Discografia({ artista }: { artista: ArtistaPublico }) {
   );
 
   return (
-    <section aria-labelledby="titulo-discografia" className="flex flex-col gap-4">
+    <section
+      aria-labelledby="titulo-discografia"
+      className="flex flex-col gap-4"
+    >
       <TituloSeccion id="titulo-discografia">Discografía</TituloSeccion>
       {hayAlbumes && hayCortos && (
-        <div role="group" aria-label="Filtrar la discografía" className="flex gap-2">
+        <div
+          role="group"
+          aria-label="Filtrar la discografía"
+          className="flex gap-2"
+        >
           {FILTROS.map((f) => (
             <button
               key={f.id}

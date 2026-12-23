@@ -232,7 +232,10 @@ export function ReproductorExpandido() {
       if (reducirMovimiento()) {
         elemento
           .animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 })
-          .finished.then(() => elemento.close(), () => elemento.close());
+          .finished.then(
+            () => elemento.close(),
+            () => elemento.close(),
+          );
         return;
       }
       // Solo vuela de vuelta si se ve el aparato arriba (no si se deslizó a las tarjetas).
@@ -613,8 +616,8 @@ export function ReproductorExpandido() {
             {actual.artista.esEjemplo && (
               <p className="flex items-center justify-center gap-2 text-center text-texto-secundario">
                 <IconoEstrella className="size-4 shrink-0 text-accion" />
-                Artista de ejemplo: el audio fue creado por computador para
-                esta demostración.
+                Artista de ejemplo: el audio fue creado por computador para esta
+                demostración.
               </p>
             )}
           </div>

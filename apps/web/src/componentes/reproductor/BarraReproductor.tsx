@@ -284,10 +284,7 @@ export function BarraReproductor() {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-0.5 bg-texto/15 lg:hidden"
       >
-        <div
-          ref={linea}
-          className="h-full origin-left scale-x-0 bg-texto"
-        />
+        <div ref={linea} className="h-full origin-left scale-x-0 bg-texto" />
       </div>
     </div>
   );

@@ -36,12 +36,17 @@ try {
   process.exit(1);
 }
 if (entradas.length === 0) {
-  console.error('No hay fotos en diseno/fotos-ejemplo/ (jpg, png, webp o avif).');
+  console.error(
+    'No hay fotos en diseno/fotos-ejemplo/ (jpg, png, webp o avif).',
+  );
   process.exit(1);
 }
 
 const hex = (r, g, b) =>
-  `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  `#${[r, g, b]
+    .map((v) => Math.round(v).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
 
 /** Luminancia relativa (WCAG) de un color en 0–255. */
 function luminancia([r, g, b]) {
@@ -62,8 +67,7 @@ const contrasteConTexto = (color) =>
  */
 function oscurecer(color) {
   let actual = color;
-  while (contrasteConTexto(actual) < 4.5)
-    actual = actual.map((v) => v * 0.95);
+  while (contrasteConTexto(actual) < 4.5) actual = actual.map((v) => v * 0.95);
   return actual;
 }
 

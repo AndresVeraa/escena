@@ -75,7 +75,10 @@ export default async function PerfilArtista({
           <CancionesArtista artista={artista} />
           <Discografia artista={artista} />
 
-          <section aria-labelledby="titulo-fechas" className="flex flex-col gap-2">
+          <section
+            aria-labelledby="titulo-fechas"
+            className="flex flex-col gap-2"
+          >
             <TituloSeccion id="titulo-fechas">Fechas</TituloSeccion>
             {fechas.length === 0 ? (
               <p className="text-texto-secundario">
@@ -97,7 +100,11 @@ export default async function PerfilArtista({
                         .map((parte, i) => (
                           <span
                             key={parte}
-                            className={i === 1 ? 'text-leyenda uppercase text-texto-secundario' : ''}
+                            className={
+                              i === 1
+                                ? 'text-leyenda uppercase text-texto-secundario'
+                                : ''
+                            }
                           >
                             {parte}
                           </span>
