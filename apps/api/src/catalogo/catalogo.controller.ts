@@ -2,23 +2,16 @@ import {
   Controller,
   Get,
   Header,
-  Inject,
   NotFoundException,
   Param,
 } from '@nestjs/common';
 import { slugArtistaSchema, type ArtistaPublico } from '@escena/tipos';
 import { Publica } from '../comun/publica.decorator.js';
-import {
-  REPOSITORIO_CATALOGO,
-  type RepositorioCatalogo,
-} from './repositorio.js';
+import { CatalogoService } from './catalogo.service.js';
 
 @Controller('artistas')
 export class CatalogoController {
-  constructor(
-    @Inject(REPOSITORIO_CATALOGO)
-    private readonly catalogo: RepositorioCatalogo,
-  ) {}
+  constructor(private readonly catalogo: CatalogoService) {}
 
   /** Ruta pública declarada (docs/seguridad.md): el perfil público de un artista. */
   @Publica()

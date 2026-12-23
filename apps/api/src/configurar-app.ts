@@ -1,5 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
+import { origenesPermitidos } from './comun/acceso/guardia-origen.js';
 import type { Entorno } from './config/entorno.js';
 
 /**
@@ -26,12 +28,19 @@ export function configurarApp(
       frameguard: { action: 'deny' },
     }),
   );
+  // Nada se guarda en cachés compartidas salvo que la ruta lo pida (perfil público).
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   // CORS cerrado: solo la web de Escena puede llamar a la API desde el navegador.
   // En desarrollo se pueden sumar equipos de la red local (ORIGENES_DESARROLLO); en producción, nunca.
-  const origenes = [entorno.WEB_ORIGIN, ...entorno.ORIGENES_DESARROLLO];
+  const origenes = origenesPermitidos(entorno);
   app.enableCors({
     origin: origenes.length === 1 ? entorno.WEB_ORIGIN : origenes,
-    methods: ['GET', 'POST'],
+    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    // El navegador puede mandar la cookie de sesión, solo desde esos orígenes.
+    credentials: true,
   });
   app.enableShutdownHooks();
 }

@@ -1,0 +1,47 @@
+import { Global, Module } from '@nestjs/common';
+import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
+import { CatalogoModule } from '../catalogo/catalogo.module.js';
+import { LECTOR_SESION } from '../comun/acceso/sesion.js';
+import { ENTORNO, type Entorno } from '../config/entorno.js';
+import { SECRETO } from '../config/secreto.js';
+import { CORREOS, type EnviadorCorreos } from '../correos/correos.js';
+import { textosCorreos, type TextosCorreos } from '../correos/textos.js';
+import { AcudientesController } from './acudientes.controller.js';
+import { AcudientesService } from './acudientes.service.js';
+import { AUTENTICACION, crearAutenticacion } from './autenticacion.js';
+import { CuentasController } from './cuentas.controller.js';
+import { CuentasService } from './cuentas.service.js';
+import { LectorSesionBetterAuth } from './lector-sesion.js';
+import { LimpiezaService } from './limpieza.service.js';
+import { TEXTOS_CORREOS } from './textos-correos.js';
+
+@Global() // La guardia de toda la API necesita leer la sesión.
+@Module({
+  imports: [CatalogoModule],
+  controllers: [CuentasController, AcudientesController],
+  providers: [
+    CuentasService,
+    AcudientesService,
+    LimpiezaService,
+    {
+      provide: TEXTOS_CORREOS,
+      inject: [ENTORNO],
+      useFactory: (entorno: Entorno) =>
+        textosCorreos(new URL(entorno.WEB_ORIGIN).origin),
+    },
+    {
+      provide: AUTENTICACION,
+      inject: [BASE_DATOS, ENTORNO, SECRETO, CORREOS, TEXTOS_CORREOS],
+      useFactory: (
+        db: BaseDatos,
+        entorno: Entorno,
+        secreto: string,
+        correos: EnviadorCorreos,
+        textos: TextosCorreos,
+      ) => crearAutenticacion({ db, entorno, secreto, correos, textos }),
+    },
+    { provide: LECTOR_SESION, useClass: LectorSesionBetterAuth },
+  ],
+  exports: [LECTOR_SESION],
+})
+export class CuentasModule {}

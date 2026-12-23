@@ -1,33 +1,23 @@
-import { Test } from '@nestjs/testing';
-import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
 import { artistaPublicoSchema } from '@escena/tipos';
-import { AppModule } from '../src/app.module.js';
-import { ENTORNO, leerEntorno } from '../src/config/entorno.js';
-import { configurarApp } from '../src/configurar-app.js';
+import { ARTISTAS_DE_EJEMPLO } from '../src/semilla/artistas-ejemplo.js';
+import { sembrar } from '../src/semilla/semilla.js';
+import { crearApp, type Prueba } from './ayudas.js';
 
 describe('GET /artistas/:slug (e2e)', () => {
-  let app: NestExpressApplication;
-  const pedir = (ruta: string) => request(app.getHttpServer()).get(ruta);
+  let p: Prueba;
+  const pedir = (ruta: string) => p.pedir('get', ruta);
 
   beforeAll(async () => {
-    const entorno = leerEntorno({
-      NODE_ENV: 'test',
-      WEB_ORIGIN: 'http://localhost:3000',
-    });
-    const modulo = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(ENTORNO)
-      .useValue(entorno)
-      .compile();
-    app = modulo.createNestApplication<NestExpressApplication>({
-      bodyParser: false,
-    });
-    configurarApp(app, entorno);
-    await app.init();
+    p = await crearApp();
+    await sembrar(p.db);
   });
+  afterAll(() => p.cerrar());
 
-  afterAll(async () => {
-    await app.close();
+  it('la base devuelve exactamente el artista sembrado, sin campos internos ni repetidos', async () => {
+    await sembrar(p.db); // Sembrar dos veces no repite nada.
+    const r = await pedir('/artistas/artista-de-ejemplo').expect(200);
+    expect(r.body).toEqual(ARTISTAS_DE_EJEMPLO[0]);
+    expect(r.headers['cache-control']).toBe('public, max-age=60');
   });
 
   it('es pública y devuelve el perfil con el formato del esquema compartido', async () => {
@@ -78,9 +68,9 @@ describe('GET /artistas/:slug (e2e)', () => {
   });
 
   it('no acepta escribir: POST a la misma ruta queda cerrado o no existe', async () => {
-    const r = await request(app.getHttpServer())
-      .post('/artistas/artista-de-ejemplo')
-      .send({ nombre: 'x' });
+    const r = await p.pedir('post', '/artistas/artista-de-ejemplo', {
+      cuerpo: { nombre: 'x' },
+    });
     expect([401, 404]).toContain(r.status);
   });
 });

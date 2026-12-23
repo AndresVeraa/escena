@@ -14,6 +14,7 @@ describe('CORS con un celular de la red local (solo desarrollo)', () => {
       NODE_ENV: 'development',
       WEB_ORIGIN: 'http://localhost:3000',
       ORIGENES_DESARROLLO: CELULAR,
+      CARPETA_DATOS: 'memoria',
     });
     const modulo = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ENTORNO)
@@ -56,5 +57,11 @@ describe('CORS con un celular de la red local (solo desarrollo)', () => {
         (await preguntar(ajeno)).headers['access-control-allow-origin'],
       ).toBeUndefined();
     }
+  });
+
+  it('permite la cookie de sesión solo a esos orígenes', async () => {
+    const r = await preguntar(CELULAR);
+    expect(r.headers['access-control-allow-credentials']).toBe('true');
+    expect(r.headers['access-control-allow-origin']).not.toBe('*');
   });
 });

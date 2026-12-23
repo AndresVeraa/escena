@@ -1,0 +1,144 @@
+import type { Correo } from './correos.js';
+
+/**
+ * Los correos de las cuentas. Los enlaces llevan su código después de "#": esa parte
+ * no viaja a los servidores, así que no queda en registros ni en el historial de la API.
+ */
+const NO_FUISTE_TU =
+  'Si no fuiste tú, ignora este correo: no pasa nada hasta que alguien abra el enlace.';
+
+export const textosCorreos = (web: string) => ({
+  confirmarCorreo: (para: string, token: string): Correo => ({
+    para,
+    asunto: 'Confirma tu correo en Escena',
+    parrafos: [
+      'Toca el botón para confirmar que este correo es tuyo. El enlace vence en 24 horas.',
+      NO_FUISTE_TU,
+    ],
+    boton: { texto: 'Confirmar mi correo', url: `${web}/verificar#${token}` },
+  }),
+
+  yaTienesCuenta: (para: string): Correo => ({
+    para,
+    asunto: 'Ya tienes una cuenta en Escena',
+    parrafos: [
+      'Alguien intentó crear una cuenta con este correo, pero ya tienes una.',
+      'Si fuiste tú, entra con tu contraseña. Si no la recuerdas, puedes crear una nueva desde la misma pantalla.',
+      'Si no fuiste tú, no tienes que hacer nada.',
+    ],
+    boton: { texto: 'Entrar', url: `${web}/entrar` },
+  }),
+
+  restablecer: (para: string, token: string): Correo => ({
+    para,
+    asunto: 'Crea una contraseña nueva',
+    parrafos: [
+      'Toca el botón para crear una contraseña nueva. El enlace sirve una sola vez y vence en 1 hora.',
+      NO_FUISTE_TU,
+    ],
+    boton: {
+      texto: 'Crear contraseña nueva',
+      url: `${web}/restablecer#${token}`,
+    },
+  }),
+
+  contrasenaCambiada: (para: string): Correo => ({
+    para,
+    asunto: 'Cambiaste tu contraseña',
+    parrafos: [
+      'La contraseña de tu cuenta de Escena cambió y cerramos las demás sesiones.',
+      'Si no fuiste tú, crea una contraseña nueva ahora mismo.',
+    ],
+    boton: { texto: 'No fui yo', url: `${web}/recuperar` },
+  }),
+
+  cambioCorreoPedido: (para: string): Correo => ({
+    para,
+    asunto: 'Pediste cambiar el correo de tu cuenta',
+    parrafos: [
+      'Enviamos un enlace al correo nuevo. El cambio se hace cuando lo abras; mientras tanto, sigues entrando con este.',
+      'Si no fuiste tú, cambia tu contraseña: alguien la conoce.',
+    ],
+    boton: { texto: 'No fui yo', url: `${web}/recuperar` },
+  }),
+
+  cuentaEliminada: (para: string): Correo => ({
+    para,
+    asunto: 'Eliminamos tu cuenta de Escena',
+    parrafos: [
+      'Borramos tu cuenta y tus datos. Solo conservamos la prueba mínima de que nos diste tu autorización, sin tu nombre ni tu correo.',
+      'Gracias por haber sido parte de Escena.',
+    ],
+  }),
+
+  // --- Acudientes. El correo no lleva la edad ni el correo del menor: eso se ve al abrir el enlace.
+
+  pedirAutorizacion: (
+    para: string,
+    nombre: string,
+    usuario: string,
+    token: string,
+  ): Correo => ({
+    para,
+    asunto: 'Necesitamos tu permiso para una cuenta en Escena',
+    parrafos: [
+      `Hola, ${nombre}. Una persona menor de 18 años quiere usar Escena, una red social de música, con el usuario «${usuario}», y te puso como su acudiente.`,
+      'Abre el enlace para ver los detalles y decidir. Vence en 7 días y sirve una sola vez.',
+      'Si no la conoces, ignora este correo: sin tu permiso, la cuenta no se activa y se borra.',
+    ],
+    boton: {
+      texto: 'Ver la solicitud',
+      url: `${web}/autorizar#${token}`,
+    },
+  }),
+
+  autorizacionConfirmada: (
+    para: string,
+    usuario: string,
+    token: string,
+  ): Correo => ({
+    para,
+    asunto: 'Autorizaste una cuenta en Escena',
+    parrafos: [
+      `La cuenta «${usuario}» ya está activa.`,
+      'Guarda este correo: con el botón puedes revocar tu autorización cuando quieras.',
+    ],
+    boton: {
+      texto: 'Revocar la autorización',
+      url: `${web}/autorizar#${token}`,
+    },
+  }),
+
+  autorizacionRetirada: (
+    para: string,
+    usuario: string,
+    token: string,
+    accion: 'negaste' | 'revocaste',
+  ): Correo => ({
+    para,
+    asunto:
+      accion === 'negaste'
+        ? 'No autorizaste una cuenta en Escena'
+        : 'Revocaste tu autorización en Escena',
+    parrafos: [
+      `La cuenta «${usuario}» quedó bloqueada y la borramos en 30 días.`,
+      'Si fue un error, puedes autorizarla con este enlace durante los próximos 7 días.',
+    ],
+    boton: {
+      texto: 'Autorizar la cuenta',
+      url: `${web}/autorizar#${token}`,
+    },
+  }),
+
+  menorAutorizado: (para: string): Correo => ({
+    para,
+    asunto: '¡Tu cuenta de Escena está activa!',
+    parrafos: [
+      'Tu acudiente autorizó tu cuenta. Ya puedes entrar.',
+      'Si todavía no confirmaste tu correo, hazlo con el enlace que te enviamos antes.',
+    ],
+    boton: { texto: 'Entrar', url: `${web}/entrar` },
+  }),
+});
+
+export type TextosCorreos = ReturnType<typeof textosCorreos>;

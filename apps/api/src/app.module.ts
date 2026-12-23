@@ -5,16 +5,34 @@ import {
 } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { CatalogoModule } from './catalogo/catalogo.module.js';
-import { GuardiaRutasPublicas } from './comun/guardia-rutas-publicas.js';
+import { BaseDatosModule } from './base-datos/base-datos.module.js';
+import { GuardiaAcceso } from './comun/acceso/guardia-acceso.js';
+import { GuardiaOrigen } from './comun/acceso/guardia-origen.js';
+import { LimitesModule } from './comun/limites/limites.js';
+import { CorreosModule } from './correos/correos.module.js';
+import { CuentasModule } from './cuentas/cuentas.module.js';
+import { SemillaModule } from './semilla/semilla.module.js';
 import { EntornoModule } from './config/entorno.module.js';
 import { ListaEsperaModule } from './lista-espera/lista-espera.module.js';
 import { SaludModule } from './salud/salud.module.js';
 
 @Module({
-  imports: [EntornoModule, SaludModule, ListaEsperaModule, CatalogoModule],
+  imports: [
+    EntornoModule,
+    BaseDatosModule,
+    LimitesModule,
+    CorreosModule,
+    SaludModule,
+    ListaEsperaModule,
+    CatalogoModule,
+    CuentasModule,
+    SemillaModule,
+  ],
   providers: [
-    // Nada se permite por defecto: solo las rutas marcadas con @Publica().
-    { provide: APP_GUARD, useClass: GuardiaRutasPublicas },
+    // Quien cambia algo tiene que venir de la web de Escena (CSRF).
+    { provide: APP_GUARD, useClass: GuardiaOrigen },
+    // Nada se permite por defecto: sin sesión solo pasan las rutas con @Publica().
+    { provide: APP_GUARD, useClass: GuardiaAcceso },
     // Toda entrada se valida con el esquema zod que declara la ruta.
     // El error es genérico: no se devuelve lo que mandó el cliente.
     {
