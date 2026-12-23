@@ -30,6 +30,18 @@ apps/movil     ← Expo (la app, fase 4)
 packages/      ← tipos, sistema de diseño y configuración compartidos
 ```
 
+## Abrirlo en tu computador
+
+```
+pnpm install
+pnpm dev
+```
+
+- Web: http://localhost:3000 · API: http://localhost:3001
+- La base de datos vive en la carpeta `.escena` de tu usuario, fuera del repositorio. La primera vez se crea sola con datos de prueba.
+- Los correos no se envían: se ven en http://localhost:3000/dev/correos
+- `pnpm semilla` vuelve a cargar los datos de prueba. Detén antes `pnpm dev`: solo un programa puede usar la base a la vez. Las cuentas de prueba están en `apps/api/src/semilla/semilla.ts`.
+
 ## Cómo vamos a trabajar
 
 1. Las pantallas se diseñan en Gemini y las aprobadas se guardan en `diseno/capturas/` con número y nombre.

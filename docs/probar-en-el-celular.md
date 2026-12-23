@@ -82,6 +82,8 @@ http://192.168.1.50:3000/artista-de-ejemplo
 - [ ] "Compartir" abre el menú de compartir del teléfono.
 - [ ] Con la pantalla bloqueada, los controles del sistema pausan y cambian de canción.
 - [ ] La página "Muy pronto" (`http://192.168.1.50:3000`) acepta un correo de prueba.
+- [ ] En `/registro` puedes crear una cuenta de prueba. Los enlaces de la bandeja (`/dev/correos`) dicen
+      `localhost`: ábrelos en el computador, o cambia `localhost` por tu IP en el celular.
 
 ## Si algo falla
 

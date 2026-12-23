@@ -19,13 +19,13 @@ Resumen de todo lo decidido en la etapa de análisis y diseño (diciembre de 202
 
 ## Usuarios
 
-| Perfil | Qué necesita | ¿Paga? |
-| --- | --- | --- |
-| El que solo escucha | Música de fondo | No |
-| El que descubre | Música nueva, la escena de su ciudad | A veces |
-| El de conciertos | Fechas y beneficios | Sí, si recupera lo que paga |
-| El fan fiel | Estar cerca del artista | Sí |
-| El músico | Mostrarse y conectar | Nunca |
+| Perfil              | Qué necesita                         | ¿Paga?                      |
+| ------------------- | ------------------------------------ | --------------------------- |
+| El que solo escucha | Música de fondo                      | No                          |
+| El que descubre     | Música nueva, la escena de su ciudad | A veces                     |
+| El de conciertos    | Fechas y beneficios                  | Sí, si recupera lo que paga |
+| El fan fiel         | Estar cerca del artista              | Sí                          |
+| El músico           | Mostrarse y conectar                 | Nunca                       |
 
 Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista, moderador.
 
@@ -108,11 +108,11 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 
 ## Lista de espera ("Muy pronto")
 
-- Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) sobre Neon con Drizzle. Mientras no exista la cuenta de Neon, el envío es simulado.
+- Los correos se guardan en `apps/api` (NestJS, módulo `lista-espera`) con Drizzle: en desarrollo, en la base local; en producción, en Neon.
 - **Solo mayores de 18 años** (decidido el 20 de diciembre de 2026): casilla "Tengo 18 años o más", sin marcar y obligatoria.
 - Se guarda como prueba del consentimiento: correo, fecha y hora, IP, confirmación de edad, textos exactos de las dos casillas y su versión. La política de privacidad dice que se guarda la IP.
 - Protección contra abuso: campo trampa invisible para bots y límite de **10 envíos por IP cada 15 minutos**, igual en desarrollo y en producción.
-- **El límite por IP en memoria vale solo para desarrollo. La página no se publica hasta que ese contador viva en Redis o Postgres** (el backend no guarda estado en memoria y, con varias instancias o un reinicio, el límite dejaría de funcionar).
+- El contador del límite por IP vive en Postgres (tabla `limites`), así que no se pierde al reiniciar.
 - Si el correo ya está inscrito, se muestra la misma confirmación (no se revela quién está en la lista).
 - **El enlace de baja nunca se muestra en la pantalla**, solo llega por correo. Como la confirmación es la misma aunque el correo ya esté inscrito, mostrarlo permitiría que cualquiera diera de baja a otra persona.
 - Mientras no haya servicio de correo, la política de privacidad indica un correo de contacto para pedir la baja o el borrado de los datos.
@@ -120,13 +120,28 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 
 ### Antes de publicar "Muy pronto"
 
-La web no compila para producción sin el correo de contacto, y la API no arranca en producción con el límite o el almacenamiento en memoria. Además, falta:
+La web no compila para producción sin el correo de contacto, y la API no arranca en producción con las piezas locales (base de datos y bandeja de correos). Además, falta:
 
 - [ ] Correo de contacto real en `NEXT_PUBLIC_CORREO_CONTACTO`.
-- [ ] Cuenta de Neon y tabla de la lista de espera (Drizzle).
-- [ ] Límite por IP en Redis o Postgres.
+- [ ] Cuenta de Neon y conexión de producción (las tablas y migraciones ya existen).
+- [x] Límite por IP en Postgres.
+- [ ] `SECRETO_SESIONES` propio en Railway y servicio de correo (Resend).
 - [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
 - [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway.
+
+## Cuentas y menores (Hito 1, aprobado el 22 de diciembre de 2026)
+
+- **Crear cuenta:** nombre de usuario, correo, contraseña (mínimo 8 caracteres), fecha de nacimiento y casilla sin marcar. Los nombres de usuario siguen las mismas reglas y palabras reservadas que los perfiles. La fecha de nacimiento no se puede editar después.
+- Hay que confirmar el correo antes de entrar. Ninguna pantalla revela si un correo tiene cuenta. La sesión dura 14 días desde el último uso.
+- **Google y Apple:** la base está preparada, pero sus botones no se muestran hasta que funcionen. Tampoco se muestran "Notificaciones" (Hito 2) ni "Solicitar cuenta de artista" (Hito 3).
+- **En producción el registro nace cerrado** (`REGISTRO_ABIERTO`), y la portada sigue siendo "Muy pronto".
+- **Menores de 14:** no se crea la cuenta ni se guarda nada.
+- **De 14 a 17:** al acudiente se le contacta solo por correo, por ahora. Al abrir su enlace ve el nombre de usuario, el correo y la edad del menor. El enlace vence en 7 días; pedir otro o cambiar de acudiente anula el anterior.
+- **Revocar:** al autorizar, el acudiente recibe un enlace para revocar que no vence mientras exista la cuenta, porque puede hacerlo "en cualquier momento". Al revocar se cierran las sesiones del menor.
+- **Si el acudiente niega, revoca o no responde,** la cuenta queda sin uso y se borra a los 30 días. Quien niega o revoca recibe un enlace de 7 días por si fue un error.
+- **Eliminar mi cuenta** pide la contraseña y borra todo de inmediato. Solo queda una prueba mínima: tipo de autorización, fecha, versión del texto y una huella irreconocible del correo (sin IP, nombre ni correo).
+- **Moderación:** una cuenta de moderación no puede hacer nada especial hasta tener verificación en dos pasos (Hito 4).
+- **Para el abogado:** el plazo de 30 días, la prueba mínima que se conserva, los datos del menor que ve el acudiente y la nueva versión de `/privacidad`.
 
 ## Dos espacios separados: Escena (oyentes) y Escena Estudio (creadores) — decidido el 21 de diciembre de 2026
 
@@ -135,6 +150,7 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 **Escena (oyentes):** escuchar y conectar. Inicio con el feed de los que sigue, Explorar (artistas, canciones y la escena de su ciudad), Mi colección, playlists, notificaciones y ajustes. Estilo inmersivo.
 
 **Escena Estudio (creadores):** trabajar. Navegación propia y un estilo más sobrio y denso de información (mismo sistema de diseño, menos degradados, más datos). Secciones:
+
 - **Inicio del estudio:** resumen de la semana, tareas pendientes (créditos por confirmar, solicitudes de fecha, convocatorias que respondieron).
 - **Mi música:** subir, lanzamientos, borradores, créditos.
 - **Beats:** catálogo para buscar beats (filtros de BPM, tonalidad, género, ambiente) y el catálogo propio del productor.
@@ -144,6 +160,7 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 - Más adelante: mensajes entre creadores (fase 3).
 
 **Reglas:**
+
 - Una cuenta de creador entra por defecto a Escena Estudio. Puede pasar a **escuchar** como cualquier oyente con un cambio claro ("Ir a escuchar" / "Volver al estudio"), nunca las dos cosas en la misma pantalla.
 - Un oyente no ve nada del estudio: ni catálogo de beats, ni convocatorias, ni estadísticas. Para entrar debe pedir una cuenta de creador (verificación del moderador).
 - **El único punto de encuentro es lo público:** el perfil del creador, sus canciones, historias, publicaciones y fechas. Ahí el oyente sigue, reacciona, comenta y guarda; el creador responde y publica desde el estudio.
