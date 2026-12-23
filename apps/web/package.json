@@ -12,7 +12,8 @@
     "capas:tocadiscos": "node scripts/preparar-capas-tocadiscos.mjs && node scripts/generar-crujido.mjs",
     "sonidos:casete": "node scripts/generar-sonidos-casete.mjs",
     "envolventes:demo": "node scripts/generar-envolventes-demo.mjs",
-    "capas:casete": "node scripts/preparar-capas-casete.mjs"
+    "capas:casete": "node scripts/preparar-capas-casete.mjs",
+    "fotos:ejemplo": "node scripts/preparar-fotos-ejemplo.mjs"
   },
   "dependencies": {
     "@escena/diseno": "workspace:*",

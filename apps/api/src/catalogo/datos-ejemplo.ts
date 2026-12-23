@@ -2,10 +2,31 @@ import { artistaPublicoSchema, type ArtistaPublico } from '@escena/tipos';
 
 /**
  * Artista ficticio del prototipo (docs/decisiones.md). La interfaz lo marca siempre
- * como "Artista de ejemplo". El audio lo sintetiza apps/web/scripts/generar-audio-demo.mjs
- * y las ilustraciones son abstractas: no hay material ajeno.
+ * como "Artista de ejemplo". El audio lo sintetiza apps/web/scripts/generar-audio-demo.mjs.
  * Se reemplaza cuando haya permiso escrito de un artista real de Cúcuta.
  */
+
+/** Ilustraciones abstractas hechas por nosotros: no hay material ajeno. */
+const ILUSTRACIONES = {
+  encabezado: '/demo/foto-artista.svg',
+  portadaEntreRios: '/demo/portada-entre-rios.svg',
+  colores: { primario: '#0F3A42', secundario: '#9E4718' },
+} as const;
+
+/**
+ * Fotos de ejemplo (diseno/fotos-ejemplo/LEEME.md). Se generan con
+ * `pnpm --filter @escena/web fotos:ejemplo`; los colores, con los que sugiere el script.
+ * Solo con permiso escrito o licencia de las fotos.
+ */
+const FOTOS_REALES = {
+  encabezado: '/demo/encabezado.webp',
+  portadaEntreRios: '/demo/portada-entre-rios.webp',
+  colores: { primario: '#0F3A42', secundario: '#9E4718' },
+} as const;
+
+/** Lo que usa hoy el artista de ejemplo. Cambiar a FOTOS_REALES cuando estén las fotos. */
+const FOTOS_EJEMPLO: typeof ILUSTRACIONES | typeof FOTOS_REALES = ILUSTRACIONES;
+
 const artistaDeEjemplo: ArtistaPublico = {
   slug: 'artista-de-ejemplo',
   nombre: 'Artista de ejemplo',
@@ -14,11 +35,11 @@ const artistaDeEjemplo: ArtistaPublico = {
   biografiaCorta:
     'Un perfil ficticio para mostrar cómo se verá tu página en Escena.',
   biografia:
-    'Este es un artista de ejemplo: no existe. Lo usamos para mostrar cómo se ve un perfil en Escena mientras llegan los artistas fundadores de Cúcuta y Norte de Santander.\n\nLas canciones son piezas cortas creadas por computador solo para esta demostración, y las portadas son ilustraciones abstractas. Cuando un artista real se une, aquí van su biografía, su música y la historia detrás de cada canción.',
+    'Este es un artista de ejemplo: no existe. Lo usamos para mostrar cómo se ve un perfil en Escena mientras llegan los artistas fundadores de Cúcuta y Norte de Santander.\n\nLas canciones son piezas cortas creadas por computador solo para esta demostración, y las imágenes son solo de muestra. Cuando un artista real se une, aquí van su biografía, su música y la historia detrás de cada canción.',
   fundador: true,
   esEjemplo: true,
-  fotoUrl: '/demo/foto-artista.svg',
-  colores: { primario: '#0F3A42', secundario: '#9E4718' },
+  fotoUrl: FOTOS_EJEMPLO.encabezado,
+  colores: FOTOS_EJEMPLO.colores,
   // Enlaces a la página principal de cada plataforma: el artista de ejemplo no tiene perfiles reales.
   enlaces: [
     { plataforma: 'spotify', url: 'https://open.spotify.com' },
@@ -34,7 +55,7 @@ const artistaDeEjemplo: ArtistaPublico = {
       titulo: 'Entre ríos',
       tipo: 'ep',
       fecha: '2026-12-01',
-      portadaUrl: '/demo/portada-entre-rios.svg',
+      portadaUrl: FOTOS_EJEMPLO.portadaEntreRios,
       canciones: [
         {
           id: 'atardecer-en-el-zulia',
