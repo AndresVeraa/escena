@@ -281,3 +281,86 @@
     transform: scaleY(0.6);
   }
 }
+
+/* Mini reproductor: tono oscuro del color del artista, casi opaco (el texto conserva 4,5:1). */
+.barra-reproductor {
+  background-color: color-mix(
+    in srgb,
+    color-mix(
+        in srgb,
+        var(--artista-primario, var(--degradado-primario)) 25%,
+        var(--color-fondo)
+      )
+      92%,
+    transparent
+  );
+}
+
+/* ---------- Barra de progreso: 4 px en reposo, 8 px al arrastrar ---------- */
+.barra-progreso {
+  --alto: 4px;
+  --relleno: linear-gradient(
+    to right,
+    var(--color-texto) var(--progreso, 0%),
+    rgb(250 248 245 / 0.22) var(--progreso, 0%)
+  );
+  appearance: none;
+  height: 44px; /* área táctil */
+  background: transparent;
+  cursor: pointer;
+}
+
+.barra-progreso[data-arrastrando] {
+  --alto: 8px;
+}
+
+.barra-progreso::-webkit-slider-runnable-track {
+  height: var(--alto);
+  border-radius: 9999px;
+  background: var(--relleno);
+  transition: height 200ms var(--ease-estandar);
+}
+
+.barra-progreso::-moz-range-track {
+  height: var(--alto);
+  border-radius: 9999px;
+  background: var(--relleno);
+  transition: height 200ms var(--ease-estandar);
+}
+
+.barra-progreso::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: calc((var(--alto) - 14px) / 2);
+  border-radius: 50%;
+  background: var(--color-texto);
+  transform: scale(0);
+  transition: transform 200ms var(--ease-estandar);
+}
+
+.barra-progreso::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-texto);
+  transform: scale(0);
+  transition: transform 200ms var(--ease-estandar);
+}
+
+.barra-progreso:hover::-webkit-slider-thumb,
+.barra-progreso:focus-visible::-webkit-slider-thumb,
+.barra-progreso[data-arrastrando]::-webkit-slider-thumb {
+  transform: scale(1);
+}
+
+.barra-progreso:hover::-moz-range-thumb,
+.barra-progreso:focus-visible::-moz-range-thumb,
+.barra-progreso[data-arrastrando]::-moz-range-thumb {
+  transform: scale(1);
+}
+
+.barra-progreso:disabled::-webkit-slider-thumb {
+  transform: scale(0);
+}
