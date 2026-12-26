@@ -6,3 +6,4 @@ export * from './lista-espera.js';
 export * from './reproductor.js';
 export * from './salud.js';
 export * from './slug.js';
+export * from './social.js';

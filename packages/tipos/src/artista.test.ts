@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   artistaPublicoSchema,
+  cantidadValida,
   lanzamientoPublicoSchema,
   type ArtistaPublico,
   type CancionPublica,
@@ -9,9 +10,12 @@ import {
 
 const cancion = (id: string): CancionPublica => ({
   id,
+  slug: id,
   titulo: `Canción ${id}`,
   duracionSegundos: 180,
   audioUrl: `/demo/${id}.wav`,
+  sinPerdidaUrl: null,
+  bloqueo: null,
   envolventeUrl: null,
   historia: null,
   explicito: false,
@@ -30,6 +34,7 @@ const lanzamiento = (
 });
 
 const artista = (lanzamientos: LanzamientoPublico[]): ArtistaPublico => ({
+  id: 'artista-1',
   slug: 'artista-de-prueba',
   nombre: 'Artista de prueba',
   ciudad: 'Cúcuta',
@@ -47,13 +52,18 @@ const artista = (lanzamientos: LanzamientoPublico[]): ArtistaPublico => ({
   fechas: [],
 });
 
-const canciones = (n: number) =>
-  Array.from({ length: n }, (_, i) => cancion(`c${i}`));
-
 describe('lanzamientoPublicoSchema', () => {
   it('acepta un EP con sus canciones en orden', () => {
     const r = lanzamientoPublicoSchema.parse(lanzamiento());
     expect(r.canciones.map((c) => c.id)).toEqual(['a', 'b']);
+  });
+
+  it('acepta un EP al que le faltan canciones (a un menor no le llegan las explícitas)', () => {
+    expect(
+      lanzamientoPublicoSchema.safeParse(
+        lanzamiento({ canciones: [cancion('a')] }),
+      ).success,
+    ).toBe(true);
   });
 
   it.each([
@@ -68,10 +78,7 @@ describe('lanzamientoPublicoSchema', () => {
     ['album', 40, true],
     ['album', 41, false],
   ] as const)('un %s con %i canciones: %s', (tipo, n, valido) => {
-    const r = lanzamientoPublicoSchema.safeParse(
-      lanzamiento({ tipo, canciones: canciones(n) }),
-    );
-    expect(r.success).toBe(valido);
+    expect(cantidadValida(tipo, n)).toBe(valido);
   });
 
   it('rechaza un tipo que no existe y una fecha mal escrita', () => {
