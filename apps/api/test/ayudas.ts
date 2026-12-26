@@ -14,7 +14,13 @@ import { configurarApp } from '../src/configurar-app.js';
 import type { BandejaDesarrollo } from '../src/correos/bandeja-desarrollo.js';
 import { CORREOS } from '../src/correos/correos.js';
 import { usuarios } from '../src/cuentas/tablas.js';
-import { nacimientoParaEdad } from '../src/semilla/semilla.js';
+import { ALMACEN, type Almacen } from '../src/archivos/almacen.js';
+import {
+  CONTRASENA_DE_PRUEBA,
+  correoDePrueba,
+  nacimientoParaEdad,
+  sembrar,
+} from '../src/semilla/semilla.js';
 
 export const ORIGEN_WEB = 'http://localhost:3000';
 export const CONTRASENA = 'rio pamplonita 7';
@@ -67,6 +73,25 @@ export class Prueba {
   }
 
   cerrar = () => this.app.close();
+
+  /** Los artistas y las cuentas de ejemplo. */
+  sembrar = () => sembrar(this.db, this.app.get<Almacen>(ALMACEN));
+
+  /** Entra con una de las cuentas de ejemplo (después de sembrar). */
+  async como(persona: string): Promise<string> {
+    const r = await this.pedir('post', '/cuentas/ingresar', {
+      cuerpo: {
+        correo: correoDePrueba(persona),
+        contrasena: CONTRASENA_DE_PRUEBA,
+      },
+    }).expect(204);
+    return cookieDe(r);
+  }
+
+  /** Lee algo y devuelve el cuerpo de la respuesta. */
+  async leer<T = any>(ruta: string, cookie?: string): Promise<T> {
+    return (await this.pedir('get', ruta, { cookie }).expect(200)).body as T;
+  }
 
   /** Una petición como la haría el navegador desde la web de Escena. */
   pedir(

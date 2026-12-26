@@ -33,6 +33,7 @@ import {
 } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { Sesion } from '../comun/acceso/sesion.js';
+import { DatosPersonales } from '../comun/datos-personales.js';
 import { Limites, type Regla } from '../comun/limites/limites.js';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
 import { huella, SECRETO } from '../config/secreto.js';
@@ -95,6 +96,7 @@ export class CuentasService {
     private readonly limites: Limites,
     private readonly acudientes: AcudientesService,
     private readonly catalogo: CatalogoService,
+    private readonly datosPersonales: DatosPersonales,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -537,6 +539,7 @@ export class CuentasService {
         ip: s.ipAddress,
         navegador: s.userAgent,
       })),
+      ...(await this.datosPersonales.de(suyo)),
     };
   }
 

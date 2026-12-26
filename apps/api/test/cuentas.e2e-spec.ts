@@ -8,7 +8,6 @@ import {
   usuarios,
   verificaciones,
 } from '../src/cuentas/tablas.js';
-import { sembrar } from '../src/semilla/semilla.js';
 import {
   CONTRASENA,
   cookieDe,
@@ -77,7 +76,7 @@ describe('Cuentas (e2e)', () => {
     });
 
     it('no deja usar un nombre ocupado, reservado o de un artista', async () => {
-      await sembrar(p.db);
+      await p.sembrar();
       for (const nombreUsuario of ['ana', 'ANA', 'artista-de-ejemplo']) {
         const r = await p
           .registrar('repetida', 25, { nombreUsuario })

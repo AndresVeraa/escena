@@ -36,6 +36,7 @@ export class LectorSesionBetterAuth implements LectorSesion {
       estado: usuario.estado,
       dosPasos: usuario.dosPasos,
       fechaNacimiento: usuario.fechaNacimiento,
+      mostrarExplicito: usuario.mostrarExplicito,
     };
   }
 }

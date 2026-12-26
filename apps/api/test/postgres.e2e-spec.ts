@@ -1,0 +1,75 @@
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
+import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
+import { sql } from 'drizzle-orm';
+import {
+  abrirPostgres,
+  migrarBase,
+  type Conexion,
+} from '../src/base-datos/base-datos.js';
+import { esValorRepetido } from '../src/base-datos/base-datos.js';
+import { artistas } from '../src/catalogo/tablas.js';
+import { sembrar } from '../src/semilla/semilla.js';
+
+/**
+ * La conexión de producción (el cliente `pg` que se usa con Neon) contra un Postgres
+ * de verdad que corre dentro de la prueba, sin cuentas ni internet.
+ */
+describe('Base de datos de producción', () => {
+  const PUERTO = 54_329;
+  const URL_BASE = `postgres://postgres:x@127.0.0.1:${PUERTO}/postgres?sslmode=disable`;
+  let base: PGlite;
+  let servidor: PGLiteSocketServer;
+  let conexion: Conexion;
+
+  beforeAll(async () => {
+    base = await PGlite.create({ extensions: { pg_trgm, unaccent } });
+    servidor = new PGLiteSocketServer({
+      db: base,
+      port: PUERTO,
+      maxConnections: 4,
+    });
+    await servidor.start();
+    await migrarBase(URL_BASE);
+    conexion = abrirPostgres(URL_BASE, 1);
+  });
+  afterAll(async () => {
+    await conexion.cerrar();
+    await servidor.stop();
+    await base.close();
+  });
+
+  it('las migraciones se aplican una sola vez y no borran datos', async () => {
+    const almacen = { guardar: async () => {}, firmar: async (c: string) => c };
+    await sembrar(conexion.db, almacen);
+    await conexion.cerrar();
+    await migrarBase(URL_BASE);
+    conexion = abrirPostgres(URL_BASE, 1);
+    const filas = await conexion.db.select().from(artistas);
+    expect(filas).toHaveLength(6);
+    const [fila] = filas;
+    // Los tipos vuelven iguales que en la base local.
+    expect(Array.isArray(fila!.generos)).toBe(true);
+    expect(typeof fila!.colores).toBe('object');
+  });
+
+  it('la búsqueda y los valores repetidos funcionan igual', async () => {
+    const r = (await conexion.db.execute(
+      sql`select normalizar('Ñandú Cúcuta') as n`,
+    )) as unknown as { rows: { n: string }[] };
+    expect(r.rows[0]?.n).toBe('nandu cucuta');
+    const repetido = await conexion.db
+      .insert(artistas)
+      .values(
+        (await conexion.db.select().from(artistas).limit(1)).map(
+          ({ id: _id, ...a }) => a,
+        ),
+      )
+      .then(
+        () => null,
+        (e: unknown) => e,
+      );
+    expect(esValorRepetido(repetido, 'artistas_slug_unique')).toBe(true);
+  });
+});

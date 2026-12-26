@@ -9,7 +9,8 @@ import {
 import { Reflector } from '@nestjs/core';
 import type { Response } from 'express';
 import type { Rol } from '@escena/tipos';
-import { CLAVE_RUTA_PUBLICA } from '../publica.decorator.js';
+import { CLAVE_CON_LECTOR, CLAVE_RUTA_PUBLICA } from '../publica.decorator.js';
+import { lectorDe } from './lector.js';
 import {
   CLAVE_CUENTA_INACTIVA,
   CLAVE_ROLES,
@@ -38,7 +39,8 @@ export class GuardiaAcceso implements CanActivate {
         contexto.getHandler(),
         contexto.getClass(),
       ]);
-    if (marca<boolean>(CLAVE_RUTA_PUBLICA)) return true;
+    const publica = marca<boolean>(CLAVE_RUTA_PUBLICA);
+    if (publica && !marca<boolean>(CLAVE_CON_LECTOR)) return true;
 
     const http = contexto.switchToHttp();
     const peticion = http.getRequest<PeticionConSesion>();
@@ -46,6 +48,8 @@ export class GuardiaAcceso implements CanActivate {
       peticion,
       http.getResponse<Response>(),
     );
+    peticion.lector = lectorDe(sesion);
+    if (publica) return true;
     if (!sesion) throw new UnauthorizedException();
 
     if (sesion.estado !== 'activa' && !marca<boolean>(CLAVE_CUENTA_INACTIVA)) {

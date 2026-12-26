@@ -4,6 +4,13 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { ArchivosModule } from './archivos/archivos.module.js';
+import { BusquedaModule } from './busqueda/busqueda.module.js';
+import { ColeccionModule } from './coleccion/coleccion.module.js';
+import { DatosPersonalesModule } from './comun/datos-personales.js';
+import { ErroresModule } from './errores/errores.module.js';
+import { ModeracionModule } from './moderacion/moderacion.module.js';
+import { SocialModule } from './social/social.module.js';
 import { CatalogoModule } from './catalogo/catalogo.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { GuardiaAcceso } from './comun/acceso/guardia-acceso.js';
@@ -19,13 +26,20 @@ import { SaludModule } from './salud/salud.module.js';
 @Module({
   imports: [
     EntornoModule,
+    ErroresModule,
     BaseDatosModule,
+    ArchivosModule,
+    DatosPersonalesModule,
     LimitesModule,
     CorreosModule,
     SaludModule,
     ListaEsperaModule,
     CatalogoModule,
     CuentasModule,
+    SocialModule,
+    ColeccionModule,
+    BusquedaModule,
+    ModeracionModule,
     SemillaModule,
   ],
   providers: [

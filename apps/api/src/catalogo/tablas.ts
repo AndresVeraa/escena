@@ -12,13 +12,20 @@ import {
 } from 'drizzle-orm/pg-core';
 import {
   TEMAS_REPRODUCTOR,
+  TIPOS_CREDITO,
   TIPOS_LANZAMIENTO,
   type BotonDinamico,
   type Plataforma,
 } from '@escena/tipos';
 
+import { usuarios } from '../cuentas/tablas.js';
+
 export const artistas = pgTable('artistas', {
   id: uuid('id').primaryKey().defaultRandom(),
+  /** La cuenta que lo maneja. null mientras nadie lo haya reclamado (artistas de ejemplo). */
+  usuarioId: uuid('usuario_id')
+    .unique()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
   /** escena.co/slug, siempre en minúsculas. */
   slug: text('slug').notNull().unique(),
   nombre: text('nombre').notNull(),
@@ -78,7 +85,10 @@ export const canciones = pgTable(
     orden: integer('orden').notNull(),
     titulo: text('titulo').notNull(),
     duracionSegundos: integer('duracion_segundos').notNull(),
+    /** Referencia al almacén (AAC 256 kbps) o ruta pública de la web. */
     audioUrl: text('audio_url').notNull(),
+    /** FLAC, si el original no tiene pérdida. */
+    sinPerdidaUrl: text('sin_perdida_url'),
     envolventeUrl: text('envolvente_url'),
     historia: text('historia'),
     explicito: boolean('explicito').notNull().default(false),
@@ -87,6 +97,28 @@ export const canciones = pgTable(
     unique('canciones_artista_slug').on(t.artistaId, t.slug),
     unique('canciones_lanzamiento_orden').on(t.lanzamientoId, t.orden),
   ],
+);
+
+/** Quién hizo qué en una canción. El enlace al perfil aparece solo si lo confirmó. */
+export const creditos = pgTable(
+  'creditos',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    cancionId: uuid('cancion_id')
+      .notNull()
+      .references(() => canciones.id, { onDelete: 'cascade' }),
+    orden: integer('orden').notNull(),
+    tipo: text('tipo', { enum: TIPOS_CREDITO }).notNull(),
+    nombre: text('nombre').notNull(),
+    /** El perfil acreditado con @, si lo hay. */
+    artistaId: uuid('artista_id').references(() => artistas.id, {
+      onDelete: 'set null',
+    }),
+    estado: text('estado', { enum: ['pendiente', 'confirmado', 'rechazado'] })
+      .notNull()
+      .default('pendiente'),
+  },
+  (t) => [index('creditos_cancion').on(t.cancionId)],
 );
 
 export const fechasConciertos = pgTable(

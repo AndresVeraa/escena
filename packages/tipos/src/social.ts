@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   BLOQUEOS,
   cancionConContextoSchema,
+  fechaPublicaSchema,
   resumenArtistaSchema,
   urlRecursoSchema,
 } from './artista.js';
@@ -275,3 +276,9 @@ export const nuevoReporteSchema = z.strictObject({
   detalle: z.union([z.literal(''), textoLibre(500)]).default(''),
 });
 export type NuevoReporte = z.infer<typeof nuevoReporteSchema>;
+
+/** Próximos conciertos de los artistas que la persona sigue. */
+export const fechasSeguidosSchema = z.array(
+  fechaPublicaSchema.extend({ artista: resumenArtistaSchema }),
+);
+export type FechasSeguidos = z.infer<typeof fechasSeguidosSchema>;

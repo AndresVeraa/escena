@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { EstadoCuenta, Rol } from '@escena/tipos';
+import { VISITANTE, type Lector } from './lector.js';
 
 /** Quién hace la petición. Sale de la base en cada petición, nunca del cliente. */
 export type Sesion = {
@@ -17,6 +18,7 @@ export type Sesion = {
   estado: EstadoCuenta;
   dosPasos: boolean;
   fechaNacimiento: string;
+  mostrarExplicito: boolean;
 };
 
 /** El módulo de cuentas la implementa; la guardia solo conoce esta interfaz. */
@@ -25,7 +27,7 @@ export interface LectorSesion {
 }
 export const LECTOR_SESION = Symbol('LECTOR_SESION');
 
-export type PeticionConSesion = Request & { sesion?: Sesion };
+export type PeticionConSesion = Request & { sesion?: Sesion; lector?: Lector };
 
 /** Entrega la sesión a la ruta: `@SesionActual() sesion: Sesion`. */
 export const SesionActual = createParamDecorator(
@@ -34,6 +36,15 @@ export const SesionActual = createParamDecorator(
     if (!sesion) throw new UnauthorizedException();
     return sesion;
   },
+);
+
+/**
+ * Quién mira, con o sin sesión: `@LectorActual() lector: Lector`. En una ruta pública
+ * solo trae la sesión si la ruta usa @PublicaConLector(); si no, es un visitante.
+ */
+export const LectorActual = createParamDecorator(
+  (_dato: unknown, contexto: ExecutionContext): Lector =>
+    contexto.switchToHttp().getRequest<PeticionConSesion>().lector ?? VISITANTE,
 );
 
 export const CLAVE_ROLES = 'roles';

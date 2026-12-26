@@ -62,6 +62,7 @@ export function crearAutenticacion(opciones: {
         rol: { type: 'string', ...campoDelServidor },
         estado: { type: 'string', ...campoDelServidor },
         dosPasos: { type: 'boolean', ...campoDelServidor },
+        mostrarExplicito: { type: 'boolean', ...campoDelServidor },
       },
     },
     session: {
@@ -113,6 +114,7 @@ export type UsuarioAutenticado = {
   rol: Rol;
   estado: EstadoCuenta;
   dosPasos: boolean;
+  mostrarExplicito: boolean;
 };
 
 export const ipDe = (peticion: Request): string => peticion.ip ?? 'desconocida';
