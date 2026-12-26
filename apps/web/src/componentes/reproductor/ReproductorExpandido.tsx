@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import {
   BotonCompartir,
@@ -12,6 +13,8 @@ import {
   IconoPlay,
   IconoSiguiente,
 } from '@/componentes/ui';
+import { MenuCancion, rutaCancion } from '@/componentes/canciones/MenuCancion';
+import { BotonGuardar } from '@/componentes/social/Marcas';
 import { fechaLarga, hora } from '@/lib/fechas';
 import {
   animarResorte,
@@ -23,6 +26,7 @@ import {
 import { useResorte } from '@/lib/useResorte';
 import { BarraProgreso } from './BarraProgreso';
 import { msDesdeApertura } from './apertura';
+import { InsigniaSinPerdida } from './InsigniaSinPerdida';
 import { useReproductor } from './ReproductorProvider';
 import { SelectorTema } from './SelectorTema';
 import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
@@ -66,7 +70,9 @@ export function ReproductorExpandido() {
     indice,
     error,
     espera,
+    sinPerdida,
   } = useReproductor();
+  const ruta = usePathname();
   const [eleccion] = useEleccionTema();
 
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -262,6 +268,14 @@ export function ReproductorExpandido() {
     }
   }, [expandido]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Si una opción de adentro lleva a otra página (entrar, el artista), se cierra.
+  const rutaAnterior = useRef(ruta);
+  useEffect(() => {
+    if (rutaAnterior.current === ruta) return;
+    rutaAnterior.current = ruta;
+    cerrar();
+  }, [ruta, cerrar]);
+
   // Se cerró de verdad (después de la animación, o el navegador lo forzó).
   function alCerrar() {
     transicion.current?.detener();
@@ -452,16 +466,20 @@ export function ReproductorExpandido() {
             </p>
 
             {/* Título grande a la izquierda, artista debajo y tenue. */}
-            <div className="flex flex-col gap-1">
-              <h2 className="text-h2 break-words">{actual.titulo}</h2>
-              <p className="flex flex-wrap items-center gap-2 text-texto-secundario">
-                <span>{actual.artista.nombre}</span>
-                {actual.explicito && (
-                  <span className="rounded-sm bg-texto-secundario px-1.5 text-micro text-fondo">
-                    Explícito
-                  </span>
-                )}
-              </p>
+            <div className="flex items-start gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <h2 className="text-h2 break-words">{actual.titulo}</h2>
+                <p className="flex flex-wrap items-center gap-2 text-texto-secundario">
+                  <span>{actual.artista.nombre}</span>
+                  {sinPerdida && <InsigniaSinPerdida />}
+                  {actual.explicito && (
+                    <span className="rounded-sm bg-texto-secundario px-1.5 text-micro text-fondo">
+                      Explícito
+                    </span>
+                  )}
+                </p>
+              </div>
+              <MenuCancion cancion={actual} />
             </div>
 
             <BarraProgreso className="-my-2" />
@@ -504,7 +522,7 @@ export function ReproductorExpandido() {
               </p>
             )}
 
-            {/* Fila inferior igual en todos los temas. Favorito llega con las cuentas (fase 2). */}
+            {/* Fila inferior igual en todos los temas. */}
             <div className="mt-auto flex flex-wrap justify-center gap-3">
               {actual.historia && (
                 <button
@@ -516,8 +534,11 @@ export function ReproductorExpandido() {
                   Ver historia
                 </button>
               )}
+              {!actual.publicacionId && (
+                <BotonGuardar cancion={actual} conTexto />
+              )}
               <BotonCompartir
-                ruta={`/${actual.artista.slug}`}
+                ruta={rutaCancion(actual)}
                 titulo={`${actual.titulo} · ${actual.artista.nombre}`}
                 texto={`Escucha «${actual.titulo}» de ${actual.artista.nombre} en Escena`}
                 variante="suave"

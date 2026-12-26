@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { compartir } from '@/lib/compartir';
 import { Boton } from './Boton';
 import { IconoCompartir } from './iconos';
 
@@ -32,23 +33,8 @@ export function BotonCompartir({
     return () => clearTimeout(temporizador);
   }, [aviso]);
 
-  async function compartir() {
-    const url = new URL(ruta, window.location.origin).toString();
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: titulo, text: texto, url });
-        return;
-      } catch (e) {
-        // La persona cerró el menú: no es un error.
-        if (e instanceof DOMException && e.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      setAviso('Enlace copiado');
-    } catch {
-      setAviso('No pudimos copiar el enlace');
-    }
+  async function alTocar() {
+    setAviso(await compartir({ ruta, titulo, texto }));
   }
 
   return (
@@ -56,7 +42,7 @@ export function BotonCompartir({
       <Boton
         variante={variante}
         icono={<IconoCompartir />}
-        onClick={compartir}
+        onClick={alTocar}
         className={className}
       >
         Compartir

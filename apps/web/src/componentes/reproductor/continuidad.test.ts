@@ -14,6 +14,10 @@ const cancion = (
   artista = 'artista-de-ejemplo',
 ): CancionEnCola => ({
   id,
+  slug: id,
+  sinPerdidaUrl: null,
+  bloqueo: null,
+  publicacionId: null,
   titulo: id,
   duracionSegundos: 40,
   audioUrl: `/demo/${id}.wav`,
@@ -29,6 +33,8 @@ const cancion = (
     pistas,
   },
   artista: {
+    id: artista,
+    fundador: false,
     nombre: 'Artista',
     slug: artista,
     colores: { primario: '#000000', secundario: '#FFFFFF' },

@@ -26,6 +26,115 @@ function Base({ children, className = 'size-5', ...resto }: PropsIcono) {
   );
 }
 
+/** En la pestaña activa los íconos de navegación van rellenos. */
+type PropsRelleno = PropsIcono & { relleno?: boolean };
+const lleno = (relleno?: boolean) => (relleno ? 'currentColor' : 'none');
+
+export const IconoCasa = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path
+      d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"
+      fill={lleno(relleno)}
+    />
+    {!relleno && <path d="M10 20v-5h4v5" />}
+  </Base>
+);
+export const IconoBrujula = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" fill={lleno(relleno)} />
+    <path
+      d="m15.5 8.5-2 5-5 2 2-5z"
+      className={relleno ? 'fill-fondo stroke-fondo' : undefined}
+    />
+  </Base>
+);
+export const IconoColeccion = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path d="M5 4v16M10 4v16" />
+    <path d="m14 5 3.5-1L21 19l-3.5 1z" fill={lleno(relleno)} />
+  </Base>
+);
+export const IconoCampana = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path
+      d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7z"
+      fill={lleno(relleno)}
+    />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+  </Base>
+);
+export const IconoCorazon = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path
+      d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"
+      fill={lleno(relleno)}
+    />
+  </Base>
+);
+export const IconoComentario = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M20 12a7 7 0 0 1-7 7H4l2-3a7 7 0 0 1-1-4 7 7 0 0 1 7-7h1a7 7 0 0 1 7 7z" />
+  </Base>
+);
+export const IconoMas = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Base>
+);
+export const IconoPuntos = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />
+  </Base>
+);
+export const IconoBuscar = (p: PropsIcono) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </Base>
+);
+export const IconoAjustes = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+    <circle cx="15" cy="7" r="2" />
+    <circle cx="9" cy="17" r="2" />
+  </Base>
+);
+export const IconoBandera = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M6 21V4h11l-2 4 2 4H6" />
+  </Base>
+);
+export const IconoArrastrar = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M5 9h14M5 15h14" />
+  </Base>
+);
+export const IconoLista = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 6h12M4 11h12M4 16h7M18 12v7M14.5 15.5h7" />
+  </Base>
+);
+export const IconoAleatorio = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c1.6 0 2.700-1 3.600-2.300M13.500 9.200C14.400 8 15.400 7 17 7h3M17.500 4.500 20 7l-2.500 2.500M17.500 14.500 20 17l-2.500 2.500" />
+  </Base>
+);
+export const IconoOnda = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4" />
+  </Base>
+);
+export const IconoCerrar = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="m6 6 12 12M18 6 6 18" />
+  </Base>
+);
+export const IconoLapiz = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="m4 20 1-4L16 5l3 3L8 19z" />
+  </Base>
+);
+
 export const IconoPlay = (p: PropsIcono) => (
   <Base {...p}>
     <path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none" />

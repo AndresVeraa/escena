@@ -144,7 +144,7 @@ export function Calibrador() {
           disco={{
             titulo: 'Entre ríos',
             artista: 'Artista de ejemplo',
-            portadaUrl: '/demo/portada-entre-rios.svg',
+            portadaUrl: '/demo/portada-entre-rios.webp',
             formato,
             anillos: ANILLOS_DE_MUESTRA,
           }}

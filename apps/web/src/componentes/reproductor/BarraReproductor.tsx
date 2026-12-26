@@ -9,7 +9,9 @@ import {
   IconoSubir,
 } from '@/componentes/ui';
 import { animarResorte, reducirMovimiento, RESORTES } from '@/lib/resorte';
+import { BotonGuardar } from '@/componentes/social/Marcas';
 import { BarraProgreso } from './BarraProgreso';
+import { InsigniaSinPerdida } from './InsigniaSinPerdida';
 import { useReproductor } from './ReproductorProvider';
 import { temaQueSeVe, useEleccionTema } from './temas/preferencia';
 import { precargarImagen, precargarTema } from './temas/precarga';
@@ -41,6 +43,7 @@ export function BarraReproductor() {
     indice,
     leerTiempo,
     duracion,
+    sinPerdida,
   } = useReproductor();
   const barra = useRef<HTMLDivElement>(null);
   const info = useRef<HTMLButtonElement>(null);
@@ -199,7 +202,7 @@ export function BarraReproductor() {
       aria-label="Reproductor"
       // Mientras el reproductor grande está abierto, la barra queda detrás y no se enfoca.
       inert={expandido}
-      className="barra-reproductor vidrio fixed inset-x-0 bottom-0 z-30 h-[72px] shadow-reproductor"
+      className="barra-reproductor vidrio fixed inset-x-0 bottom-(--alto-nav) z-30 h-[72px] shadow-reproductor"
     >
       <div className="mx-auto flex h-full max-w-6xl items-center gap-2 px-2 md:gap-3 md:px-6">
         {/* Portada y título: tocar o deslizar hacia arriba abre el reproductor;
@@ -229,18 +232,20 @@ export function BarraReproductor() {
           />
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-semibold">{actual.titulo}</span>
-            <span className="truncate text-texto-secundario">
-              {actual.artista.nombre}
+            <span className="flex items-center gap-2 text-texto-secundario">
+              {sinPerdida && <InsigniaSinPerdida />}
+              <span className="truncate">{actual.artista.nombre}</span>
             </span>
           </span>
         </button>
 
         <div className="flex items-center gap-1 md:flex-1 md:justify-center md:gap-2">
+          {!actual.publicacionId && <BotonGuardar cancion={actual} />}
           <button
             type="button"
             onClick={anterior}
             aria-label="Anterior"
-            className={`${botonIcono} hidden md:inline-flex`}
+            className={`${botonIcono} max-md:hidden`}
           >
             <IconoAnterior />
           </button>

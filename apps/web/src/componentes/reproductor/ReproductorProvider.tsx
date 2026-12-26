@@ -10,51 +10,25 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type {
-  ArtistaPublico,
-  CancionPublica,
-  FechaPublica,
-  LanzamientoPublico,
+import {
+  audioFrescoSchema,
+  publicacionSchema,
+  type AudioFresco,
+  type CancionConContexto,
 } from '@escena/tipos';
+import { llamarApi } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
 import { marcarApertura } from './apertura';
+import { elegirFuente, leerCalidad, leerConexion } from './calidad';
 import { esContinuacion } from './continuidad';
 
 /**
- * El lanzamiento de una canción, tal como lo necesitan los temas: el tocadiscos dibuja
- * un solo disco por lanzamiento, con un anillo entre canción y canción.
+ * Una canción en la cola. El audio y los controles van canción por canción; el
+ * lanzamiento y el artista viajan con ella para que cada tema la dibuje: el tocadiscos
+ * pinta un solo disco por lanzamiento, con un anillo entre canción y canción.
  */
-export type LanzamientoEnCola = Pick<
-  LanzamientoPublico,
-  'id' | 'titulo' | 'tipo' | 'portadaUrl'
-> & {
-  /** Todas las canciones del lanzamiento, en orden, aunque la cola solo traiga algunas. */
-  pistas: { id: string; duracionSegundos: number }[];
-};
-
-/**
- * Una canción en la cola. El audio y los controles van canción por canción;
- * el lanzamiento y el artista viajan con ella para que cada tema la dibuje.
- */
-export type CancionEnCola = CancionPublica & {
-  /** La portada del lanzamiento. */
-  portadaUrl: string;
-  lanzamiento: LanzamientoEnCola;
-  artista: Pick<
-    ArtistaPublico,
-    | 'nombre'
-    | 'slug'
-    | 'colores'
-    | 'esEjemplo'
-    | 'ciudad'
-    | 'generos'
-    | 'tema'
-    | 'fotoUrl'
-    | 'biografiaCorta'
-  > & {
-    /** Para la tarjeta "Próxima fecha" del reproductor grande. */
-    proximaFecha: FechaPublica | null;
-  };
-};
+export type CancionEnCola = CancionConContexto;
+export type LanzamientoEnCola = CancionEnCola['lanzamiento'];
 
 /** Si el tema nunca avisa que el aparato está listo, el sonido empieza igual. */
 export const ESPERA_MAXIMA_MS = 4000;
@@ -78,6 +52,8 @@ type EstadoReproductor = {
   finDeCola: boolean;
   /** Momento de la pausa (ms), para que el plato frene a los 2 minutos. */
   pausadoDesde: number | null;
+  /** Lo que suena es el archivo sin pérdida (FLAC). */
+  sinPerdida: boolean;
   /** El sonido espera a que el aparato esté listo (la aguja tocó el disco, la cinta llegó al punto…). */
   espera: { id: number; pendiente: boolean };
 };
@@ -85,6 +61,8 @@ type EstadoReproductor = {
 type AccionesReproductor = {
   /** Reemplaza la cola y empieza a sonar la canción `indice`. */
   reproducir: (cola: CancionEnCola[], indice?: number) => void;
+  /** Reproduce una canción de la lista; si ya es la que suena, la pausa o la sigue. */
+  tocarDeLista: (cola: CancionEnCola[], cancionId: string) => void;
   alternar: () => void;
   anterior: () => void;
   siguiente: () => void;
@@ -120,11 +98,29 @@ export function useReproductor() {
 }
 
 /**
+ * Pide direcciones de audio nuevas: las firmadas vencen y la canción pudo quedarse horas
+ * en la cola. null si ya no está disponible para esta persona.
+ */
+async function renovarAudio(c: CancionEnCola): Promise<AudioFresco | null> {
+  if (c.publicacionId) {
+    const r = await llamarApi('GET', `/publicaciones/${c.publicacionId}`, {
+      esquema: publicacionSchema,
+    });
+    return r.ok ? r.datos.audio : null;
+  }
+  const r = await llamarApi('GET', `/canciones/${c.id}/audio`, {
+    esquema: audioFrescoSchema,
+  });
+  return r.ok ? r.datos : null;
+}
+
+/**
  * Motor de audio único de Escena: un solo elemento <audio> para toda la web.
  * Los temas (tocadiscos, casete…) son pieles que leen este estado. Una piel puede
  * pedir que el sonido espere a su animación (la aguja); si nunca avisa, suena igual.
  */
 export function ReproductorProvider({ children }: { children: ReactNode }) {
+  const { explicarBloqueo } = useSesion();
   const audio = useRef<HTMLAudioElement>(null);
   const [cola, setCola] = useState<CancionEnCola[]>([]);
   const [indice, setIndice] = useState(0);
@@ -138,6 +134,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   const [finDeCola, setFinDeCola] = useState(false);
   const [pausadoDesde, setPausadoDesde] = useState<number | null>(null);
   const [espera, setEspera] = useState({ id: 0, pendiente: false });
+  const [sinPerdida, setSinPerdida] = useState(false);
 
   const intencionRef = useRef<'sonar' | 'pausa'>('pausa');
   const esperaActiva = useRef(false);
@@ -153,10 +150,17 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   const continua = useRef(false);
   /** Segundo desde el que debe empezar la próxima canción que se cargue. */
   const inicioPendiente = useRef(0);
+  /** Canción a la que ya se le pidió una dirección nueva: se intenta una sola vez. */
+  const renovada = useRef<string | null>(null);
 
   const actual = cola[indice] ?? null;
-  const audioActual = actual?.audioUrl ?? null;
+  // Las canciones se reconocen por su id: la dirección del audio cambia con cada firma.
+  const idActual = actual?.id ?? null;
   const duracionDeclarada = actual?.duracionSegundos ?? 0;
+  const actualRef = useRef(actual);
+  useEffect(() => {
+    actualRef.current = actual;
+  }, [actual]);
 
   const fijarIntencion = useCallback((valor: 'sonar' | 'pausa') => {
     intencionRef.current = valor;
@@ -164,8 +168,31 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const tocar = useCallback(() => {
-    audio.current?.play().catch(() => fijarIntencion('pausa'));
+    audio.current?.play().catch((e: unknown) => {
+      // Solo si el navegador no lo permitió. Si se interrumpió por un cambio de canción
+      // o falló la descarga, lo resuelven la carga nueva y onError.
+      if (e instanceof DOMException && e.name === 'NotAllowedError')
+        fijarIntencion('pausa');
+    });
   }, [fijarIntencion]);
+
+  const cargarFuente = useCallback(
+    (fuentes: AudioFresco, segundos: number, soloAlta = false) => {
+      const el = audio.current;
+      if (!el) return;
+      const elegida = elegirFuente(
+        soloAlta ? { ...fuentes, sinPerdidaUrl: null } : fuentes,
+        leerCalidad(),
+        leerConexion(),
+        el.canPlayType('audio/flac') !== '',
+      );
+      if (!elegida.url) return;
+      setSinPerdida(elegida.sinPerdida);
+      el.src = elegida.url;
+      if (segundos > 0) el.currentTime = segundos;
+    },
+    [],
+  );
 
   const pausarAudio = useCallback(() => {
     const el = audio.current;
@@ -249,19 +276,17 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     pausarAudio();
   }, [cancelarEspera, fijarIntencion, pausarAudio]);
 
-  // Al cambiar de canción (otra dirección de audio), se carga; si la persona quiere escuchar, suena.
+  // Al cambiar de canción, se carga; si la persona quiere escuchar, suena.
   useEffect(() => {
-    const el = audio.current;
-    if (!el || !audioActual) return;
+    const cancion = actualRef.current;
+    if (!idActual || !cancion) return;
+    const desde = inicioPendiente.current;
+    inicioPendiente.current = 0;
+    renovada.current = null;
     setError(null);
-    setTiempo(0);
+    setTiempo(desde);
     setDuracion(duracionDeclarada);
-    el.src = audioActual;
-    if (inicioPendiente.current > 0) {
-      el.currentTime = inicioPendiente.current;
-      setTiempo(inicioPendiente.current);
-      inicioPendiente.current = 0;
-    }
+    cargarFuente(cancion, desde);
     const sinEspera = continua.current;
     continua.current = false;
     if (intencionRef.current !== 'sonar') return;
@@ -272,14 +297,36 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     } else {
       pedirSonido();
     }
-  }, [audioActual, duracionDeclarada, pedirSonido, cancelarEspera, tocar]);
+  }, [
+    idActual,
+    duracionDeclarada,
+    pedirSonido,
+    cancelarEspera,
+    tocar,
+    cargarFuente,
+  ]);
 
   const reproducir = useCallback(
-    (nuevaCola: CancionEnCola[], desde = 0) => {
-      const posicion = Math.min(Math.max(desde, 0), nuevaCola.length - 1);
-      const elegida = nuevaCola[posicion];
+    (lista: CancionEnCola[], desde = 0) => {
+      const elegida = lista[Math.min(Math.max(desde, 0), lista.length - 1)];
       if (!elegida) return;
-      const mismaCancion = elegida.audioUrl === audioActual;
+      // Las que no puede escuchar no entran a la cola.
+      const nuevaCola = lista.filter((c) => c.audioUrl !== null);
+      if (elegida.audioUrl === null) {
+        // Pidió esa canción: se le explica. Si pidió la lista entera, empieza en la que sigue.
+        const otra = lista
+          .slice(lista.indexOf(elegida))
+          .find((c) => c.audioUrl !== null);
+        if (desde > 0 || !otra) {
+          if (elegida.bloqueo) explicarBloqueo(elegida.bloqueo);
+          return;
+        }
+      }
+      const posicion = Math.max(
+        0,
+        nuevaCola.findIndex((c) => c.id === elegida.id),
+      );
+      const mismaCancion = nuevaCola[posicion]!.id === idActual;
       setCola(nuevaCola);
       setIndice(posicion);
       if (mismaCancion) {
@@ -290,7 +337,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
         fijarIntencion('sonar');
       }
     },
-    [audioActual, fijarIntencion, pedirSonido],
+    [explicarBloqueo, fijarIntencion, idActual, pedirSonido],
   );
 
   const alternar = useCallback(() => {
@@ -298,6 +345,41 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     if (intencionRef.current === 'sonar') pausar();
     else pedirSonido();
   }, [actual, pausar, pedirSonido]);
+
+  const tocarDeLista = useCallback(
+    (lista: CancionEnCola[], cancionId: string) => {
+      if (cancionId === idActual) return alternar();
+      const posicion = lista.findIndex((c) => c.id === cancionId);
+      const elegida = lista[posicion];
+      if (elegida?.bloqueo) explicarBloqueo(elegida.bloqueo);
+      else if (elegida) reproducir(lista, posicion);
+    },
+    [alternar, explicarBloqueo, idActual, reproducir],
+  );
+
+  /** Falló el audio: se intenta una vez con direcciones nuevas, en calidad alta. */
+  const alFallar = useCallback(async () => {
+    const cancion = actualRef.current;
+    const el = audio.current;
+    if (!cancion || !el) return;
+    const segundos = el.currentTime;
+    if (renovada.current !== cancion.id) {
+      renovada.current = cancion.id;
+      const fresco = await renovarAudio(cancion);
+      // Mientras tanto pudo cambiar de canción.
+      if (actualRef.current?.id !== cancion.id) return;
+      if (fresco?.audioUrl) {
+        cargarFuente(fresco, segundos, true);
+        if (intencionRef.current === 'sonar' && !esperaPendiente.current)
+          tocar();
+        return;
+      }
+    }
+    setCargando(false);
+    fijarIntencion('pausa');
+    cancelarEspera();
+    setError('No pudimos reproducir esta canción. Inténtalo de nuevo.');
+  }, [cancelarEspera, cargarFuente, fijarIntencion, tocar]);
 
   const buscar = useCallback(
     (segundos: number) => {
@@ -419,7 +501,9 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       finDeCola,
       pausadoDesde,
       espera,
+      sinPerdida,
       reproducir,
+      tocarDeLista,
       alternar,
       anterior,
       siguiente,
@@ -450,7 +534,9 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       finDeCola,
       pausadoDesde,
       espera,
+      sinPerdida,
       reproducir,
+      tocarDeLista,
       alternar,
       anterior,
       siguiente,
@@ -492,12 +578,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
             setDuracion(e.currentTarget.duration);
         }}
         onEnded={alTerminar}
-        onError={() => {
-          setCargando(false);
-          fijarIntencion('pausa');
-          cancelarEspera();
-          setError('No pudimos reproducir esta canción. Inténtalo de nuevo.');
-        }}
+        onError={() => void alFallar()}
       />
     </ContextoReproductor.Provider>
   );

@@ -10,3 +10,6 @@ export { Tarjeta } from './Tarjeta';
 export { unirClases } from './unir-clases';
 export { BotonCompartir } from './BotonCompartir';
 export * from './iconos';
+export { Avatar } from './Avatar';
+export { Dialogo, OpcionMenu } from './Dialogo';
+export { CLASE_BOTON_ICONO, CLASE_CHIP, CLASE_ENLACE_SUAVE } from './clases';
