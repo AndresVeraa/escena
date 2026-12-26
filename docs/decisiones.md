@@ -127,7 +127,7 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - [x] Límite por IP en Postgres.
 - [ ] `SECRETO_SESIONES` propio en Railway y servicio de correo (Resend).
 - [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
-- [ ] `TRUST_PROXY=2` y `WEB_ORIGIN` con el dominio real en Railway (2, porque la web reenvía `/api` a la API). La API no lleva dirección pública: solo red privada.
+- [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway (la web reenvía `/api` con la IP tal como le llegó; con un número mayor se podría falsificar). Comprobarlo en el ambiente de prueba. La API no lleva dirección pública: solo red privada.
 - [ ] `API_URL` y `ORIGEN_ARCHIVOS` en el servicio de la web, y `PORTADA=abierta` el día que se abra.
 
 ## Cuentas y menores (Hito 1, aprobado el 22 de diciembre de 2026)

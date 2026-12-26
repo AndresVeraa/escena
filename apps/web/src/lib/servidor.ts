@@ -31,8 +31,9 @@ export async function pedirApi<T>(
     signal: AbortSignal.timeout(8000),
     headers: {
       ...(cookie ? { cookie } : {}),
-      // El mismo formato que deja el reenvío de /api: la IP de la persona y un salto más.
-      ...(ip ? { 'x-forwarded-for': `${ip}, 127.0.0.1` } : {}),
+      // Tal como llegó, igual que el reenvío de /api: así la API cuenta un solo salto
+      // (TRUST_PROXY=1) y nadie puede inventarse su IP.
+      ...(ip ? { 'x-forwarded-for': ip } : {}),
     },
   });
   if ([400, 401, 403, 404].includes(respuesta.status)) return null;
