@@ -1,0 +1,41 @@
+# Revisa cada push: tipos, lint, pruebas y compilación de producción.
+name: Revisión
+
+on:
+  push:
+  pull_request:
+
+# Solo puede leer el código.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tarea: [typecheck, lint, test, build]
+    env:
+      # Valores de mentira: solo sirven para compilar. No hay secretos aquí.
+      API_URL: http://localhost:3001
+      ORIGEN_ARCHIVOS: https://archivos.example.com
+      NEXT_PUBLIC_CORREO_CONTACTO: revision@example.com
+      TURBO_TELEMETRY_DISABLED: 1
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.tarea }}
