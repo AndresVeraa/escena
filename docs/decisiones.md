@@ -161,6 +161,14 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - **Queda para el Hito 3:** crear publicaciones, contar escuchas ("Lo más escuchado") y que la calidad baje sola con mala conexión (necesita el worker). Las direcciones firmadas de R2 salen de `r2.cloudflarestorage.com`; servirlas desde un dominio propio con caché pide un Worker de Cloudflare.
 - **Para el abogado, además de lo anterior:** que los menores comenten en público y la nueva versión de `/privacidad`.
 
+## Piezas de producción (revisión de los hitos 1 y 2, 25 de diciembre de 2026)
+
+- **Correos:** en producción pasan por una cola en la base (tabla `correos_pendientes`, contenido cifrado) y los envía Resend. Si el servicio falla, se reintenta durante 48 horas y se avisa a Sentry. Así el acudiente nunca pierde su enlace para revocar.
+- **Base de datos:** Neon con la conexión directa (sin "-pooler") y cifrada; con otra, la API no arranca. La API usa el usuario `escena_api`, que lee y escribe pero no puede crear, cambiar ni borrar tablas; sus permisos los da `pnpm --filter @escena/api migrar`.
+- **`/salud`** comprueba también la base, para que Railway no publique una versión que no sirve.
+- **R2:** el bucket necesita una regla CORS que permita solo GET y solo desde la web.
+- **Variables:** cada aplicación tiene su `.env.example`; ya no hay uno en la raíz.
+
 ## Dos espacios separados: Escena (oyentes) y Escena Estudio (creadores) — decidido el 21 de diciembre de 2026
 
 La experiencia de quien crea música (artista de cualquier género, productor, beatmaker, DJ, compositor, mezcla y máster) es **totalmente distinta** a la del oyente, y las dos no se mezclan. Es el mismo modelo de YouTube y YouTube Studio, o Spotify y Spotify for Artists.
