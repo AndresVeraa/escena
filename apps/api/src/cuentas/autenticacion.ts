@@ -12,6 +12,7 @@ import { origenesPermitidos } from '../comun/acceso/guardia-origen.js';
 import type { Entorno } from '../config/entorno.js';
 import type { EnviadorCorreos } from '../correos/correos.js';
 import type { TextosCorreos } from '../correos/textos.js';
+import type { ReporteErrores } from '../errores/reporte.js';
 import { accesos, sesiones, usuarios, verificaciones } from './tablas.js';
 
 const HORA = 60 * 60;
@@ -36,16 +37,25 @@ export function crearAutenticacion(opciones: {
   secreto: string;
   correos: EnviadorCorreos;
   textos: TextosCorreos;
+  reporte: ReporteErrores;
 }) {
-  const { db, entorno, secreto, correos, textos } = opciones;
+  const { db, entorno, secreto, correos, textos, reporte } = opciones;
   return betterAuth({
     appName: 'Escena',
     baseURL: entorno.WEB_ORIGIN,
     trustedOrigins: origenesPermitidos(entorno),
     secret: secreto,
     telemetry: { enabled: false },
-    // Sus avisos pueden incluir correos: solo se registran errores.
-    logger: { level: 'error' },
+    // Solo errores, y limpios: los suyos traen la consulta completa, con correos.
+    logger: {
+      level: 'error',
+      log: (_nivel, _mensaje, ...detalles: unknown[]) =>
+        reporte.capturar(
+          detalles.find((d) => d instanceof Error) ??
+            new Error('Better Auth registró un error'),
+          { metodo: 'TAREA', ruta: 'autenticacion' },
+        ),
+    },
     database: drizzleAdapter(db, {
       provider: 'pg',
       schema: {

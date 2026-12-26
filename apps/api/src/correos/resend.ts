@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as esperar } from 'node:timers/promises';
-import type { Correo, EnviadorCorreos } from './correos.js';
+import {
+  CorreoRechazado,
+  type Correo,
+  type EnviadorCorreos,
+} from './correos.js';
 
 const DIRECCION = 'https://api.resend.com/emails';
 const INTENTOS = 3;
@@ -46,9 +50,11 @@ export class CorreosResend implements EnviadorCorreos {
     private readonly pausaMs = 500,
   ) {}
 
-  async enviar(correo: Correo): Promise<void> {
-    // La misma clave en cada reintento: Resend no lo envía dos veces.
-    const idempotencia = randomUUID();
+  /** La clave es la misma en cada reintento: Resend no lo envía dos veces. */
+  async enviar(
+    correo: Correo,
+    idempotencia: string = randomUUID(),
+  ): Promise<void> {
     let estado = 0;
     for (let intento = 1; intento <= INTENTOS; intento++) {
       try {
@@ -78,6 +84,10 @@ export class CorreosResend implements EnviadorCorreos {
       if (intento < INTENTOS) await esperar(this.pausaMs * intento);
     }
     // Sin el destinatario ni el contenido: este error llega a los registros.
-    throw new Error(`Resend no aceptó el correo (estado ${estado}).`);
+    const mensaje = `Resend no aceptó el correo (estado ${estado}).`;
+    // Dirección o contenido no válidos. Una clave mala (401, 403) sí se puede corregir.
+    throw estado === 400 || estado === 422
+      ? new CorreoRechazado(mensaje)
+      : new Error(mensaje);
   }
 }

@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { Entorno } from '../config/entorno.js';
 
-/** Dónde pasó: el método y la ruta con sus parámetros sin llenar ("/playlists/:id"). */
+/** Dónde pasó: el método y la ruta con sus parámetros sin llenar ("/playlists/:id"). En un trabajo de fondo, "TAREA" y su nombre. */
 export type Lugar = { metodo: string; ruta: string };
 
 export interface ReporteErrores {

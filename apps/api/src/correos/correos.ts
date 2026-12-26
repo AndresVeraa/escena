@@ -6,8 +6,12 @@ export type Correo = {
   boton?: { texto: string; url: string };
 };
 
-/** En desarrollo guarda en la bandeja; en producción lo hace Resend. */
+/** En desarrollo guarda en la bandeja; en producción pasa por la cola y lo envía Resend. */
 export interface EnviadorCorreos {
   enviar(correo: Correo): Promise<void>;
 }
+
+/** El servicio dijo que ese correo nunca va a salir: no sirve reintentar. */
+export class CorreoRechazado extends Error {}
+
 export const CORREOS = Symbol('CORREOS');

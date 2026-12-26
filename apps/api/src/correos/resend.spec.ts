@@ -1,3 +1,4 @@
+import { CorreoRechazado } from './correos.js';
 import { aHtml, CorreosResend } from './resend.js';
 
 const CORREO = {
@@ -50,6 +51,11 @@ describe('CorreosResend', () => {
     await expect(correos.enviar(CORREO)).rejects.toThrow(/estado 422/);
     expect(pedir).toHaveBeenCalledTimes(1);
     const { correos: otros } = preparar(500, 500, 500);
+    // Una clave vencida se puede corregir: ese correo no se da por perdido.
+    const malaClave = await preparar(401)
+      .correos.enviar(CORREO)
+      .catch((e: Error) => e);
+    expect(malaClave).not.toBeInstanceOf(CorreoRechazado);
     const error = await otros.enviar(CORREO).catch((e: Error) => e.message);
     expect(error).not.toContain(CORREO.para);
   });

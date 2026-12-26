@@ -8,6 +8,7 @@ import {
 import { lte } from 'drizzle-orm';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { Limites } from '../comun/limites/limites.js';
+import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
 import { CuentasService } from './cuentas.service.js';
 import { sesiones, usuarios, verificaciones } from './tablas.js';
 
@@ -26,12 +27,13 @@ export class LimpiezaService
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     private readonly cuentas: CuentasService,
     private readonly limites: Limites,
+    @Inject(REPORTE_ERRORES) private readonly reporte: ReporteErrores,
   ) {}
 
   onApplicationBootstrap(): void {
     const correr = () => {
-      this.enCurso = this.limpiar().catch(() => {
-        this.registro.error('No se pudo terminar la limpieza.');
+      this.enCurso = this.limpiar().catch((e: unknown) => {
+        this.reporte.capturar(e, { metodo: 'TAREA', ruta: 'limpieza' });
       });
     };
     correr();

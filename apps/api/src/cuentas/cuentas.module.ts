@@ -6,6 +6,7 @@ import { ENTORNO, type Entorno } from '../config/entorno.js';
 import { SECRETO } from '../config/secreto.js';
 import { CORREOS, type EnviadorCorreos } from '../correos/correos.js';
 import { textosCorreos, type TextosCorreos } from '../correos/textos.js';
+import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
 import { AcudientesController } from './acudientes.controller.js';
 import { AcudientesService } from './acudientes.service.js';
 import { AUTENTICACION, crearAutenticacion } from './autenticacion.js';
@@ -33,14 +34,23 @@ import { TEXTOS_CORREOS } from './textos-correos.js';
     },
     {
       provide: AUTENTICACION,
-      inject: [BASE_DATOS, ENTORNO, SECRETO, CORREOS, TEXTOS_CORREOS],
+      inject: [
+        BASE_DATOS,
+        ENTORNO,
+        SECRETO,
+        CORREOS,
+        TEXTOS_CORREOS,
+        REPORTE_ERRORES,
+      ],
       useFactory: (
         db: BaseDatos,
         entorno: Entorno,
         secreto: string,
         correos: EnviadorCorreos,
         textos: TextosCorreos,
-      ) => crearAutenticacion({ db, entorno, secreto, correos, textos }),
+        reporte: ReporteErrores,
+      ) =>
+        crearAutenticacion({ db, entorno, secreto, correos, textos, reporte }),
     },
     { provide: LECTOR_SESION, useClass: LectorSesionBetterAuth },
   ],
