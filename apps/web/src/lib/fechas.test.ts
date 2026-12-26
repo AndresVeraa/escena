@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fechaCorta, fechaLarga, hora, proximas } from './fechas';
+import { haceCuanto, fechaCorta, fechaLarga, hora, proximas } from './fechas';
 
 describe('fechas en hora de Colombia', () => {
   const iso = '2027-01-30T20:00:00-05:00';
@@ -19,4 +19,15 @@ describe('fechas en hora de Colombia', () => {
     ];
     expect(proximas(lista, ahora).map((f) => f.id)).toEqual(['a', 'b']);
   });
+});
+
+describe('haceCuanto', () => {
+  const ahora = Date.parse('2026-12-25T12:00:00Z');
+  it.each([
+    ['2026-12-25T11:59:30Z', 'Ahora'],
+    ['2026-12-25T11:55:00Z', 'Hace 5 min'],
+    ['2026-12-25T09:30:00Z', 'Hace 2 h'],
+    ['2026-12-24T11:00:00Z', 'Hace 1 día'],
+    ['2026-12-01T12:00:00Z', '1 dic 2026'],
+  ])('%s → %s', (iso, texto) => expect(haceCuanto(iso, ahora)).toBe(texto));
 });

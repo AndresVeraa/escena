@@ -4,10 +4,11 @@
 /** Marcador mientras no exista el correo de contacto real. Impide compilar para producción. */
 export const CORREO_PENDIENTE = 'correo-pendiente@escena.invalid';
 
-/** Dirección de la API (sin barra final). */
-export const URL_API = (
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
-).replace(/\/$/, '');
+/**
+ * La API vista desde el navegador: la misma dirección de la web. Next.js reenvía
+ * /api/* a la API (next.config.ts), así que todo va por un solo puerto.
+ */
+export const RUTA_API = '/api';
 
 /** Correo para pedir la baja de la lista o el borrado de los datos. */
 export const CORREO_CONTACTO =

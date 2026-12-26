@@ -43,3 +43,22 @@ export function proximas<T extends { fecha: string }>(
     .filter((f) => new Date(f.fecha).getTime() >= ahora.getTime())
     .sort((a, b) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
 }
+
+const MINUTO = 60_000;
+const HORA = 60 * MINUTO;
+const DIA = 24 * HORA;
+
+/** "Ahora", "Hace 5 min", "Hace 2 h", "Hace 3 días" y, después de una semana, "12 dic 2026". */
+export function haceCuanto(iso: string, ahora = Date.now()): string {
+  const ms = ahora - Date.parse(iso);
+  if (ms < MINUTO) return 'Ahora';
+  if (ms < HORA) return `Hace ${Math.floor(ms / MINUTO)} min`;
+  if (ms < DIA) return `Hace ${Math.floor(ms / HORA)} h`;
+  const dias = Math.floor(ms / DIA);
+  if (dias < 7) return `Hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  const ano = new Intl.DateTimeFormat('es-CO', {
+    timeZone: ZONA,
+    year: 'numeric',
+  }).format(new Date(iso));
+  return `${fechaCorta(iso)} ${ano}`;
+}

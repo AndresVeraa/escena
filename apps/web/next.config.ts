@@ -3,6 +3,7 @@ import {
   PHASE_PRODUCTION_BUILD,
   PHASE_PRODUCTION_SERVER,
 } from 'next/constants';
+import { API_URL } from './src/config/servidor';
 import { validarEntornoPublico } from './src/config/validar-entorno-publico';
 
 const esProduccion = process.env.NODE_ENV === 'production';
@@ -49,6 +50,9 @@ const encabezadosSeguridad = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // El botón de Next.js tapaba "Inicio" en la barra inferior.
+  devIndicators: false,
+  serverExternalPackages: ['@sentry/node'],
   allowedDevOrigins: esProduccion ? [] : hostsDesarrollo,
   turbopack: {
     rules: {
@@ -57,6 +61,11 @@ const nextConfig: NextConfig = {
         as: '*.css',
       },
     },
+  },
+  // La API queda en la misma dirección de la web: un solo puerto en desarrollo y ninguna
+  // API abierta a internet en producción. Se fija al compilar.
+  async rewrites() {
+    return [{ source: '/api/:ruta*', destination: `${API_URL}/:ruta*` }];
   },
   async headers() {
     return [{ source: '/:ruta*', headers: encabezadosSeguridad }];

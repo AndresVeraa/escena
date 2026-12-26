@@ -1,7 +1,7 @@
 import type { CodigoError } from '@escena/tipos';
 import { CODIGOS_ERROR } from '@escena/tipos';
 import type { ZodType } from 'zod';
-import { URL_API } from '@/config/publico';
+import { RUTA_API } from '@/config/publico';
 
 export type Resultado<T> =
   | { ok: true; datos: T }
@@ -21,9 +21,9 @@ export async function llamarApi<T = undefined>(
   { cuerpo, esquema }: { cuerpo?: unknown; esquema?: ZodType<T> } = {},
 ): Promise<Resultado<T>> {
   try {
-    const respuesta = await fetch(`${URL_API}${ruta}`, {
+    const respuesta = await fetch(`${RUTA_API}${ruta}`, {
       method: metodo,
-      credentials: 'include',
+      credentials: 'same-origin',
       headers:
         cuerpo === undefined ? {} : { 'Content-Type': 'application/json' },
       body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),

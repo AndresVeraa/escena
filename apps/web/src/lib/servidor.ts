@@ -1,0 +1,95 @@
+// Solo se usa en el servidor (páginas y metadatos).
+import { cache } from 'react';
+import { headers } from 'next/headers';
+import {
+  artistaPublicoSchema,
+  marcasSchema,
+  miCuentaSchema,
+  paginaCancionSchema,
+  playlistSchema,
+  publicacionSchema,
+  sinLeerSchema,
+} from '@escena/tipos';
+import type { ZodType } from 'zod';
+import { API_URL } from '@/config/servidor';
+import type { SesionInicial } from './sesion';
+
+/**
+ * Pide algo a la API en nombre de quien visita la página: con su cookie (para saber qué
+ * puede ver) y su IP (para los límites de envío). null si no existe o no tiene permiso.
+ * Lo que llega se valida: aunque venga de nuestra API, nada se pinta sin revisar.
+ */
+export async function pedirApi<T>(
+  ruta: string,
+  esquema: ZodType<T>,
+): Promise<T | null> {
+  const recibidos = await headers();
+  const cookie = recibidos.get('cookie');
+  const ip = recibidos.get('x-forwarded-for');
+  const respuesta = await fetch(`${API_URL}${ruta}`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      ...(cookie ? { cookie } : {}),
+      // El mismo formato que deja el reenvío de /api: la IP de la persona y un salto más.
+      ...(ip ? { 'x-forwarded-for': `${ip}, 127.0.0.1` } : {}),
+    },
+  });
+  if ([400, 401, 403, 404].includes(respuesta.status)) return null;
+  if (!respuesta.ok)
+    throw new Error(
+      `La API respondió ${respuesta.status} en ${ruta.split('/')[1]}`,
+    );
+  return esquema.parse(await respuesta.json());
+}
+
+// `cache` evita pedir lo mismo dos veces en una visita (metadatos y página).
+export const buscarArtista = cache((slug: string) =>
+  pedirApi(`/artistas/${encodeURIComponent(slug)}`, artistaPublicoSchema),
+);
+export const buscarCancion = cache((artista: string, cancion: string) =>
+  pedirApi(
+    `/artistas/${encodeURIComponent(artista)}/canciones/${encodeURIComponent(cancion)}`,
+    paginaCancionSchema,
+  ),
+);
+export const buscarPublicacion = cache((id: string) =>
+  pedirApi(`/publicaciones/${encodeURIComponent(id)}`, publicacionSchema),
+);
+export const buscarPlaylist = cache((id: string) =>
+  pedirApi(`/playlists/${encodeURIComponent(id)}`, playlistSchema),
+);
+
+/** La cuenta de quien visita, con lo que sigue y guardó. Sin sesión, vacía. */
+export const leerSesion = cache(async (): Promise<SesionInicial> => {
+  const vacia: SesionInicial = {
+    cuenta: null,
+    marcas: { artistas: [], canciones: [] },
+    sinLeer: 0,
+  };
+  if (!(await headers()).get('cookie')) return vacia;
+  try {
+    const mia = await pedirApi('/cuentas/yo', miCuentaSchema);
+    if (!mia) return vacia;
+    // Solo lo que la interfaz necesita en todas las páginas: el correo no viaja.
+    const cuenta = {
+      nombreUsuario: mia.nombreUsuario,
+      activa: mia.estado === 'activa',
+      esMenor: mia.esMenor,
+      mostrarExplicito: mia.mostrarExplicito,
+    };
+    if (!cuenta.activa) return { ...vacia, cuenta };
+    const [marcas, avisos] = await Promise.all([
+      pedirApi('/coleccion/marcas', marcasSchema),
+      pedirApi('/notificaciones/sin-leer', sinLeerSchema),
+    ]);
+    return {
+      cuenta,
+      marcas: marcas ?? vacia.marcas,
+      sinLeer: avisos?.sinLeer ?? 0,
+    };
+  } catch {
+    // Si la API falla, las páginas que no la necesitan (privacidad) siguen abriendo.
+    return vacia;
+  }
+});

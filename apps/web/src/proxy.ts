@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { URL_API } from './config/publico';
+import { ORIGEN_ARCHIVOS } from './config/servidor';
 
 /**
  * Content-Security-Policy estricta con nonce (docs/seguridad.md, sección 3).
@@ -9,7 +9,6 @@ import { URL_API } from './config/publico';
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const esDesarrollo = process.env.NODE_ENV === 'development';
-  const origenApi = new URL(URL_API).origin;
 
   const politica = [
     "default-src 'self'",
@@ -19,9 +18,10 @@ export function proxy(request: NextRequest) {
     esDesarrollo
       ? "style-src 'self' 'unsafe-inline'"
       : `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${ORIGEN_ARCHIVOS}`,
+    `media-src 'self' ${ORIGEN_ARCHIVOS}`,
     "font-src 'self'",
-    `connect-src 'self' ${origenApi}`,
+    "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -43,8 +43,8 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Archivos estáticos y precargas no necesitan la política.
-      source: '/((?!_next/static|_next/image|icon.svg).*)',
+      // La API (pone la suya), los archivos estáticos y las precargas no la necesitan.
+      source: '/((?!api/|_next/static|_next/image|icon.svg).*)',
       missing: [
         { type: 'header', key: 'next-router-prefetch' },
         { type: 'header', key: 'purpose', value: 'prefetch' },

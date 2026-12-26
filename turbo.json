@@ -4,6 +4,12 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": [
+        "API_URL",
+        "ORIGEN_ARCHIVOS",
+        "PORTADA",
+        "NEXT_PUBLIC_CORREO_CONTACTO"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {
