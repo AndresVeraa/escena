@@ -8,6 +8,7 @@ Lanzamiento en **Cúcuta y Norte de Santander**, Colombia. Interfaz en **españo
 
 - @docs/decisiones.md — todas las decisiones de producto, negocio, legales y técnicas. Son definitivas salvo que el usuario diga lo contrario.
 - @diseno/tokens-de-diseno.md — colores, tipografías, espacios, radios, sombras y el estilo inmersivo (oscuro por defecto).
+- @docs/plan-construccion.md — los hitos para construir la plataforma completa.
 - @diseno/correcciones-para-codigo.md — diferencias entre los mockups y lo aprobado. **Si un mockup y este archivo se contradicen, manda este archivo.**
 - `diseno/capturas/` — mockups numerados (01 a 39) y especificaciones por grupo (`grupo-*-especificaciones.md`). Ábrelos cuando construyas una pantalla. Los textos deformados de las imágenes no cuentan: usa los de las especificaciones.
 
@@ -69,7 +70,8 @@ packages/     tipos compartidos, cliente de la API, sistema de diseño (tokens e
 ## Forma de trabajar
 
 - Responde siempre en español, también en los resúmenes y reportes.
-- Antes de una tarea grande, propón un plan corto y espera aprobación.
+- Antes de una tarea grande, propón un plan corto y espera aprobación. Aprobado el plan de un hito de docs/plan-construccion.md, trabaja de corrido hasta terminarlo.
+- **Autonomía:** decide tú los detalles técnicos y de diseño menores (duraciones, nombres internos, estructura de archivos, librerías pequeñas ya estándar, textos de ayuda) y anótalos en tu reporte. Pregunta solo lo que toque producto, dinero, temas legales, datos personales, seguridad o algo difícil de deshacer.
 - Trabaja por fases (ver la hoja de ruta en `docs/decisiones.md`); no adelantes funciones de fases futuras.
 - Commits pequeños y descriptivos, en español.
 - Explica las decisiones técnicas en lenguaje sencillo: el usuario está aprendiendo.

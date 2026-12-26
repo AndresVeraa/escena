@@ -52,6 +52,33 @@ Cada hito: plan corto, construcción de corrido, pruebas (incluidas las de permi
 
 **No entra todavía:** pagos, membresía y círculo (fase 4), mensajes privados y convocatorias (fase 3), app móvil, temas nuevos del reproductor.
 
-## 3. Cuidado con el computador
+## 3. Construido para producción desde el primer día
+
+La meta no es una demo local: es una plataforma que se lanza. Lo local es solo para no pagar ni crear cuentas mientras se construye. Por eso, cada hito se da por terminado solo si cumple esto:
+
+- **La versión de producción de cada pieza también queda escrita** detrás de la misma interfaz, no solo la local: Postgres de Neon (mismo esquema y migraciones de Drizzle que PGlite), almacenamiento S3 para Cloudflare R2, correos con Resend y límites en Postgres o Redis. Se prueban con dobles de prueba (sin cuentas reales) y se activan solo con variables de entorno.
+- **La compilación de producción pasa** (`pnpm build`) y la CSP de producción no bloquea nada.
+- **Migraciones seguras:** solo hacia adelante, sin borrar datos, y probadas sobre una base con datos de la semilla.
+- **Variables de entorno validadas** al arrancar; `.env.example` actualizado con cada variable nueva y una línea que explica de dónde sale.
+- **Pruebas automáticas en GitHub Actions** en cada push (tipos, lint, pruebas y compilación), cuando el repositorio esté en GitHub.
+- **Errores y registros listos para Sentry**, sin datos personales.
+- **Revisión contra docs/seguridad.md** con su reporte.
+- **Nada que solo funcione en desarrollo** fuera de lo marcado como tal (bandeja de correos, calibrador, /diseno), y todo eso responde 404 en producción.
+
+## 4. Hito 5 · Lanzamiento
+
+Cuando los hitos 1 a 4 estén listos:
+
+1. Crear las cuentas (Neon, Cloudflare R2, Resend, Railway) y cargar las variables de entorno.
+2. **Ambiente de prueba ("staging")** en Railway con datos de la semilla, para que los artistas de Cúcuta lo prueben.
+3. Revisión legal (abogado): privacidad, términos, flujo de menores, contenido explícito, sets de DJ.
+4. Prueba de carga básica, copia de seguridad y restauración de la base.
+5. Dominio, HTTPS, HSTS y correo de contacto real.
+6. Revisión completa contra OWASP Top 10.
+7. Abrir: "Muy pronto" con la lista de espera, y luego el lanzamiento con los artistas fundadores.
+
+La app móvil (Expo) llega en la fase 4 y usa la misma API, así que todo lo que se construye ahora le sirve.
+
+## 5. Cuidado con el computador
 
 El equipo tiene poca memoria libre. Usar PGlite en vez de Docker, no dejar procesos de prueba encendidos al terminar, y si hace falta medir rendimiento, hacerlo con una compilación de producción y apagarla después.
