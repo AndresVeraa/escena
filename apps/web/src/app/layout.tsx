@@ -4,10 +4,12 @@ import { BarraReproductor } from '@/componentes/reproductor/BarraReproductor';
 import { ReproductorExpandido } from '@/componentes/reproductor/ReproductorExpandido';
 import { ReproductorProvider } from '@/componentes/reproductor/ReproductorProvider';
 import { fuenteAcento, fuenteDisplay, fuenteSans } from './fuentes';
+import { SesionProvider } from '@/lib/sesion';
+import { leerSesion } from '@/lib/servidor';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Escena · Muy pronto', template: '%s · Escena' },
+  title: { default: 'Escena', template: '%s · Escena' },
   description:
     'La casa de la música independiente. Lanzamiento en Cúcuta y Norte de Santander.',
 };
@@ -29,11 +31,13 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full flex flex-col">
         {/* Un solo reproductor para toda la web: la música sigue al cambiar de página. */}
-        <ReproductorProvider>
-          {children}
-          <BarraReproductor />
-          <ReproductorExpandido />
-        </ReproductorProvider>
+        <SesionProvider inicial={await leerSesion()}>
+          <ReproductorProvider>
+            {children}
+            <BarraReproductor />
+            <ReproductorExpandido />
+          </ReproductorProvider>
+        </SesionProvider>
       </body>
     </html>
   );

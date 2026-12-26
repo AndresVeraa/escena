@@ -9,6 +9,8 @@ type ArtistaEnCola = CancionEnCola['artista'];
 
 function datosDelArtista(artista: ArtistaPublico): ArtistaEnCola {
   const {
+    id,
+    fundador,
     nombre,
     slug,
     colores,
@@ -20,6 +22,8 @@ function datosDelArtista(artista: ArtistaPublico): ArtistaEnCola {
     biografiaCorta,
   } = artista;
   return {
+    id,
+    fundador,
     nombre,
     slug,
     colores,
@@ -57,11 +61,7 @@ export function colaDelArtista(artista: ArtistaPublico): CancionEnCola[] {
       portadaUrl: l.portadaUrl,
       lanzamiento,
       artista: datos,
+      publicacionId: null,
     }));
   });
-}
-
-/** Posición de una canción en la cola del artista (-1 si no está). */
-export function posicionEnCola(cola: CancionEnCola[], cancionId: string) {
-  return cola.findIndex((c) => c.id === cancionId);
 }

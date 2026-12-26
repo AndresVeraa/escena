@@ -41,11 +41,13 @@ export function FormularioEntrar({ volver }: { volver: string }) {
       return ingreso.ok ? pedirMiCuenta() : ingreso;
     });
     if (!r) return;
-    if (r.ok && r.datos)
+    if (r.ok && r.datos) {
       router.replace(
         r.datos.estado === 'activa' ? volver : '/cuenta-pendiente',
       );
-    else if (!r.ok && r.codigo === 'correo-sin-confirmar') {
+      // Para que toda la web (corazones, "Siguiendo") sepa quién entró.
+      router.refresh();
+    } else if (!r.ok && r.codigo === 'correo-sin-confirmar') {
       f.setErrorGeneral(null);
       setSinConfirmar(datos.correo);
     }

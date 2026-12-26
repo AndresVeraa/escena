@@ -9,7 +9,7 @@ import {
   type SolicitudListaEspera,
 } from '@escena/tipos';
 import { Boton, Campo, Casilla, Tarjeta } from '@/componentes/ui';
-import { CORREO_CONTACTO, URL_API } from '@/config/publico';
+import { CORREO_CONTACTO, RUTA_API } from '@/config/publico';
 
 type Estado = 'editando' | 'enviando' | 'listo';
 
@@ -106,7 +106,7 @@ export function FormularioListaEspera() {
     };
 
     try {
-      const respuesta = await fetch(`${URL_API}/lista-espera`, {
+      const respuesta = await fetch(`${RUTA_API}/lista-espera`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(solicitud),

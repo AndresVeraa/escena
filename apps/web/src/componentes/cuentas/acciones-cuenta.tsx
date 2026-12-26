@@ -10,7 +10,7 @@ import {
   IconoDescargar,
   IconoSalir,
 } from '@/componentes/ui';
-import { URL_API } from '@/config/publico';
+import { RUTA_API } from '@/config/publico';
 import { llamarApi } from '@/lib/api';
 import { validar } from '@/lib/formularios';
 import { alEnviar, Aviso, useFormulario } from './partes';
@@ -28,7 +28,10 @@ export function CerrarSesion() {
         onClick={async () => {
           const r = await f.enviar(() => llamarApi('POST', '/cuentas/salir'));
           // 401: la sesión ya no existía, que es lo que se quería.
-          if (r && (r.ok || r.estado === 401)) router.replace('/entrar');
+          if (r && (r.ok || r.estado === 401)) {
+            router.replace('/entrar');
+            router.refresh();
+          }
         }}
       >
         Cerrar sesión
@@ -46,8 +49,8 @@ export function DescargarDatos() {
   async function descargar() {
     setEstado('descargando');
     try {
-      const r = await fetch(`${URL_API}/cuentas/yo/datos`, {
-        credentials: 'include',
+      const r = await fetch(`${RUTA_API}/cuentas/yo/datos`, {
+        credentials: 'same-origin',
         signal: AbortSignal.timeout(30_000),
       });
       if (!r.ok) throw new Error(`La API respondió ${r.status}`);
@@ -70,7 +73,9 @@ export function DescargarDatos() {
   return (
     <div className="flex flex-col items-start gap-3">
       <p className="text-texto-secundario">
-        Un archivo con tu cuenta, tus autorizaciones y tus sesiones abiertas.
+        Un archivo con tu cuenta, tus autorizaciones, tus sesiones abiertas y lo
+        que has hecho en Escena: a quién sigues, tus canciones guardadas,
+        playlists, comentarios y reacciones.
       </p>
       <Boton
         variante="secundario"
@@ -107,7 +112,10 @@ export function EliminarCuenta() {
     const r = await f.enviar(() =>
       llamarApi('DELETE', '/cuentas/yo', { cuerpo: datos }),
     );
-    if (r?.ok) router.replace('/entrar?aviso=cuenta-eliminada');
+    if (r?.ok) {
+      router.replace('/entrar?aviso=cuenta-eliminada');
+      router.refresh();
+    }
   }
 
   return (
@@ -118,9 +126,9 @@ export function EliminarCuenta() {
       className="flex flex-col items-start gap-4"
     >
       <p>
-        Borramos tu cuenta y tus datos ahora mismo, y{' '}
-        <strong>no se pueden recuperar</strong>. Solo conservamos la prueba de
-        que nos diste tu autorización, sin tu nombre ni tu correo.
+        Borramos tu cuenta, tus playlists, tus comentarios y tus demás datos
+        ahora mismo, y <strong>no se pueden recuperar</strong>. Solo conservamos
+        la prueba de que nos diste tu autorización, sin tu nombre ni tu correo.
       </p>
       <CampoContrasena
         className="w-full"

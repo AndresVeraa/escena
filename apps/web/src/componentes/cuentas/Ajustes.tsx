@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   cambiarContrasenaSchema,
@@ -37,6 +38,7 @@ import {
   DescargarDatos,
   EliminarCuenta,
 } from './acciones-cuenta';
+import { CalidadDeAudio } from './CalidadDeAudio';
 import { alEnviar, Aviso, AvisoBandeja, Titulo, useFormulario } from './partes';
 import { Fila, Grupo } from './Seccion';
 
@@ -46,7 +48,13 @@ const guardar = (cuerpo: object) =>
   llamarApi('PATCH', '/cuentas/yo', { cuerpo, esquema: miCuentaSchema });
 
 export function Ajustes({ version }: { version: string }) {
+  const router = useRouter();
   const { cuenta, setCuenta, error, recargar } = useMiCuenta('/ajustes');
+  // El nombre y lo explícito también se usan en el resto de la web.
+  const alGuardar = (nueva: MiCuenta) => {
+    setCuenta(nueva);
+    router.refresh();
+  };
 
   if (!cuenta) {
     return (
@@ -78,7 +86,7 @@ export function Ajustes({ version }: { version: string }) {
           titulo="Nombre de usuario"
           valor={cuenta.nombreUsuario}
         >
-          <CambiarNombre cuenta={cuenta} alGuardar={setCuenta} />
+          <CambiarNombre cuenta={cuenta} alGuardar={alGuardar} />
         </Fila>
         <Fila icono={<IconoCorreo />} titulo="Correo" valor={cuenta.correo}>
           <CambiarCorreo />
@@ -90,10 +98,11 @@ export function Ajustes({ version }: { version: string }) {
 
       <Grupo titulo="Reproductor">
         <TemaDelReproductor />
+        <CalidadDeAudio />
       </Grupo>
 
       <Grupo titulo="Contenido y privacidad">
-        <ContenidoExplicito cuenta={cuenta} alGuardar={setCuenta} />
+        <ContenidoExplicito cuenta={cuenta} alGuardar={alGuardar} />
         {cuenta.acudiente && (
           <div className="flex min-h-16 items-center gap-3 px-4 py-3">
             <IconoEscudo className="size-5 shrink-0" />

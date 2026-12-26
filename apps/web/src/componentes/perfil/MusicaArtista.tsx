@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import {
   NOMBRES_TIPO_LANZAMIENTO,
@@ -7,12 +8,9 @@ import {
   type LanzamientoPublico,
 } from '@escena/tipos';
 import { IconoPlay, unirClases } from '@/componentes/ui';
-import {
-  useReproductor,
-  type CancionEnCola,
-} from '@/componentes/reproductor/ReproductorProvider';
-import { formatearTiempo, tiempoEnPalabras } from '@/lib/tiempo';
-import { colaDelArtista, posicionEnCola } from './cola';
+import { FilaCancion } from '@/componentes/canciones/FilaCancion';
+import { useReproductor } from '@/componentes/reproductor/ReproductorProvider';
+import { colaDelArtista } from './cola';
 import { Ecualizador } from './Ecualizador';
 
 /** Cuántas canciones se ven antes de "Ver todas". */
@@ -36,7 +34,11 @@ function useReproducirLanzamiento(artista: ArtistaPublico) {
         actual.lanzamiento.id === l.id
       )
         return alternar();
-      reproducir(cola, posicionEnCola(cola, l.canciones[0].id));
+      const primera = l.canciones.find((c) => !c.bloqueo) ?? l.canciones[0];
+      reproducir(
+        cola,
+        cola.findIndex((c) => c.id === primera?.id),
+      );
     },
   };
 }
@@ -140,12 +142,23 @@ export function CancionesArtista({ artista }: { artista: ArtistaPublico }) {
       <TituloSeccion id="titulo-canciones">Canciones</TituloSeccion>
       <ol id={idLista} className="-mx-2 flex flex-col">
         {visibles.map((cancion, i) => (
-          <FilaCancion
-            key={cancion.id}
-            cancion={cancion}
-            numero={i + 1}
-            cola={cola}
-          />
+          <li key={cancion.id}>
+            <FilaCancion
+              cancion={cancion}
+              numero={i + 1}
+              cola={cola}
+              detalle="lanzamiento"
+            />
+            {cancion.historia && (
+              <Link
+                href={`/${artista.slug}/${cancion.slug}`}
+                className="-mt-2 ml-[6.5rem] inline-flex min-h-11 items-center gap-1 font-semibold text-texto-secundario hover:text-texto"
+              >
+                Ver historia
+                <span className="sr-only"> de {cancion.titulo}</span>
+              </Link>
+            )}
+          </li>
         ))}
       </ol>
       {cola.length > CANCIONES_VISIBLES && (
@@ -160,99 +173,6 @@ export function CancionesArtista({ artista }: { artista: ArtistaPublico }) {
         </button>
       )}
     </section>
-  );
-}
-
-function FilaCancion({
-  cancion,
-  numero,
-  cola,
-}: {
-  cancion: CancionEnCola;
-  numero: number;
-  cola: CancionEnCola[];
-}) {
-  const { actual, reproduciendo, reproducir, alternar } = useReproductor();
-  const esLaActual =
-    actual?.id === cancion.id && actual.artista.slug === cancion.artista.slug;
-  const sonando = esLaActual && reproduciendo;
-
-  return (
-    <li className="flex flex-col">
-      <button
-        type="button"
-        onClick={() => {
-          if (esLaActual) return alternar();
-          reproducir(cola, posicionEnCola(cola, cancion.id));
-        }}
-        aria-label={`${sonando ? 'Pausar' : 'Reproducir'} ${cancion.titulo}, ${tiempoEnPalabras(cancion.duracionSegundos)}`}
-        className="flex min-h-16 w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-200 hover:bg-texto/6"
-      >
-        <span className="flex w-6 shrink-0 justify-center tabular-nums text-texto-secundario">
-          {esLaActual ? <Ecualizador activo={sonando} /> : numero}
-        </span>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={cancion.portadaUrl}
-          alt=""
-          width={48}
-          height={48}
-          className="size-12 shrink-0 rounded-sm"
-        />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span
-            className={unirClases(
-              'truncate font-semibold',
-              esLaActual && 'text-accion',
-            )}
-          >
-            {cancion.titulo}
-          </span>
-          <span className="flex min-w-0 items-center gap-2 text-texto-secundario">
-            {cancion.explicito && (
-              <span
-                className="shrink-0 rounded-sm bg-texto-secundario px-1.5 text-micro text-fondo"
-                aria-label="Contenido explícito"
-              >
-                E
-              </span>
-            )}
-            <span className="truncate">
-              {esLaActual
-                ? sonando
-                  ? 'Sonando'
-                  : 'En pausa'
-                : cancion.lanzamiento.titulo}
-            </span>
-          </span>
-        </span>
-        <span
-          className="shrink-0 tabular-nums text-texto-secundario"
-          aria-hidden="true"
-        >
-          {formatearTiempo(cancion.duracionSegundos)}
-        </span>
-      </button>
-      {cancion.historia && (
-        <details className="group pl-[6.5rem]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 font-semibold text-texto-secundario hover:text-texto">
-            <span
-              aria-hidden="true"
-              className="inline-block transition-transform duration-200 group-open:rotate-90"
-            >
-              ›
-            </span>
-            Ver historia
-            <span className="sr-only"> de {cancion.titulo}</span>
-          </summary>
-          <div className="flex max-w-prose flex-col gap-3 pb-4">
-            {cancion.historia.split('\n\n').map((p) => (
-              <p key={p.slice(0, 32)}>{p}</p>
-            ))}
-          </div>
-        </details>
-      )}
-    </li>
   );
 }
 

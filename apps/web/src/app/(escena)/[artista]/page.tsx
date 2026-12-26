@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { slugArtistaSchema, type ArtistaPublico } from '@escena/tipos';
+import {
+  comunidadArtistaSchema,
+  slugArtistaSchema,
+  type ArtistaPublico,
+} from '@escena/tipos';
 import { EncabezadoPerfil } from '@/componentes/perfil/EncabezadoPerfil';
 import { EnlacesPlataformas } from '@/componentes/perfil/EnlacesPlataformas';
 import {
@@ -10,8 +13,12 @@ import {
   LoNuevo,
   TituloSeccion,
 } from '@/componentes/perfil/MusicaArtista';
-import { buscarArtista } from '@/lib/artistas';
-import { fechaCorta, fechaLarga, hora, proximas } from '@/lib/fechas';
+import { ListaFechas } from '@/componentes/perfil/ListaFechas';
+import { FondoArtista } from '@/componentes/navegacion/FondoArtista';
+import { ListaPublicaciones } from '@/componentes/social/ListaPublicaciones';
+import { ReportarArtista } from '@/componentes/social/ReportarArtista';
+import { proximas } from '@/lib/fechas';
+import { buscarArtista, pedirApi } from '@/lib/servidor';
 
 /** Lee el nombre de la dirección. Con mayúsculas, redirige a la versión en minúsculas. */
 async function artistaDeLaRuta(
@@ -49,27 +56,25 @@ export default async function PerfilArtista({
   params,
 }: PageProps<'/[artista]'>) {
   const artista = await artistaDeLaRuta(params);
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
+  const comunidad = await pedirApi(
+    `/comunidad/${artista.id}`,
+    comunidadArtistaSchema,
+  );
   const fechas = proximas(artista.fechas);
 
   return (
-    <div className="perfil-artista relative isolate flex min-h-dvh flex-col pb-32">
-      {/* Colores del artista (ya validados como #RRGGBB). Con nonce para la CSP estricta. */}
-      <style nonce={nonce}>
-        {`.perfil-artista{--artista-primario:${artista.colores.primario};--artista-secundario:${artista.colores.secundario}}`}
-      </style>
-      {/* La página entera toma los colores del artista, que se apagan hacia abajo hasta
-          el fondo. Con velo del 55%: también hay texto encima (secciones). */}
-      <div
-        aria-hidden="true"
-        className="degradado-artista pointer-events-none absolute inset-x-0 top-0 -z-10 h-[140vh] mask-b-from-40% mask-b-to-100%"
+    <div className="relative isolate flex flex-1 flex-col pb-12">
+      <FondoArtista colores={artista.colores} />
+      <EncabezadoPerfil
+        artista={artista}
+        seguidores={comunidad?.seguidores ?? 0}
+      />
+
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className="outline-none mx-auto grid w-full max-w-6xl gap-12 px-4 pt-10 md:px-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-16"
       >
-        <div className="absolute inset-0 bg-fondo/55" />
-      </div>
-
-      <EncabezadoPerfil artista={artista} />
-
-      <main className="mx-auto grid w-full max-w-6xl gap-12 px-4 pt-10 md:px-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-16">
         <div className="flex min-w-0 flex-col gap-12">
           <LoNuevo artista={artista} />
           <CancionesArtista artista={artista} />
@@ -85,59 +90,24 @@ export default async function PerfilArtista({
                 No hay fechas anunciadas por ahora.
               </p>
             ) : (
-              <ul className="-mx-2 flex flex-col">
-                {fechas.map((f) => (
-                  <li
-                    key={f.id}
-                    className="flex flex-wrap items-center gap-4 rounded-md p-2"
-                  >
-                    <span
-                      className="flex size-14 shrink-0 flex-col items-center justify-center rounded-md bg-superficie font-display text-h3 leading-none"
-                      aria-hidden="true"
-                    >
-                      {fechaCorta(f.fecha)
-                        .split(' ')
-                        .map((parte, i) => (
-                          <span
-                            key={parte}
-                            className={
-                              i === 1
-                                ? 'text-leyenda uppercase text-texto-secundario'
-                                : ''
-                            }
-                          >
-                            {parte}
-                          </span>
-                        ))}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-semibold">{f.lugar}</span>
-                      <span className="text-texto-secundario">
-                        <time dateTime={f.fecha}>
-                          {fechaLarga(f.fecha)} · {hora(f.fecha)}
-                        </time>{' '}
-                        · {f.ciudad}
-                      </span>
-                    </span>
-                    {f.boletasUrl && (
-                      <a
-                        href={f.boletasUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex h-11 items-center rounded-full bg-superficie px-5 font-semibold transition-colors duration-200 hover:bg-texto/14"
-                      >
-                        Boletas
-                        <span className="sr-only">
-                          {' '}
-                          para {f.lugar} (se abre en otra pestaña)
-                        </span>
-                      </a>
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <ListaFechas fechas={fechas} />
             )}
           </section>
+
+          {comunidad && comunidad.publicaciones.elementos.length > 0 && (
+            <section
+              aria-labelledby="titulo-publicaciones"
+              className="flex flex-col gap-4"
+            >
+              <TituloSeccion id="titulo-publicaciones">
+                Publicaciones
+              </TituloSeccion>
+              <ListaPublicaciones
+                inicial={comunidad.publicaciones}
+                artistaId={artista.id}
+              />
+            </section>
+          )}
         </div>
 
         {/* En computador, columna lateral; en celular y tableta, va al final. */}
@@ -180,6 +150,7 @@ export default async function PerfilArtista({
                 </dl>
               </div>
             </div>
+            <ReportarArtista id={artista.id} />
           </section>
         </aside>
       </main>

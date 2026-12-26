@@ -66,7 +66,7 @@ export default function Privacidad() {
         <div className="flex flex-col gap-3">
           <h1 className="text-h1">Política de privacidad</h1>
           <p className="text-texto-secundario">
-            Cuentas y lista de espera · Versión del 22 de diciembre de 2026
+            Cuentas y lista de espera · Versión del 25 de diciembre de 2026
           </p>
           {/* Se quita cuando un abogado revise el texto (docs/decisiones.md). */}
           <p className="rounded-md border border-accion/70 bg-accion/10 p-4 text-accion">
@@ -100,6 +100,34 @@ export default function Privacidad() {
           </ul>
         </Apartado>
 
+        <Apartado titulo="Lo que haces en Escena">
+          <p>Con tu cuenta también guardamos:</p>
+          <ul className="flex list-disc flex-col gap-2 pl-6">
+            <li>
+              Los artistas que sigues, las canciones que guardas y tus
+              reacciones. Los demás solo ven cuántas personas siguen o
+              reaccionan, no quiénes.
+            </li>
+            <li>
+              Tus playlists. Son privadas hasta que las haces públicas; una
+              pública la puede ver cualquiera, con tu nombre de usuario.
+            </li>
+            <li>
+              Tus comentarios. Cualquiera puede leerlos, con tu nombre de
+              usuario.
+            </li>
+            <li>
+              Tus reportes, para revisarlos. A la persona reportada no le
+              decimos quién lo hizo.
+            </li>
+            <li>Tus notificaciones y si ya las leíste.</li>
+          </ul>
+          <p>
+            Tus búsquedas no las guardamos: las recientes quedan solo en tu
+            equipo.
+          </p>
+        </Apartado>
+
         <Apartado titulo="Si tienes entre 14 y 17 años">
           <p>
             Para tener una cuenta hay que haber cumplido 14 años. Si alguien
@@ -111,6 +139,10 @@ export default function Privacidad() {
             parentesco, y le enviamos un enlace que vence en 7 días. Al abrirlo
             ve tu nombre de usuario, tu correo y tu edad, para saber qué cuenta
             está autorizando.
+          </p>
+          <p>
+            Puedes comentar con tu nombre de usuario, pero tus playlists son
+            siempre privadas y no te mostramos contenido explícito.
           </p>
           <p>
             Guardamos su respuesta como prueba: la fecha, la hora, la IP, sus
@@ -168,8 +200,10 @@ export default function Privacidad() {
           <p>
             Usamos una sola cookie, y solo si entras a tu cuenta: la que
             recuerda tu sesión. Dura 14 días desde la última vez que la usas, o
-            hasta que cierres la sesión. El tema del reproductor que eliges se
-            guarda en tu equipo y no nos llega.
+            hasta que cierres la sesión. El tema del reproductor, la calidad de
+            audio, tus búsquedas recientes y lo que querías hacer antes de entrar
+            (por ejemplo, seguir a un artista) se guardan en tu equipo y no nos
+            llegan.
           </p>
         </Apartado>
 

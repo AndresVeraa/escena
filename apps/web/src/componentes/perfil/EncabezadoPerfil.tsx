@@ -6,11 +6,12 @@ import type { ArtistaPublico } from '@escena/tipos';
 import {
   BotonCompartir,
   IconoEstrella,
-  IconoPersona,
   IconoUbicacion,
   Logo,
-  unirClases,
 } from '@/componentes/ui';
+import { AccionesBarra } from '@/componentes/navegacion/Marco';
+import { BotonSeguir } from '@/componentes/social/Marcas';
+import { useSesion } from '@/lib/sesion';
 import { reducirMovimiento, RESORTES } from '@/lib/resorte';
 import { useResorte } from '@/lib/useResorte';
 import { BotonDinamico } from './BotonDinamico';
@@ -24,7 +25,18 @@ import { EnlacesPlataformas } from './EnlacesPlataformas';
  *   el nombre y "Escuchar" pasan a la barra superior (con resorte).
  * Todo movimiento se escribe por CSSOM (transform y opacity), compatible con la CSP.
  */
-export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
+export function EncabezadoPerfil({
+  artista,
+  seguidores,
+}: {
+  artista: ArtistaPublico;
+  seguidores: number;
+}) {
+  const { tiene } = useSesion();
+  // El número cambia al instante cuando la persona sigue o deja de seguir.
+  const siguiendo = tiene('artistas', artista.id);
+  const [alCargar] = useState(siguiendo);
+  const total = seguidores + Number(siguiendo) - Number(alCargar);
   const foto = useRef<HTMLImageElement>(null);
   const acciones = useRef<HTMLDivElement>(null);
   const [colapsado, setColapsado] = useState(false);
@@ -99,7 +111,7 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
           <Link
             href="/"
             aria-label="Escena, ir al inicio"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-md"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-md xl:hidden"
           >
             <Logo tamano="sm" />
           </Link>
@@ -110,21 +122,12 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
             aria-hidden={!colapsado}
             inert={!colapsado}
           >
-            <p className="hidden truncate font-display text-h3 md:block">
+            <p className="hidden min-w-0 truncate font-display text-h3 md:block">
               {artista.nombre}
             </p>
             <BotonEscuchar artista={artista} tamano="compacto" />
           </div>
-          <Link
-            href="/ajustes"
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full bg-fondo/50 px-3 font-semibold transition-colors duration-200 hover:bg-texto/14"
-          >
-            <IconoPersona />
-            {/* En celular, al colapsar, el espacio es para "Escuchar": queda el ícono. */}
-            <span className={unirClases(colapsado && 'max-md:sr-only')}>
-              Mi cuenta
-            </span>
-          </Link>
+          <AccionesBarra className="rounded-full bg-fondo/50" />
         </div>
       </header>
 
@@ -175,6 +178,10 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
                 <IconoUbicacion className="size-4 shrink-0" />
                 {artista.ciudad} · {artista.generos.join(', ')}
               </p>
+              <p className="text-texto-secundario">
+                <strong className="text-texto">{total}</strong>{' '}
+                {total === 1 ? 'seguidor' : 'seguidores'}
+              </p>
             </div>
           </div>
         </div>
@@ -187,6 +194,7 @@ export function EncabezadoPerfil({ artista }: { artista: ArtistaPublico }) {
           )}
           <div ref={acciones} className="flex flex-wrap items-center gap-3">
             <BotonEscuchar artista={artista} />
+            <BotonSeguir artista={artista} />
             <BotonDinamico artista={artista} />
             {/* Si el botón elegido por el artista ya es Compartir, no se repite. */}
             {compartirEnFila && (

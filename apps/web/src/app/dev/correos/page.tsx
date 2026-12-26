@@ -5,7 +5,7 @@ import { correoDesarrolloSchema } from '@escena/tipos';
 import { MarcoCuenta } from '@/componentes/cuentas/MarcoCuenta';
 import { Titulo } from '@/componentes/cuentas/partes';
 import { Tarjeta } from '@/componentes/ui';
-import { URL_API } from '@/config/publico';
+import { API_URL } from '@/config/servidor';
 
 const esProduccion = process.env.NODE_ENV === 'production';
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = esProduccion
 // Página interna: los correos que Escena enviaría. Solo existe en desarrollo.
 export default async function Bandeja() {
   if (esProduccion) notFound();
-  const respuesta = await fetch(`${URL_API}/dev/correos`, {
+  const respuesta = await fetch(`${API_URL}/dev/correos`, {
     cache: 'no-store',
   });
   const correos = z.array(correoDesarrolloSchema).parse(await respuesta.json());
