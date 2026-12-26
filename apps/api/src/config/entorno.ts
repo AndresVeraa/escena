@@ -18,6 +18,22 @@ const origenRedLocalSchema = z
     /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d{2,5}$/,
   );
 
+/**
+ * Dirección de Postgres. Fuera de este computador exige conexión cifrada, y la directa de
+ * Neon: la "-pooler" rechaza el tiempo máximo por consulta y el candado de migraciones.
+ */
+export const direccionPostgresSchema = z
+  .url({ protocol: /^postgres(ql)?$/ })
+  .refine((v) => {
+    const { hostname, searchParams } = new URL(v);
+    if (['localhost', '127.0.0.1'].includes(hostname)) return true;
+    return (
+      ['require', 'verify-full'].includes(searchParams.get('sslmode') ?? '') &&
+      !searchParams.has('uselibpqcompat') &&
+      !hostname.split('.')[0]!.endsWith('-pooler')
+    );
+  });
+
 const VARIABLES_BASE = ['URL_BASE_DATOS'] as const;
 const VARIABLES_R2 = [
   'R2_CUENTA',
@@ -81,7 +97,7 @@ const entornoSchema = z
     /** Si se pueden crear cuentas. En producción nace cerrado: el arranque es con invitación. */
     REGISTRO_ABIERTO: z.enum(['si', 'no']).optional(),
     /** Postgres (Neon). Sin ella, en desarrollo se usa la base local. */
-    URL_BASE_DATOS: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
+    URL_BASE_DATOS: direccionPostgresSchema.optional(),
     /** Archivos y audio en Cloudflare R2. Las cuatro van juntas. */
     R2_CUENTA: z
       .string()

@@ -82,6 +82,18 @@ export function abrirPostgres(url: string, maximo = 10): Conexion {
 /** Un número cualquiera, siempre el mismo: identifica el candado de las migraciones. */
 const CANDADO_MIGRACIONES = 731_204_118;
 
+/**
+ * El usuario con el que corre la API, si ya existe: lee y escribe, pero no crea, cambia,
+ * vacía ni borra tablas. Se repite en cada migración para que alcance las tablas nuevas.
+ */
+const PERMISOS_API = `do $$ begin
+  if exists (select from pg_roles where rolname = 'escena_api') then
+    grant usage on schema public to escena_api;
+    grant select, insert, update, delete on all tables in schema public to escena_api;
+    grant usage on all sequences in schema public to escena_api;
+  end if;
+end $$`;
+
 /** Aplica las migraciones que falten, una sola instancia a la vez. */
 export async function migrarBase(url: string): Promise<void> {
   const cliente = new pg.Client({ connectionString: url });
@@ -91,6 +103,7 @@ export async function migrarBase(url: string): Promise<void> {
     await migrarPostgres(drizzlePostgres({ client: cliente }), {
       migrationsFolder: MIGRACIONES,
     });
+    await cliente.query(PERMISOS_API);
   } finally {
     await cliente.end(); // Al desconectarse, Postgres suelta el candado.
   }
