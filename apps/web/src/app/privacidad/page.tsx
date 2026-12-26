@@ -201,9 +201,9 @@ export default function Privacidad() {
             Usamos una sola cookie, y solo si entras a tu cuenta: la que
             recuerda tu sesión. Dura 14 días desde la última vez que la usas, o
             hasta que cierres la sesión. El tema del reproductor, la calidad de
-            audio, tus búsquedas recientes y lo que querías hacer antes de entrar
-            (por ejemplo, seguir a un artista) se guardan en tu equipo y no nos
-            llegan.
+            audio, tus búsquedas recientes y lo que querías hacer antes de
+            entrar (por ejemplo, seguir a un artista) se guardan en tu equipo y
+            no nos llegan.
           </p>
         </Apartado>
 
