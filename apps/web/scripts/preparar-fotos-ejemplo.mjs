@@ -169,3 +169,27 @@ for (const nombre of entradas) {
       );
   }
 }
+
+// Recortes para los demás artistas de ejemplo: partes distintas de las mismas dos fotos,
+// hasta que haya más. [archivo, foto, izquierda, arriba, ancho, alto]
+const RECORTES = [
+  ['encabezado-camilo', 'portada-entre-rios.jpg', 0, 330, 1024, 600],
+  ['encabezado-nube', 'portada-entre-rios.jpg', 0, 20, 1024, 520],
+  ['encabezado-malecon', 'encabezado.jpg', 0, 0, 1000, 640],
+  ['encabezado-dj', 'encabezado.jpg', 430, 0, 1063, 460],
+  ['encabezado-loma', 'encabezado.jpg', 700, 130, 793, 510],
+  ['portada-volver-al-puente', 'portada-entre-rios.jpg', 330, 540, 484, 484],
+  ['portada-maleta', 'portada-entre-rios.jpg', 0, 180, 560, 560],
+  ['portada-frio-de-mayo', 'portada-entre-rios.jpg', 540, 0, 484, 484],
+  ['portada-malecon', 'encabezado.jpg', 0, 0, 480, 480],
+  ['portada-amanecer', 'encabezado.jpg', 560, 0, 440, 440],
+  ['portada-treinta-y-ocho', 'encabezado.jpg', 960, 200, 420, 420],
+];
+for (const [nombre, foto, left, top, width, height] of RECORTES) {
+  if (!entradas.includes(foto)) continue;
+  const info = await sharp(archivo(new URL(foto, origen)), { failOn: 'error' })
+    .extract({ left, top, width, height })
+    .webp({ quality: 80, effort: 6 })
+    .toFile(archivo(new URL(`${nombre}.webp`, destino)));
+  console.log(`${nombre}.webp: ${info.width}×${info.height}, ${Math.round(info.size / 1024)} KB`);
+}

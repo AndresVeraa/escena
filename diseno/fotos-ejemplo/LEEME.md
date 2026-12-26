@@ -11,4 +11,4 @@ Formatos: jpg, png, webp o avif, hasta 30 MB cada una. Para otro lanzamiento, `p
 
 Las fotos actuales son escenas sin personas (un escenario en un patio y un río al atardecer). Si algún día se usan fotos con una persona real o con la obra de otra persona, hace falta su permiso escrito o una licencia que lo permita (docs/decisiones.md, "Artista de ejemplo").
 
-Después de correr el script, `FOTOS_EJEMPLO` en `apps/api/src/catalogo/datos-ejemplo.ts` debe apuntar a `FOTOS_REALES`, con los colores sugeridos. Si cambias el encuadre del encabezado, ajusta `object-[70%_55%]` en `apps/web/src/componentes/perfil/EncabezadoPerfil.tsx`.
+Los demás artistas de ejemplo usan recortes de estas mismas dos fotos (lista `RECORTES` del script) hasta que haya más. Si cambias la portada, copia los colores sugeridos en `apps/api/src/semilla/artistas-ejemplo.ts`. Si cambias el encuadre del encabezado, ajusta `object-[70%_55%]` en `apps/web/src/componentes/perfil/EncabezadoPerfil.tsx`.
