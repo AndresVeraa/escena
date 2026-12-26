@@ -21,7 +21,8 @@ export function proxy(request: NextRequest) {
     `img-src 'self' data: blob: ${ORIGEN_ARCHIVOS}`,
     `media-src 'self' ${ORIGEN_ARCHIVOS}`,
     "font-src 'self'",
-    "connect-src 'self'",
+    // El casete lee de ahí el volumen de cada canción para mover sus agujas.
+    `connect-src 'self' ${ORIGEN_ARCHIVOS}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
