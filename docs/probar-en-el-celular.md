@@ -28,16 +28,14 @@ Deja `WEB_ORIGIN=http://localhost:3000` como está. Así la web funciona en el c
 
 ## 3. Configura la web: `apps/web/.env.local`
 
-Si no existe, cópialo desde `apps/web/.env.example`. Deja estas dos líneas así:
+Si no existe, cópialo desde `apps/web/.env.example`. Deja esta línea así, **sin** `http://` y **sin** puerto:
 
 ```
-NEXT_PUBLIC_API_URL=http://192.168.1.50:3001
 HOSTS_DESARROLLO=192.168.1.50
 ```
 
-- `NEXT_PUBLIC_API_URL`: el celular necesita llegar a la API por la IP del computador
-  (`localhost`, en el celular, es el propio celular).
-- `HOSTS_DESARROLLO`: **sin** `http://` y **sin** puerto. Permite abrir el servidor de desarrollo con esa IP.
+Permite abrir el servidor de desarrollo con esa IP. La API no necesita nada más: la web le reenvía
+todo por el mismo puerto 3000 (la dirección `/api`).
 
 ## 4. Arranca todo
 
@@ -79,9 +77,11 @@ http://192.168.1.50:3000/artista-de-ejemplo
 - [ ] Al tocar la barra se abre el tocadiscos; el disco gira y se detiene con Pausa.
 - [ ] Arrastrar el brazo con el dedo salta a otro momento de la canción.
 - [ ] "Ver historia" muestra la historia; desde ahí se puede pausar.
+- [ ] "Seguir" y el corazón piden entrar y, al volver, ya quedaron marcados.
+- [ ] En una playlist tuya, arrastrar una canción por las dos rayitas la cambia de lugar.
 - [ ] "Compartir" abre el menú de compartir del teléfono.
 - [ ] Con la pantalla bloqueada, los controles del sistema pausan y cambian de canción.
-- [ ] La página "Muy pronto" (`http://192.168.1.50:3000`) acepta un correo de prueba.
+- [ ] La página "Muy pronto" (`http://192.168.1.50:3000/muy-pronto`) acepta un correo de prueba.
 - [ ] En `/registro` puedes crear una cuenta de prueba. Los enlaces de la bandeja (`/dev/correos`) dicen
       `localhost`: ábrelos en el computador, o cambia `localhost` por tu IP en el celular.
 
@@ -90,12 +90,12 @@ http://192.168.1.50:3000/artista-de-ejemplo
 | Qué pasa                                           | Qué revisar                                                                                         |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | El celular no abre la página                       | Misma wifi, firewall (paso 5), IP correcta. Algunas redes de invitados aíslan los equipos entre sí. |
-| La página abre pero no carga el perfil             | `NEXT_PUBLIC_API_URL` con la IP y `pnpm dev` reiniciado.                                            |
+| La página abre pero no carga el perfil             | Que la API esté encendida: `pnpm dev` arranca las dos.                                              |
 | "Muy pronto" dice que no se pudo enviar            | `ORIGENES_DESARROLLO` en `apps/api/.env`, con `http://` y `:3000`.                                  |
 | La API no arranca y menciona `ORIGENES_DESARROLLO` | Debe ser una IP privada (192.168.…, 10.…, 172.16–31.…) con puerto, sin barra final.                 |
 
 ## Al terminar
 
 No hace falta borrar nada: estas opciones solo funcionan en desarrollo. Si quieres volver a lo
-de antes, deja `NEXT_PUBLIC_API_URL=http://localhost:3001` y vacía `HOSTS_DESARROLLO` y
+de antes, vacía `HOSTS_DESARROLLO` y
 `ORIGENES_DESARROLLO`.

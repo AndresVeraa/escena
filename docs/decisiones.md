@@ -95,7 +95,7 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
     - Otra canción del mismo casete: se hunde la tecla de adelantar o retroceder, los carretes giran rápido, suena la cinta corriendo, se hunde "reproducir" y suena (menos de 1 segundo dentro de un lado).
     - Otro lanzamiento, como en una casetera real (unos 2 segundos): se hunde Expulsar, la puerta se inclina hacia adelante sobre su bisagra de abajo y el casete sale un poco con ella; sale el casete, entra el otro ya en el punto de su canción y la puerta se cierra. La puerta es una capa aparte recortada de `cuerpo.png`, y su lugar en el cuerpo queda como un hueco oscuro.
     - Las teclas se quedan hundidas; en pausa, "reproducir" y "pausa" juntas.
-    - Medidores de aguja con la envolvente del volumen calculada de antemano (por el worker; en el prototipo, con `pnpm envolventes:demo`). Cada canción trae `envolventeUrl`; el archivo se valida con `envolventeSchema` de `packages/tipos`.
+    - Medidores de aguja con la envolvente del volumen calculada de antemano (por el worker; en los datos de ejemplo, con `pnpm --filter @escena/web audio:ejemplo`). Cada canción trae `envolventeUrl`; el archivo se valida con `envolventeSchema` de `packages/tipos`.
     - Etiqueta escrita a mano (Caveat) con el título del lanzamiento y el artista.
     - **Casetera realista por capas** (20 de diciembre de 2026): cuerpo, casete, eje del carrete, tecla, cara y aguja del medidor, hechos con Gemini (versión 2 del cuerpo; la primera quedó en borradores) y convertidos a WebP con `pnpm capas:casete`. El código dibuja lo que se mueve: rollos de cinta, cifras del contador, acrílico de la puerta, íconos de las seis teclas (Expulsar, Retroceder, Reproducir, Adelantar, Detener, Pausa) y la etiqueta. Medidas en `temas/casete/tema.json`, ajustables en `/diseno/calibrar?tema=casete`.
   - **Para después:** voltear al lado B (hoy todo el lanzamiento va en un solo lado; en un álbum largo los anillos quedan más juntos), álbumes dobles y el agujero grande de los discos de 7 pulgadas. Cuando existan las playlists, la API debe enviar con cada canción los datos de su lanzamiento (id, tipo, portada y la duración de todas sus pistas) para dibujar el disco completo.
@@ -127,7 +127,8 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - [x] Límite por IP en Postgres.
 - [ ] `SECRETO_SESIONES` propio en Railway y servicio de correo (Resend).
 - [ ] Revisión de la política de privacidad por un abogado; después, quitar el aviso de borrador de `/privacidad`.
-- [ ] `TRUST_PROXY=1` y `WEB_ORIGIN` con el dominio real en Railway.
+- [ ] `TRUST_PROXY=2` y `WEB_ORIGIN` con el dominio real en Railway (2, porque la web reenvía `/api` a la API). La API no lleva dirección pública: solo red privada.
+- [ ] `API_URL` y `ORIGEN_ARCHIVOS` en el servicio de la web, y `PORTADA=abierta` el día que se abra.
 
 ## Cuentas y menores (Hito 1, aprobado el 22 de diciembre de 2026)
 
@@ -142,6 +143,23 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - **Eliminar mi cuenta** pide la contraseña y borra todo de inmediato. Solo queda una prueba mínima: tipo de autorización, fecha, versión del texto y una huella irreconocible del correo (sin IP, nombre ni correo).
 - **Moderación:** una cuenta de moderación no puede hacer nada especial hasta tener verificación en dos pasos (Hito 4).
 - **Para el abogado:** el plazo de 30 días, la prueba mínima que se conserva, los datos del menor que ve el acudiente y la nueva versión de `/privacidad`.
+
+## Escena para oyentes (Hito 2, aprobado el 25 de diciembre de 2026)
+
+- **Un solo puerto:** el navegador solo habla con la web; `/api` se reenvía a la API (proxy de Next.js). También en producción, así la API no queda abierta a internet.
+- **Navegación:** barra inferior (Inicio · Explorar · Mi colección) con buscar, campana y perfil arriba; menú lateral desde 1280 px. Sin sesión: Inicio, Explorar y Entrar.
+- **Portada:** en producción sigue "Muy pronto" (variable `PORTADA`); la página también vive en `/muy-pronto`.
+- **Seis artistas de ejemplo** de Norte de Santander, marcados como ejemplo, con avatar de iniciales y fotos sin personas hasta tener fotos reales.
+- **Seguir o guardar sin cuenta** lleva a entrar y se completa al volver (se recuerda una hora, en el equipo).
+- **Feed cronológico** solo de los seguidos. Búsqueda con "¿Quisiste decir…?"; las búsquedas recientes solo quedan en el equipo.
+- **Menores de 14 a 17:** pueden comentar, solo con nombre de usuario. Sus playlists son siempre privadas. No se les muestra lo explícito.
+- **Contenido explícito:** exige cuenta de adulto con el ajuste activado; si no, la API no entrega ni el audio, ni el texto, ni la foto.
+- **Playlists:** nacen privadas. Las públicas muestran el nombre de usuario de quien las hizo y no se ofrecen a buscadores.
+- **Calidad de audio:** alta (AAC) o sin pérdida (FLAC). Con "Solo con wifi", si el navegador no dice qué conexión hay, suena en calidad alta y Ajustes lo explica.
+- **Límites:** 20 comentarios cada 10 minutos, 20 reportes por hora y 120 búsquedas por minuto.
+- **Módulo nuevo de la API:** `coleccion` (guardadas y playlists).
+- **Queda para el Hito 3:** crear publicaciones, contar escuchas ("Lo más escuchado") y que la calidad baje sola con mala conexión (necesita el worker). Las direcciones firmadas de R2 salen de `r2.cloudflarestorage.com`; servirlas desde un dominio propio con caché pide un Worker de Cloudflare.
+- **Para el abogado, además de lo anterior:** que los menores comenten en público y la nueva versión de `/privacidad`.
 
 ## Dos espacios separados: Escena (oyentes) y Escena Estudio (creadores) — decidido el 21 de diciembre de 2026
 
