@@ -54,6 +54,30 @@ describe('Base de datos de producción', () => {
     expect(typeof fila!.colores).toBe('object');
   });
 
+  it('el usuario de la API lee y escribe, pero no puede tocar las tablas', async () => {
+    await conexion.cerrar();
+    await base.exec('create role escena_api login');
+    await migrarBase(URL_BASE);
+    await base.exec('set role escena_api');
+    try {
+      await base.query('select * from usuarios');
+      await base.query('delete from limites');
+      for (const orden of [
+        'drop table limites',
+        'truncate limites',
+        'alter table limites add column x text',
+        'create table intrusa (x text)',
+        'create role otra',
+      ])
+        await expect(base.query(orden), orden).rejects.toThrow(
+          /permission denied|must be owner/,
+        );
+    } finally {
+      await base.exec('reset role');
+      conexion = abrirPostgres(URL_BASE, 1);
+    }
+  });
+
   it('la búsqueda y los valores repetidos funcionan igual', async () => {
     const r = (await conexion.db.execute(
       sql`select normalizar('Ñandú Cúcuta') as n`,

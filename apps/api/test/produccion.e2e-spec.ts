@@ -14,7 +14,7 @@ const COMPLETO = {
   NODE_ENV: 'production',
   WEB_ORIGIN: 'https://escena.example',
   SECRETO_SESIONES: 'x'.repeat(40),
-  URL_BASE_DATOS: 'postgres://app:clave@base.example/escena',
+  URL_BASE_DATOS: 'postgres://app:clave@base.example/escena?sslmode=require',
   R2_CUENTA: 'a'.repeat(32),
   R2_CLAVE_ID: 'b'.repeat(32),
   R2_CLAVE_SECRETA: 'c'.repeat(64),
@@ -57,6 +57,20 @@ describe('En producción', () => {
     })();
     expect(error).toContain('URL_BASE_DATOS');
     expect(error).not.toContain('secreta');
+  });
+
+  it('la base exige conexión cifrada y directa', () => {
+    const con = (URL_BASE_DATOS: string) => () =>
+      leerEntorno({ ...COMPLETO, URL_BASE_DATOS });
+    const base = 'postgres://app:clave@ep-rio-1';
+    expect(con(`${base}.neon.tech/e?sslmode=verify-full`)).not.toThrow();
+    for (const mala of [
+      `${base}.neon.tech/e`,
+      `${base}.neon.tech/e?sslmode=disable`,
+      `${base}.neon.tech/e?sslmode=require&uselibpqcompat=true`,
+      `${base}-pooler.neon.tech/e?sslmode=require`,
+    ])
+      expect(con(mala)).toThrow('URL_BASE_DATOS');
   });
 
   it('en desarrollo, un servicio a medias tampoco arranca', () => {
