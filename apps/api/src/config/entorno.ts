@@ -18,6 +18,15 @@ const origenRedLocalSchema = z
     /^http:\/\/(192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):\d{2,5}$/,
   );
 
+const VARIABLES_BASE = ['URL_BASE_DATOS'] as const;
+const VARIABLES_R2 = [
+  'R2_CUENTA',
+  'R2_CLAVE_ID',
+  'R2_CLAVE_SECRETA',
+  'R2_BUCKET',
+] as const;
+const VARIABLES_CORREO = ['RESEND_CLAVE', 'CORREO_REMITENTE'] as const;
+
 const entornoSchema = z
   .object({
     NODE_ENV: z
@@ -71,6 +80,35 @@ const entornoSchema = z
     CARPETA_DATOS: z.string().min(1).optional(),
     /** Si se pueden crear cuentas. En producción nace cerrado: el arranque es con invitación. */
     REGISTRO_ABIERTO: z.enum(['si', 'no']).optional(),
+    /** Postgres (Neon). Sin ella, en desarrollo se usa la base local. */
+    URL_BASE_DATOS: z.url({ protocol: /^postgres(ql)?$/ }).optional(),
+    /** Archivos y audio en Cloudflare R2. Las cuatro van juntas. */
+    R2_CUENTA: z
+      .string()
+      .regex(/^[0-9a-f]{32}$/)
+      .optional(),
+    R2_CLAVE_ID: z.string().min(16).optional(),
+    R2_CLAVE_SECRETA: z.string().min(32).optional(),
+    R2_BUCKET: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/)
+      .optional(),
+    /** Correos con Resend. Las dos van juntas. */
+    RESEND_CLAVE: z.string().startsWith('re_').optional(),
+    CORREO_REMITENTE: z.string().min(5).max(200).optional(),
+    /** Avisos de errores. Opcional: sin ella, los errores quedan en el registro. */
+    SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
+  })
+  .superRefine((e, ctx) => {
+    const exigir = (variables: readonly (keyof typeof e)[]) => {
+      for (const v of variables)
+        if (!e[v])
+          ctx.addIssue({ code: 'custom', path: [v], message: 'Falta.' });
+    };
+    // En producción hacen falta todos los servicios. En desarrollo, ninguno; pero si
+    // se empieza a configurar uno, se exige completo.
+    for (const grupo of [VARIABLES_BASE, VARIABLES_R2, VARIABLES_CORREO])
+      if (e.NODE_ENV === 'production' || grupo.some((v) => e[v])) exigir(grupo);
   })
   .refine(
     (e) => e.NODE_ENV !== 'production' || e.ORIGENES_DESARROLLO.length === 0,

@@ -1,9 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { drizzle as drizzlePostgres } from 'drizzle-orm/node-postgres';
+import { migrate as migrarPostgres } from 'drizzle-orm/node-postgres/migrator';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import pg from 'pg';
 import { soloDesarrollo } from '../comun/solo-desarrollo.js';
 import type { Entorno } from '../config/entorno.js';
 import { tomarCandado } from './candado.js';
@@ -33,7 +38,10 @@ export function abrirBaseLocal(entorno: Entorno): Promise<Conexion> {
       carpeta = join(entorno.CARPETA_DATOS, 'base');
     }
     try {
-      const cliente = await PGlite.create(carpeta);
+      const cliente = await PGlite.create({
+        dataDir: carpeta,
+        extensions: { pg_trgm, unaccent },
+      });
       const db = drizzle({ client: cliente });
       await migrate(db, { migrationsFolder: MIGRACIONES });
       return {
@@ -48,6 +56,51 @@ export function abrirBaseLocal(entorno: Entorno): Promise<Conexion> {
       throw e;
     }
   });
+}
+
+/**
+ * Postgres de verdad (Neon). No aplica migraciones: el usuario con el que corre la API
+ * no puede crear ni borrar tablas. Se aplican antes, con `migrarBase`.
+ */
+export function abrirPostgres(url: string, maximo = 10): Conexion {
+  const grupo = new pg.Pool({
+    connectionString: url,
+    max: maximo,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    // Ninguna consulta de Escena debería tardar tanto: así una mala no tumba la base.
+    statement_timeout: 15_000,
+  });
+  // Neon cierra conexiones quietas: sin esto, ese aviso apagaría la API.
+  grupo.on('error', () => undefined);
+  return {
+    db: drizzlePostgres({ client: grupo }) as unknown as BaseDatos,
+    cerrar: () => grupo.end(),
+  };
+}
+
+/** Un número cualquiera, siempre el mismo: identifica el candado de las migraciones. */
+const CANDADO_MIGRACIONES = 731_204_118;
+
+/** Aplica las migraciones que falten, una sola instancia a la vez. */
+export async function migrarBase(url: string): Promise<void> {
+  const cliente = new pg.Client({ connectionString: url });
+  await cliente.connect();
+  try {
+    await cliente.query('select pg_advisory_lock($1)', [CANDADO_MIGRACIONES]);
+    await migrarPostgres(drizzlePostgres({ client: cliente }), {
+      migrationsFolder: MIGRACIONES,
+    });
+  } finally {
+    await cliente.end(); // Al desconectarse, Postgres suelta el candado.
+  }
+}
+
+/** La base que corresponde: Postgres si está configurada; si no, la local. */
+export async function abrirBase(entorno: Entorno): Promise<Conexion> {
+  return entorno.URL_BASE_DATOS
+    ? abrirPostgres(entorno.URL_BASE_DATOS)
+    : abrirBaseLocal(entorno);
 }
 
 /** Código de Postgres cuando se repite un valor único. */

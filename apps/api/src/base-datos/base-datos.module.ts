@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
 import {
-  abrirBaseLocal,
+  abrirBase,
   BASE_DATOS,
   CONEXION,
   type Conexion,
@@ -19,7 +19,7 @@ import {
     {
       provide: CONEXION,
       inject: [ENTORNO],
-      useFactory: (entorno: Entorno) => abrirBaseLocal(entorno),
+      useFactory: (entorno: Entorno) => abrirBase(entorno),
     },
     {
       provide: BASE_DATOS,

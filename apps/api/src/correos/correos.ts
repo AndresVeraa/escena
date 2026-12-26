@@ -6,7 +6,7 @@ export type Correo = {
   boton?: { texto: string; url: string };
 };
 
-/** En desarrollo guarda en la bandeja; en producción lo hará Resend. */
+/** En desarrollo guarda en la bandeja; en producción lo hace Resend. */
 export interface EnviadorCorreos {
   enviar(correo: Correo): Promise<void>;
 }
