@@ -238,6 +238,11 @@ export const resultadoMedioSchema = z.discriminatedUnion('clase', [
 ]);
 export type ResultadoMedio = z.infer<typeof resultadoMedioSchema>;
 
+/** "Sigo aquí": mientras lo diga, nadie más toma ese trabajo. */
+export const latidoTrabajoSchema = z.strictObject({
+  intento: z.number().int(),
+});
+export type LatidoTrabajo = z.infer<typeof latidoTrabajoSchema>;
 export const trabajoListoSchema = z.strictObject({
   intento: z.number().int(),
   resultado: resultadoMedioSchema,

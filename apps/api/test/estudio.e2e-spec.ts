@@ -253,6 +253,8 @@ describe('Escena Estudio (e2e)', () => {
       expect(await servicio.tomar()).toBeNull();
       const luego = await servicio.tomar(new Date(Date.now() + 31 * 60_000));
       expect(luego!.intento).toBe(primero.intento + 1);
+      await expect(servicio.renovar(id, primero.intento)).rejects.toThrow();
+      await servicio.renovar(id, luego!.intento);
       await expect(
         servicio.fallar(id, { intento: primero.intento, motivo: 'interno' }),
       ).rejects.toThrow();

@@ -36,12 +36,14 @@ type AlTerminar = (db: BaseDatos, medio: Medio) => Promise<void>;
 const SUBIDAS: Regla = { maximo: 150, minutos: 24 * 60 };
 /** Espacio por creador, contando los originales. */
 const ESPACIO_MAXIMO = 10 * 1024 ** 3;
-/** Si el worker se apaga a mitad de camino, otro toma el trabajo después de esto. */
-const RESERVA_MINUTOS = 30;
+/** El worker avisa cada minuto que sigue ahí. Si se apaga, el trabajo se libera solo. */
+const RESERVA_MINUTOS = 5;
 const INTENTOS_MAXIMOS = 3;
 const SIN_USO_HORAS = 72;
 
 const noExiste = () => new NotFoundException('No encontramos ese archivo.');
+const perdido = () =>
+  new ConflictException('Ese trabajo ya no está reservado.');
 const original = (id: string) => `medios/${id}/original.bin`;
 
 @Injectable()
@@ -52,7 +54,7 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
-    @Inject(REPORTE_ERRORES) reporte: ReporteErrores,
+    @Inject(REPORTE_ERRORES) private readonly reporte: ReporteErrores,
     private readonly limites: Limites,
   ) {
     this.limpieza = new TareaPeriodica(
@@ -361,11 +363,52 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
     await this.cerrarTrabajo(id, intento, { estado: 'lista', resultado });
   }
 
+  async renovar(id: string, intento: number, ahora = new Date()) {
+    const [m] = await this.db
+      .update(medios)
+      .set({
+        reservadoHasta: new Date(ahora.getTime() + RESERVA_MINUTOS * 60_000),
+      })
+      .where(this.reservado(id, intento))
+      .returning({ id: medios.id });
+    if (!m) throw perdido();
+  }
+
   async fallar(id: string, { intento, motivo }: TrabajoFallido): Promise<void> {
+    if (motivo === 'interno') {
+      // No fue culpa del archivo (se cortó la red, faltó disco): se intenta otra vez.
+      const [otraVez] = await this.db
+        .update(medios)
+        .set({
+          estado: 'pendiente',
+          reservadoHasta: null,
+          actualizado: new Date(),
+        })
+        .where(
+          and(
+            this.reservado(id, intento),
+            lt(medios.intentos, INTENTOS_MAXIMOS),
+          ),
+        )
+        .returning({ id: medios.id });
+      if (otraVez) return;
+      this.reporte.capturar(new Error('Un archivo no se pudo procesar.'), {
+        metodo: 'TAREA',
+        ruta: 'worker',
+      });
+    }
     await this.cerrarTrabajo(id, intento, {
       estado: 'error',
       error: FALLOS_MEDIO[motivo],
     });
+  }
+
+  private reservado(id: string, version: number) {
+    return and(
+      eq(medios.id, id),
+      eq(medios.estado, 'procesando'),
+      eq(medios.version, version),
+    );
   }
 
   private async cerrarTrabajo(
@@ -378,16 +421,10 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
       const [m] = await tx
         .update(medios)
         .set({ ...cambios, reservadoHasta: null, actualizado: new Date() })
-        .where(
-          and(
-            eq(medios.id, id),
-            eq(medios.estado, 'procesando'),
-            eq(medios.version, version),
-          ),
-        )
+        .where(this.reservado(id, version))
         .returning();
       // Otro worker ya lo tomó, o la persona lo borró mientras tanto.
-      if (!m) throw new ConflictException('Ese trabajo ya no está reservado.');
+      if (!m) throw perdido();
       for (const oyente of this.oyentes) await oyente(tx, m);
     });
   }

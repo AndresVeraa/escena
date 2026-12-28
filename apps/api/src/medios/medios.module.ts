@@ -20,11 +20,13 @@ import {
 import type { Request, Response } from 'express';
 import {
   idSchema,
+  latidoTrabajoSchema,
   nuevoMedioSchema,
   trabajoFallidoSchema,
   trabajoListoSchema,
   type ConId,
   type EstadoDeMedio,
+  type LatidoTrabajo,
   type NuevoMedio,
   type Subida,
   type Trabajo,
@@ -116,6 +118,15 @@ export class TrabajosController {
     const trabajo = await this.medios.tomar();
     if (trabajo) return trabajo;
     respuesta.status(HttpStatus.NO_CONTENT);
+  }
+
+  @Post(':id/sigo')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sigo(
+    @Param({ schema: idSchema }) { id }: ConId,
+    @Body({ schema: latidoTrabajoSchema }) { intento }: LatidoTrabajo,
+  ): Promise<void> {
+    return this.medios.renovar(id, intento);
   }
 
   @Post(':id/listo')
