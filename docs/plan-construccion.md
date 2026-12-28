@@ -71,12 +71,14 @@ La meta no es una demo local: es una plataforma que se lanza. Lo local es solo p
 Cuando los hitos 1 a 4 estén listos:
 
 1. Crear las cuentas (Neon, Cloudflare R2, Resend, Railway) y cargar las variables de entorno.
-2. **Ambiente de prueba ("staging")** en Railway con datos de la semilla, para que los artistas de Cúcuta lo prueben.
-3. Revisión legal (abogado): privacidad, términos, flujo de menores, contenido explícito, sets de DJ.
+2. **Ambiente de prueba ("staging")** en Railway, para que los artistas de Cúcuta lo prueben. Sin la semilla: trae cuentas con una contraseña conocida y solo funciona en la base local. Los artistas entran con cuentas reales y código de fundador.
+3. Revisión legal (abogado): privacidad, términos, flujo de menores, contenido explícito, sets de DJ, y moderación (plazos, prueba y denuncia de contenido sexual con menores).
 4. Prueba de carga básica, copia de seguridad y restauración de la base.
 5. Dominio, HTTPS, HSTS y correo de contacto real.
 6. Revisión completa contra OWASP Top 10.
-7. Abrir: "Muy pronto" con la lista de espera, y luego el lanzamiento con los artistas fundadores.
+7. **Prueba de penetración hecha por una persona experta, antes de abrir al público.** Sobre el ambiente de prueba, con permiso por escrito y sin datos reales. No se abre hasta corregir lo grave y que esa persona lo vuelva a comprobar.
+8. **Documento `docs/como-esta-protegido.md`:** explica en lenguaje sencillo cómo están protegidos el inicio de sesión, los permisos, los mensajes y los datos de menores. Ya hay una primera versión; se actualiza con lo que encuentre la prueba.
+9. Abrir: "Muy pronto" con la lista de espera, y luego el lanzamiento con los artistas fundadores.
 
 La app móvil (Expo) llega en la fase 4 y usa la misma API, así que todo lo que se construye ahora le sirve.
 

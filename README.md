@@ -40,6 +40,7 @@ pnpm dev
 - Web: http://localhost:3000 · API: http://localhost:3001
 - La base de datos vive en la carpeta `.escena` de tu usuario, fuera del repositorio. La primera vez se crea sola con datos de prueba.
 - Los correos no se envían: se ven en http://localhost:3000/dev/correos
+- `pnpm moderadores` da el permiso de administración a una cuenta (con la API apagada). Después se entra por `/moderacion`.
 - `pnpm semilla` vuelve a cargar los datos de prueba. Detén antes `pnpm dev`: solo un programa puede usar la base a la vez. Las cuentas de prueba están en `apps/api/src/semilla/semilla.ts`.
 
 ## Cómo vamos a trabajar

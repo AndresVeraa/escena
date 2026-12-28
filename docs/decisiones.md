@@ -206,7 +206,7 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 ## Escena Estudio (Hito 3, aprobado el 28 de diciembre de 2026)
 
 - **Creadores solo desde los 18 años** en el lanzamiento: el acudiente solo autorizó una cuenta de oyente, y publicar música implica derechos de autor.
-- **Verificación:** quien se registra con un **código de fundador válido queda verificado automáticamente**, porque lo invita Escena. Los demás esperan a que los verifique moderación. Mientras no haya panel (Hito 4), se aprueba y se crean códigos con un comando en el computador.
+- **Verificación:** quien se registra con un **código de fundador válido queda verificado automáticamente**, porque lo invita Escena. Los demás esperan a que los verifique moderación. Se aprueba y se crean códigos en el panel de moderación, o con un comando en el computador.
 - **Creador sin verificar:** prepara todo en borrador; su perfil y su música solo son públicos al verificarlo.
 - **Al borrar una cuenta, sus mensajes desaparecen también para la otra persona.** Si una conversación fue reportada, se guarda una copia solo de lo reportado (para revisar con el abogado).
 - **Publicaciones:** texto, foto, nota de voz y adelanto de canción. El video queda para después.
@@ -227,6 +227,28 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 - **Worker:** otro servicio en Railway, con ffmpeg y el mismo `SECRETO_WORKER` de la API, por la red privada.
 - **Formularios:** el navegador nunca los envía por su cuenta (`form-action 'none'` en la CSP). Antes, pulsar "Entrar" sin que la página terminara de cargar dejaba la contraseña en la dirección.
 - **Para el abogado, además de lo anterior:** los textos de derechos de autor (música, sets y perfil de creador), la copia de las conversaciones reportadas y la nueva versión de `/privacidad`.
+
+## Moderación (Hito 4, aprobado el 28 de diciembre de 2026)
+
+- **Suspensiones:** 7 días, 30 días o indefinida. La música y el perfil se ocultan, no se borran. La persona puede entrar solo para ver el motivo, descargar sus datos o eliminar la cuenta.
+- **Contenido sexual con menores:** se oculta con el primer reporte y solo administración lo ve y lo decide. Si se confirma, la prueba no se borra hasta definir el plazo con el abogado.
+- **Apelaciones:** 15 días y una sola vez, desde un enlace del correo, aunque la cuenta esté suspendida. La revisa otra persona si la hay; si no, se permite y queda anotado.
+- **Quién hace qué:** moderación atiende reportes, apelaciones y verificaciones. Administración, además, ve las solicitudes de menores, pone suspensiones indefinidas y nombra al equipo.
+- **Conservación:** los casos cerrados y sus copias se borran a los 6 meses.
+- **Nadie de moderación puede descargar ni guardar copias** de lo reportado fuera de lo que el sistema conserva como prueba.
+- **Sin filtros automáticos ni inteligencia artificial:** todo lo decide una persona.
+
+### Cómo quedó construido
+
+- **Primera cuenta de administración:** `pnpm moderadores administrador correo`, con la API apagada. Las demás de moderación se nombran en el panel (`/moderacion`), con la contraseña de quien nombra.
+- **Dos pasos obligatorios,** con una app de códigos y 10 códigos de respaldo. Para moderar hay que haber entrado en las últimas 12 horas.
+- **Una cuenta de creador no puede moderar:** quien haga las dos cosas usa dos cuentas.
+- **Ver una foto o escuchar un audio reportado** solo funciona dentro del panel, sin descarga, y queda anotado. No impide una foto a la pantalla. En el celular por la red local (`http://192…`) no abre, porque exige una conexión segura.
+- **Derechos de autor:** el correo invita a responder si la obra es propia o hay permiso.
+- **Reportes falsos:** si a una persona ya le descartaron reportes graves, los suyos dejan de ocultar solos.
+- **Las medidas se guardan mientras exista la cuenta.** Quien borra su cuenta y crea otra empieza de cero: no guardamos datos para perseguirlo.
+- **Registro de acciones:** la base rechaza cambiarlo o borrarlo. Las notas internas no deben llevar datos personales.
+- **Para el abogado, además de lo anterior:** los 15 días, los 6 meses, cuánto conservar y a quién denunciar el contenido sexual con menores, y la nueva versión de `/privacidad`.
 
 ## Costos estimados
 
