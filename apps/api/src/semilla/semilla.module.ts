@@ -7,6 +7,7 @@ import {
 import { ALMACEN, type Almacen } from '../archivos/almacen.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
+import { semillaPermitida } from './permitida.js';
 import { faltanEjemplos, sembrar } from './semilla.js';
 
 /** En desarrollo, la primera vez que arranca la API ya hay artistas que ver. */
@@ -19,7 +20,7 @@ export class SemillaModule implements OnApplicationBootstrap {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    if (this.entorno.NODE_ENV !== 'development') return;
+    if (!semillaPermitida(this.entorno)) return;
     if (!(await faltanEjemplos(this.db))) return;
     await sembrar(this.db, this.almacen);
     new Logger('Semilla').log('Se agregaron los datos de ejemplo.');
