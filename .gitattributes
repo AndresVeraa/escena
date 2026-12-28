@@ -1,6 +1,9 @@
 # Un solo formato de salto de línea (LF) para todo el proyecto
 * text=auto eol=lf
 
+# Los .bat de Windows necesitan CRLF para funcionar bien
+*.bat text eol=crlf
+
 # Archivos binarios: Git no los toca
 *.webp binary
 *.png binary
