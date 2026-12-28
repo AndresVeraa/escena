@@ -68,6 +68,8 @@ La meta no es una demo local: es una plataforma que se lanza. Lo local es solo p
 
 ## 4. Hito 5 · Lanzamiento
 
+Plan detallado (propuesto, por aprobar): `docs/hito-5.md`. Temas legales: `docs/para-el-abogado.md`.
+
 Cuando los hitos 1 a 4 estén listos:
 
 1. Crear las cuentas (Neon, Cloudflare R2, Resend, Railway) y cargar las variables de entorno.
