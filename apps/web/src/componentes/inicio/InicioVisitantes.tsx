@@ -89,6 +89,12 @@ export async function InicioVisitantes() {
               Empezamos en Cúcuta y Norte de Santander. Por ahora, los artistas
               entran con invitación.
             </p>
+            <Link
+              href="/estudio/solicitud"
+              className={`self-start ${CLASE_ENLACE_SUAVE}`}
+            >
+              Hago música
+            </Link>
           </div>
         </Seccion>
 

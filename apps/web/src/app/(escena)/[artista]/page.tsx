@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import {
   comunidadArtistaSchema,
+  extrasPerfilSchema,
   slugArtistaSchema,
   type ArtistaPublico,
 } from '@escena/tipos';
@@ -13,10 +15,13 @@ import {
   LoNuevo,
   TituloSeccion,
 } from '@/componentes/perfil/MusicaArtista';
+import { ContarVisita, Sets } from '@/componentes/perfil/Extras';
 import { ListaFechas } from '@/componentes/perfil/ListaFechas';
+import { ListaCanciones } from '@/componentes/canciones/FilaCancion';
 import { FondoArtista } from '@/componentes/navegacion/FondoArtista';
 import { ListaPublicaciones } from '@/componentes/social/ListaPublicaciones';
 import { ReportarArtista } from '@/componentes/social/ReportarArtista';
+import { CLASE_ENLACE_SUAVE, IconoMaletin } from '@/componentes/ui';
 import { proximas } from '@/lib/fechas';
 import { buscarArtista, pedirApi } from '@/lib/servidor';
 
@@ -56,15 +61,29 @@ export default async function PerfilArtista({
   params,
 }: PageProps<'/[artista]'>) {
   const artista = await artistaDeLaRuta(params);
-  const comunidad = await pedirApi(
-    `/comunidad/${artista.id}`,
-    comunidadArtistaSchema,
-  );
+  const [comunidad, extras] = await Promise.all([
+    pedirApi(`/comunidad/${artista.id}`, comunidadArtistaSchema),
+    pedirApi(`/artistas/${artista.slug}/extras`, extrasPerfilSchema),
+  ]);
   const fechas = proximas(artista.fechas);
+  const esDj = artista.roles.includes('dj');
+  const seccionFechas = (
+    <section aria-labelledby="titulo-fechas" className="flex flex-col gap-2">
+      <TituloSeccion id="titulo-fechas">Fechas</TituloSeccion>
+      {fechas.length === 0 ? (
+        <p className="text-texto-secundario">
+          No hay fechas anunciadas por ahora.
+        </p>
+      ) : (
+        <ListaFechas fechas={fechas} />
+      )}
+    </section>
+  );
 
   return (
     <div className="relative isolate flex flex-1 flex-col pb-12">
       <FondoArtista colores={artista.colores} />
+      <ContarVisita id={artista.id} />
       <EncabezadoPerfil
         artista={artista}
         seguidores={comunidad?.seguidores ?? 0}
@@ -76,23 +95,40 @@ export default async function PerfilArtista({
         className="outline-none mx-auto grid w-full max-w-6xl gap-12 px-4 pt-10 md:px-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-16"
       >
         <div className="flex min-w-0 flex-col gap-12">
+          {/* A un DJ lo buscan primero por dónde toca. */}
+          {esDj && seccionFechas}
+          {extras && extras.sets.length > 0 && (
+            <section
+              aria-labelledby="titulo-sets"
+              className="flex flex-col gap-4"
+            >
+              <TituloSeccion id="titulo-sets">Sets</TituloSeccion>
+              <Sets sets={extras.sets} />
+            </section>
+          )}
           <LoNuevo artista={artista} />
-          <CancionesArtista artista={artista} />
+          {/* Quien solo produce o mezcla no necesita un "sin canciones". */}
+          {(artista.lanzamientos.length > 0 ||
+            artista.roles.includes('artista')) && (
+            <CancionesArtista artista={artista} />
+          )}
           <Discografia artista={artista} />
-
-          <section
-            aria-labelledby="titulo-fechas"
-            className="flex flex-col gap-2"
-          >
-            <TituloSeccion id="titulo-fechas">Fechas</TituloSeccion>
-            {fechas.length === 0 ? (
+          {extras && extras.producciones.length > 0 && (
+            <section
+              aria-labelledby="titulo-producciones"
+              className="flex flex-col gap-2"
+            >
+              <TituloSeccion id="titulo-producciones">
+                Producciones
+              </TituloSeccion>
               <p className="text-texto-secundario">
-                No hay fechas anunciadas por ahora.
+                Canciones de otros artistas en las que trabajó.
               </p>
-            ) : (
-              <ListaFechas fechas={fechas} />
-            )}
-          </section>
+              <ListaCanciones canciones={extras.producciones} />
+            </section>
+          )}
+
+          {!esDj && seccionFechas}
 
           {comunidad && comunidad.publicaciones.elementos.length > 0 && (
             <section
@@ -121,7 +157,11 @@ export default async function PerfilArtista({
               className="hidden flex-col gap-4 xl:flex"
             >
               <TituloSeccion id="titulo-escucha-en">Escucha en</TituloSeccion>
-              <EnlacesPlataformas enlaces={artista.enlaces} conNombre />
+              <EnlacesPlataformas
+                enlaces={artista.enlaces}
+                artistaId={artista.id}
+                conNombre
+              />
             </section>
           )}
           <section
@@ -150,6 +190,13 @@ export default async function PerfilArtista({
                 </dl>
               </div>
             </div>
+            <Link
+              href={`/estudio/creadores/${artista.slug}`}
+              className={`self-start ${CLASE_ENLACE_SUAVE}`}
+            >
+              <IconoMaletin />
+              Para creadores y organizadores
+            </Link>
             <ReportarArtista id={artista.id} />
           </section>
         </aside>

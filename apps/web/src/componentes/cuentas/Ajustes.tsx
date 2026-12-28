@@ -27,12 +27,14 @@ import {
   IconoDisco,
   IconoEscudo,
   IconoExterno,
+  IconoMusica,
   IconoPersona,
   Interruptor,
 } from '@/componentes/ui';
 import { llamarApi } from '@/lib/api';
 import { useMiCuenta } from '@/lib/cuenta';
 import { validar } from '@/lib/formularios';
+import { useSesion } from '@/lib/sesion';
 import {
   CerrarSesion,
   DescargarDatos,
@@ -49,6 +51,7 @@ const guardar = (cuerpo: object) =>
 
 export function Ajustes({ version }: { version: string }) {
   const router = useRouter();
+  const { estudio } = useSesion();
   const { cuenta, setCuenta, error, recargar } = useMiCuenta('/ajustes');
   // El nombre y lo explícito también se usan en el resto de la web.
   const alGuardar = (nueva: MiCuenta) => {
@@ -94,6 +97,26 @@ export function Ajustes({ version }: { version: string }) {
         <Fila icono={<IconoCandado />} titulo="Contraseña">
           <CambiarContrasena />
         </Fila>
+        {!cuenta.esMenor && (
+          <Link
+            href={estudio ? '/estudio' : '/estudio/solicitud'}
+            className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-texto/6"
+          >
+            <IconoMusica className="size-5 shrink-0" />
+            <span>
+              <span className="block font-semibold">
+                {estudio
+                  ? 'Ir a Escena Estudio'
+                  : 'Solicitar cuenta de creador'}
+              </span>
+              {!estudio && (
+                <span className="block text-texto-secundario">
+                  Para artistas, productores, beatmakers y DJs. Es gratis.
+                </span>
+              )}
+            </span>
+          </Link>
+        )}
       </Grupo>
 
       <Grupo titulo="Reproductor">

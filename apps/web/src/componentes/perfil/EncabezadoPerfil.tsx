@@ -11,6 +11,7 @@ import {
 } from '@/componentes/ui';
 import { AccionesBarra } from '@/componentes/navegacion/Marco';
 import { BotonSeguir } from '@/componentes/social/Marcas';
+import { SolicitarFecha } from '@/componentes/social/SolicitarFecha';
 import { useSesion } from '@/lib/sesion';
 import { reducirMovimiento, RESORTES } from '@/lib/resorte';
 import { useResorte } from '@/lib/useResorte';
@@ -187,6 +188,12 @@ export function EncabezadoPerfil({
         </div>
 
         <div className="mx-auto flex max-w-6xl flex-col items-start gap-4 px-4 md:px-6">
+          {artista.sinVerificar && (
+            <p className="rounded-md border border-accion/60 bg-accion/10 px-4 py-3">
+              Así se verá tu perfil. Por ahora solo lo ves tú: será público
+              cuando quede verificado.
+            </p>
+          )}
           {artista.biografiaCorta && (
             <p className="max-w-prose text-texto-secundario">
               {artista.biografiaCorta}
@@ -196,6 +203,7 @@ export function EncabezadoPerfil({
             <BotonEscuchar artista={artista} />
             <BotonSeguir artista={artista} />
             <BotonDinamico artista={artista} />
+            {artista.recibeFechas && <SolicitarFecha artista={artista} />}
             {/* Si el botón elegido por el artista ya es Compartir, no se repite. */}
             {compartirEnFila && (
               <BotonCompartir
@@ -206,7 +214,11 @@ export function EncabezadoPerfil({
               />
             )}
           </div>
-          <EnlacesPlataformas enlaces={artista.enlaces} className="xl:hidden" />
+          <EnlacesPlataformas
+            enlaces={artista.enlaces}
+            artistaId={artista.id}
+            className="xl:hidden"
+          />
         </div>
       </section>
     </>

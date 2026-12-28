@@ -1,5 +1,8 @@
+'use client';
+
 import { NOMBRES_PLATAFORMAS, type ArtistaPublico } from '@escena/tipos';
 import { IconoPlataforma, unirClases } from '@/componentes/ui';
+import { llamarApi } from '@/lib/api';
 
 /**
  * Enlaces a las plataformas del artista, en blanco monocromo.
@@ -7,10 +10,13 @@ import { IconoPlataforma, unirClases } from '@/componentes/ui';
  */
 export function EnlacesPlataformas({
   enlaces,
+  artistaId,
   conNombre = false,
   className,
 }: {
   enlaces: ArtistaPublico['enlaces'];
+  /** Para sumarle el clic en sus estadísticas (sin guardar quién fue). */
+  artistaId?: string;
   conNombre?: boolean;
   className?: string;
 }) {
@@ -25,6 +31,12 @@ export function EnlacesPlataformas({
               href={url}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                artistaId &&
+                void llamarApi('POST', `/comunidad/${artistaId}/clic`, {
+                  cuerpo: { plataforma },
+                })
+              }
               aria-label={
                 conNombre ? undefined : `${nombre} (se abre en otra pestaña)`
               }

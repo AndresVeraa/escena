@@ -87,7 +87,7 @@ export function Notificaciones({ inicial }: { inicial: PaginaNotificaciones }) {
                   {!n.leida && <span className="sr-only">Sin leer. </span>}
                   <span className={n.leida ? 'text-texto-secundario' : ''}>
                     <strong className="font-semibold text-texto">
-                      {n.quien}
+                      {n.tipo === 'creador-verificado' ? 'Escena' : n.quien}
                     </strong>{' '}
                     {QUE_HIZO[n.tipo]}
                     {n.detalle && (

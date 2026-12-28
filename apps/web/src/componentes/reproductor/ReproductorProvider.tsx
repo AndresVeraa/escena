@@ -62,8 +62,12 @@ type EstadoReproductor = {
 };
 
 type AccionesReproductor = {
-  /** Reemplaza la cola y empieza a sonar la canción `indice`. */
-  reproducir: (cola: CancionEnCola[], indice?: number) => void;
+  /** Reemplaza la cola y empieza a sonar la canción `indice`, desde el segundo pedido. */
+  reproducir: (
+    cola: CancionEnCola[],
+    indice?: number,
+    segundos?: number,
+  ) => void;
   /** Reproduce una canción de la lista; si ya es la que suena, la pausa o la sigue. */
   tocarDeLista: (cola: CancionEnCola[], cancionId: string) => void;
   alternar: () => void;
@@ -359,7 +363,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   ]);
 
   const reproducir = useCallback(
-    (lista: CancionEnCola[], desde = 0) => {
+    (lista: CancionEnCola[], desde = 0, segundos = 0) => {
       const elegida = lista[Math.min(Math.max(desde, 0), lista.length - 1)];
       if (!elegida) return;
       // Las que no puede escuchar no entran a la cola.
@@ -386,6 +390,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
         if (intencionRef.current !== 'sonar') pedirSonido();
       } else {
         // El efecto de arriba la carga y la hace sonar.
+        inicioPendiente.current = segundos;
         fijarIntencion('sonar');
       }
     },

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Publicacion } from '@escena/tipos';
 import {
@@ -9,6 +10,7 @@ import {
   CLASE_BOTON_ICONO,
   Dialogo,
   IconoBandera,
+  IconoBasura,
   IconoCandado,
   IconoComentario,
   IconoCompartir,
@@ -82,10 +84,26 @@ export function TarjetaPublicacion({
   /** En su propia página: sin enlace a los comentarios, que están debajo. */
   abierta?: boolean;
 }) {
-  const { exigirCuenta, avisar, explicarBloqueo } = useSesion();
-  const [dialogo, setDialogo] = useState<'menu' | 'reportar' | null>(null);
+  const router = useRouter();
+  const { exigirCuenta, avisar, explicarBloqueo, estudio } = useSesion();
+  const mia = estudio?.id === p.artista.id;
+  const [dialogo, setDialogo] = useState<'menu' | 'reportar' | 'borrar' | null>(
+    null,
+  );
+  const [borrada, setBorrada] = useState(false);
   const ruta = `/publicaciones/${p.id}`;
   const cerrar = () => setDialogo(null);
+
+  async function borrar() {
+    const r = await llamarApi('DELETE', `/estudio/publicaciones/${p.id}`);
+    if (!r.ok) return avisar(r.mensaje);
+    cerrar();
+    avisar('Publicación eliminada');
+    setBorrada(true);
+    if (abierta) router.replace(`/${p.artista.slug}`);
+    router.refresh();
+  }
+  if (borrada) return null;
 
   async function alCompartir() {
     const aviso = await compartir({
@@ -223,16 +241,42 @@ export function TarjetaPublicacion({
             >
               Compartir
             </OpcionMenu>
-            <OpcionMenu
-              icono={<IconoBandera />}
-              onClick={() => {
-                cerrar();
-                if (exigirCuenta()) setDialogo('reportar');
-              }}
-            >
-              Reportar
-            </OpcionMenu>
+            {mia ? (
+              <OpcionMenu
+                icono={<IconoBasura />}
+                onClick={() => setDialogo('borrar')}
+              >
+                Eliminar
+              </OpcionMenu>
+            ) : (
+              <OpcionMenu
+                icono={<IconoBandera />}
+                onClick={() => {
+                  cerrar();
+                  if (exigirCuenta()) setDialogo('reportar');
+                }}
+              >
+                Reportar
+              </OpcionMenu>
+            )}
           </ul>
+        </Dialogo>
+      )}
+      {dialogo === 'borrar' && (
+        <Dialogo titulo="¿Eliminar la publicación?" alCerrar={cerrar}>
+          <div className="flex flex-col gap-4">
+            <p>También se borran sus comentarios. No se puede deshacer.</p>
+            <Boton
+              variante="secundario"
+              icono={<IconoBasura />}
+              onClick={() => void borrar()}
+            >
+              Eliminar
+            </Boton>
+            <Boton variante="suave" onClick={cerrar}>
+              Cancelar
+            </Boton>
+          </div>
         </Dialogo>
       )}
       {dialogo === 'reportar' && (

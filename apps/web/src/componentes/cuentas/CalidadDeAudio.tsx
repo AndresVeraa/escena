@@ -24,7 +24,8 @@ export function CalidadDeAudio() {
     {
       valor: 'alta',
       texto: 'Calidad alta',
-      detalle: 'Suena muy bien y gasta menos datos.',
+      detalle:
+        'Suena muy bien y gasta menos datos. Baja sola si tu conexión está muy lenta.',
     },
     {
       valor: 'sin-perdida',

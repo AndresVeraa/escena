@@ -108,7 +108,7 @@ export function TarjetaBeat({
             </a>
           ) : (
             <Link
-              href={`/estudio/mensajes/con/${b.creador.id}`}
+              href={`/estudio/mensajes/escribir/${b.creador.id}`}
               className={CLASE_ENLACE_SUAVE}
             >
               <IconoMensaje />

@@ -116,7 +116,11 @@ export default async function PaginaCancion({ params }: Props) {
             )}
             {enlaces.length > 0 && (
               <Seccion titulo="Escucha en">
-                <EnlacesPlataformas enlaces={enlaces} conNombre />
+                <EnlacesPlataformas
+                  enlaces={enlaces}
+                  artistaId={artista.id}
+                  conNombre
+                />
               </Seccion>
             )}
           </div>
