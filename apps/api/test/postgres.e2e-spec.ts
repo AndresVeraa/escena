@@ -11,7 +11,13 @@ import {
 } from '../src/base-datos/base-datos.js';
 import { esValorRepetido } from '../src/base-datos/base-datos.js';
 import { artistas } from '../src/catalogo/tablas.js';
+import { CasosService } from '../src/moderacion/casos.service.js';
 import { sembrar } from '../src/semilla/semilla.js';
+
+type DependenciasDeCasos =
+  ConstructorParameters<typeof CasosService> extends [unknown, ...infer R]
+    ? R
+    : never;
 
 /**
  * La conexión de producción (el cliente `pg` que se usa con Neon) contra un Postgres
@@ -99,5 +105,14 @@ describe('Base de datos de producción', () => {
         (e: unknown) => e,
       );
     expect(esValorRepetido(repetido, 'artistas_slug_unique')).toBe(true);
+  });
+
+  it('las tareas de moderación corren igual con el cliente de producción', async () => {
+    const casos = new CasosService(
+      conexion.db,
+      ...([] as unknown as DependenciasDeCasos),
+    );
+    await expect(casos.levantarVencidas()).resolves.toBeUndefined();
+    await expect(casos.borrarViejos()).resolves.toBeUndefined();
   });
 });

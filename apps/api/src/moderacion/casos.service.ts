@@ -611,7 +611,7 @@ const sobreQue = (c: Pick<Caso, 'tipo' | 'titulo'>): string =>
     : c.tipo === 'solicitud-fecha'
       ? 'una solicitud de fecha'
       : c.tipo === 'comentario'
-        ? 'un comentario tuyo'
+        ? 'un comentario'
         : `${NOMBRES_TIPO[c.tipo].toLowerCase()}: «${c.titulo}»`;
 
 const dia = (f: Date) =>
