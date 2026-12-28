@@ -6,6 +6,12 @@ import type {
   Publicacion,
 } from '@escena/tipos';
 import { ALMACEN, direccionDe, type Almacen } from '../archivos/almacen.js';
+import {
+  archivosDe,
+  sinNulos,
+  type ConModeracion,
+  type Moderable,
+} from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import { MusicaService } from '../catalogo/musica.service.js';
@@ -17,6 +23,7 @@ import { MediosService } from '../medios/medios.service.js';
 import { avisarSeguidores } from './notificaciones.service.js';
 import {
   comentarios,
+  notificaciones,
   publicaciones,
   reaccionesPublicaciones,
   seguidos,
@@ -30,7 +37,7 @@ export const publicacionNoExiste = () =>
   new NotFoundException('No encontramos esta publicación.');
 
 @Injectable()
-export class PublicacionesService {
+export class PublicacionesService implements ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
@@ -73,6 +80,7 @@ export class PublicacionesService {
       .where(
         and(
           donde,
+          eq(publicaciones.oculta, false),
           antesDe(antes, publicaciones.fecha, publicaciones.id),
           lector.esMenor ? eq(publicaciones.explicita, false) : undefined,
         ),
@@ -97,7 +105,7 @@ export class PublicacionesService {
     const [fila] = await this.db
       .select()
       .from(publicaciones)
-      .where(eq(publicaciones.id, id));
+      .where(and(eq(publicaciones.id, id), eq(publicaciones.oculta, false)));
     if (!fila || seOculta(fila.explicita, lector)) throw publicacionNoExiste();
     return fila;
   }
@@ -132,7 +140,14 @@ export class PublicacionesService {
           await this.db
             .select({ id: tabla.publicacionId, n: count() })
             .from(tabla)
-            .where(inArray(tabla.publicacionId, ids))
+            .where(
+              and(
+                inArray(tabla.publicacionId, ids),
+                tabla === comentarios
+                  ? eq(comentarios.oculto, false)
+                  : undefined,
+              ),
+            )
             .groupBy(tabla.publicacionId)
         ).map((f) => [f.id, f.n]),
       );
@@ -293,7 +308,45 @@ export class PublicacionesService {
     const [fila] = await this.db
       .select({ explicita: publicaciones.explicita })
       .from(publicaciones)
-      .where(eq(publicaciones.id, id));
+      .where(and(eq(publicaciones.id, id), eq(publicaciones.oculta, false)));
     return fila !== undefined && !seOculta(fila.explicita, lector);
+  }
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [p] = await this.db
+      .select()
+      .from(publicaciones)
+      .where(eq(publicaciones.id, id));
+    if (!p) return null;
+    const a = await this.perfiles.porId(p.artistaId);
+    return {
+      autorId: a?.usuarioId ?? null,
+      titulo: `Publicación de ${a?.nombre ?? 'un creador'}`,
+      texto: [p.texto, p.audioTitulo, p.fotoDescripcion]
+        .filter(Boolean)
+        .join('\n'),
+      ruta: `/publicaciones/${p.id}`,
+      explicito: p.explicita,
+      oculto: p.oculta,
+      archivos: archivosDe(['imagen', p.fotoUrl], ['audio', p.audioUrl]),
+      medios: sinNulos([p.fotoId, p.audioId]),
+    };
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto, explicito }: { oculto?: boolean; explicito?: boolean },
+  ): Promise<void> {
+    if (oculto === undefined && explicito === undefined) return;
+    await db
+      .update(publicaciones)
+      .set({ oculta: oculto, explicita: explicito })
+      .where(eq(publicaciones.id, id));
+    // Los avisos que ya salieron llevaban un pedazo del texto.
+    if (oculto)
+      await db
+        .delete(notificaciones)
+        .where(eq(notificaciones.publicacionId, id));
   }
 }

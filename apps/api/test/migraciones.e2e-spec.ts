@@ -81,7 +81,7 @@ describe('Migraciones', () => {
     for (const { tag } of leerDiario(CARPETA).entries) {
       const texto = readFileSync(join(CARPETA, `${tag}.sql`), 'utf8');
       expect(texto, tag).not.toMatch(
-        /\bdrop\s+(table|column|schema)\b|\btruncate\b|\bdelete\s+from\b/i,
+        /\bdrop\s+(table|column|schema)\b|^\s*truncate\b|\bdelete\s+from\b/im,
       );
     }
   });

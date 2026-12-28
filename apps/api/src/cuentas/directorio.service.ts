@@ -21,6 +21,7 @@ export class DirectorioService {
         and(
           inArray(usuarios.id, [...new Set(ids)]),
           eq(usuarios.estado, 'activa'),
+          eq(usuarios.suspendida, false),
         ),
       );
     return new Map(filas.map((f) => [f.id, f.nombre]));
@@ -31,7 +32,22 @@ export class DirectorioService {
     const [fila] = await this.db
       .select({ correo: usuarios.email })
       .from(usuarios)
-      .where(and(eq(usuarios.id, usuarioId), eq(usuarios.estado, 'activa')));
+      .where(
+        and(
+          eq(usuarios.id, usuarioId),
+          eq(usuarios.estado, 'activa'),
+          eq(usuarios.suspendida, false),
+        ),
+      );
+    return fila?.correo ?? null;
+  }
+
+  /** También si está suspendida: hay que poder explicarle por qué. */
+  async correoParaAvisar(usuarioId: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ correo: usuarios.email })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId));
     return fila?.correo ?? null;
   }
 

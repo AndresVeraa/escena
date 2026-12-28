@@ -11,6 +11,7 @@ import type {
   NuevoComentario,
   PaginaComentarios,
 } from '@escena/tipos';
+import type { ConModeracion, Moderable } from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { Lector } from '../comun/acceso/lector.js';
@@ -19,7 +20,11 @@ import { antesDe, cortar } from '../comun/paginas.js';
 import { DirectorioService } from '../cuentas/directorio.service.js';
 import { NotificacionesService } from './notificaciones.service.js';
 import { PublicacionesService } from './publicaciones.service.js';
-import { comentarios, reaccionesComentarios } from './tablas.js';
+import {
+  comentarios,
+  notificaciones,
+  reaccionesComentarios,
+} from './tablas.js';
 
 type Fila = typeof comentarios.$inferSelect;
 const POR_PAGINA = 20;
@@ -29,7 +34,7 @@ const noExiste = () =>
   new NotFoundException('No encontramos este comentario. Quizá lo borraron.');
 
 @Injectable()
-export class ComentariosService {
+export class ComentariosService implements ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     private readonly catalogo: CatalogoService,
@@ -56,6 +61,7 @@ export class ComentariosService {
         and(
           eq(comentarios.publicacionId, publicacionId),
           isNull(comentarios.respuestaA),
+          eq(comentarios.oculto, false),
           antesDe(antes, comentarios.fecha, comentarios.id),
         ),
       )
@@ -67,9 +73,12 @@ export class ComentariosService {
           .select()
           .from(comentarios)
           .where(
-            inArray(
-              comentarios.respuestaA,
-              raices.map((r) => r.id),
+            and(
+              inArray(
+                comentarios.respuestaA,
+                raices.map((r) => r.id),
+              ),
+              eq(comentarios.oculto, false),
             ),
           )
           .orderBy(asc(comentarios.fecha), asc(comentarios.id))
@@ -201,7 +210,7 @@ export class ComentariosService {
     const [fila] = await this.db
       .select()
       .from(comentarios)
-      .where(eq(comentarios.id, id));
+      .where(and(eq(comentarios.id, id), eq(comentarios.oculto, false)));
     return fila;
   }
 
@@ -246,5 +255,38 @@ export class ComentariosService {
       fila !== undefined &&
       (await this.publicaciones.existe(fila.publicacionId, lector))
     );
+  }
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [c] = await this.db
+      .select()
+      .from(comentarios)
+      .where(eq(comentarios.id, id));
+    return c
+      ? {
+          autorId: c.usuarioId,
+          titulo: 'Comentario',
+          texto: c.texto,
+          ruta: `/publicaciones/${c.publicacionId}`,
+          explicito: false,
+          oculto: c.oculto,
+          archivos: [],
+          medios: [],
+        }
+      : null;
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto }: { oculto?: boolean },
+  ): Promise<void> {
+    if (oculto === undefined) return;
+    await db.update(comentarios).set({ oculto }).where(eq(comentarios.id, id));
+    // El aviso de "te respondieron" muestra el texto.
+    if (oculto)
+      await db
+        .delete(notificaciones)
+        .where(eq(notificaciones.comentarioId, id));
   }
 }

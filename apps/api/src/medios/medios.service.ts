@@ -246,6 +246,19 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
       .where(inArray(medios.id, reales));
   }
 
+  /** Prueba de un caso: se conserva aunque su dueño lo borre o elimine su cuenta. */
+  async retener(
+    db: BaseDatos,
+    ids: readonly string[],
+    retenido: boolean,
+  ): Promise<void> {
+    if (ids.length)
+      await db
+        .update(medios)
+        .set({ retenido })
+        .where(inArray(medios.id, [...ids]));
+  }
+
   /** Vuelve a procesar el original (recortar el silencio, cambiar la marca de voz). */
   async reprocesar(
     db: BaseDatos,
@@ -436,9 +449,12 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
       .select({ id: medios.id })
       .from(medios)
       .where(
-        or(
-          isNull(medios.usuarioId),
-          and(eq(medios.enUso, false), lt(medios.actualizado, limite)),
+        and(
+          eq(medios.retenido, false),
+          or(
+            isNull(medios.usuarioId),
+            and(eq(medios.enUso, false), lt(medios.actualizado, limite)),
+          ),
         ),
       )
       .limit(200);

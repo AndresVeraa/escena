@@ -14,6 +14,12 @@ import {
   type ResultadoAudio,
   type SetDj,
 } from '@escena/tipos';
+import {
+  archivosDe,
+  sinNulos,
+  type ConModeracion,
+  type Moderable,
+} from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import type { Lector } from '../comun/acceso/lector.js';
 import { MediosService, type Medio } from '../medios/medios.service.js';
@@ -25,7 +31,7 @@ const MAXIMO_SETS = 50;
 
 /** Sets de DJ y producciones para otros: lo que el perfil público suma a la música. */
 @Injectable()
-export class SetsService implements OnModuleInit {
+export class SetsService implements OnModuleInit, ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     private readonly catalogo: CatalogoService,
@@ -144,14 +150,64 @@ export class SetsService implements OnModuleInit {
     });
   }
 
+  // --- Para moderación ---
+
+  async existePublico(id: string): Promise<boolean> {
+    const [s] = await this.db
+      .select({ id: sets.id })
+      .from(sets)
+      .innerJoin(artistas, eq(artistas.id, sets.artistaId))
+      .where(
+        and(
+          eq(sets.id, id),
+          eq(sets.oculto, false),
+          eq(sets.estado, 'lista'),
+          eq(artistas.publico, true),
+        ),
+      );
+    return s !== undefined;
+  }
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [f] = await this.db
+      .select({ s: sets, a: artistas })
+      .from(sets)
+      .innerJoin(artistas, eq(artistas.id, sets.artistaId))
+      .where(eq(sets.id, id));
+    if (!f) return null;
+    const { s, a } = f;
+    return {
+      autorId: a.usuarioId,
+      titulo: `${s.titulo} · ${a.nombre}`,
+      texto: [
+        s.enlace,
+        ...s.pistas.map((p) => [p.titulo, p.artista].join(' · ')),
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      ruta: `/${a.slug}`,
+      explicito: false,
+      oculto: s.oculto,
+      archivos: archivosDe(['audio', s.audioUrl]),
+      medios: sinNulos([s.medioId]),
+    };
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto }: { oculto?: boolean },
+  ): Promise<void> {
+    if (oculto !== undefined)
+      await db.update(sets).set({ oculto }).where(eq(sets.id, id));
+  }
+
   /** Público: canciones de otros con su crédito confirmado, y sus sets. */
   async extras(slug: string, lector: Lector): Promise<ExtrasPerfil | null> {
     const [a] = await this.db
       .select({ id: artistas.id })
       .from(artistas)
-      .where(
-        and(eq(artistas.slug, slug), eq(artistas.verificacion, 'verificado')),
-      );
+      .where(and(eq(artistas.slug, slug), eq(artistas.publico, true)));
     if (!a) return null;
     const hechas = await this.db
       .selectDistinct({ id: creditos.cancionId })
@@ -165,7 +221,7 @@ export class SetsService implements OnModuleInit {
       lector,
     );
     const publicos = (await this.deArtista(a.id)).filter(
-      (s) => s.estado === 'lista',
+      (s) => s.estado === 'lista' && !s.oculto,
     );
     return {
       producciones: canciones.filter((c) => c.artista.id !== a.id).slice(0, 50),

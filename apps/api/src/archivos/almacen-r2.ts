@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+import type { ReadableStream } from 'node:stream/web';
 import { AwsClient } from 'aws4fetch';
 import {
   claveValida,
@@ -7,6 +9,7 @@ import {
   prefijoValido,
   type Almacen,
   type Parte,
+  type Trozo,
 } from './almacen.js';
 
 export type ConfiguracionR2 = {
@@ -60,6 +63,33 @@ export class AlmacenR2 implements Almacen {
       aws: { signQuery: true, datetime: fecha },
     });
     return firmada;
+  }
+
+  async leer(
+    clave: string,
+    desde: number,
+    hasta?: number,
+  ): Promise<Trozo | null> {
+    const r = await this.pedir(
+      await this.cliente.sign(this.direccion(clave), {
+        method: 'GET',
+        headers: { Range: `bytes=${desde}-${hasta ?? ''}` },
+      }),
+    );
+    if (r.status === 404 || r.status === 416) {
+      await r.body?.cancel();
+      return null;
+    }
+    const rango = /^bytes \d+-(\d+)\/(\d+)$/.exec(
+      r.headers.get('content-range') ?? '',
+    );
+    if (r.status !== 206 || !rango || !r.body)
+      throw new Error(`R2 no entregó el archivo (estado ${r.status}).`);
+    return {
+      datos: Readable.fromWeb(r.body as ReadableStream),
+      hasta: Number(rango[1]),
+      total: Number(rango[2]),
+    };
   }
 
   /** Firma una dirección para que otro (el navegador, el worker) escriba con ella. */

@@ -16,6 +16,12 @@ import {
   type ResultadoAudio,
 } from '@escena/tipos';
 import { ALMACEN, direccionDe, type Almacen } from '../archivos/almacen.js';
+import {
+  archivosDe,
+  sinNulos,
+  type ConModeracion,
+  type Moderable,
+} from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { tituloDelNombre } from '../catalogo/nombres.js';
 import {
@@ -34,7 +40,7 @@ const MAXIMO_BEATS = 300;
 const noExiste = () => new NotFoundException('No encontramos ese beat.');
 
 @Injectable()
-export class BeatsService implements OnModuleInit {
+export class BeatsService implements OnModuleInit, ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
@@ -77,6 +83,7 @@ export class BeatsService implements OnModuleInit {
     const {
       verificacion: _v,
       fundador: _f,
+      retirado: _r,
       ...creador
     } = await this.perfiles.resumenEstudio(a);
     return {
@@ -97,6 +104,7 @@ export class BeatsService implements OnModuleInit {
       mio: a.usuarioId === usuarioId,
       estado: b.estado,
       error: b.estado === 'error' ? 'No pudimos procesar el archivo.' : null,
+      retirado: b.oculto,
       publicado: b.publicado,
     };
   }
@@ -107,7 +115,8 @@ export class BeatsService implements OnModuleInit {
     const donde = and(
       eq(beats.publicado, true),
       eq(beats.estado, 'lista'),
-      eq(artistas.verificacion, 'verificado'),
+      eq(beats.oculto, false),
+      eq(artistas.publico, true),
       f.genero ? eq(beats.genero, f.genero) : undefined,
       f.ambiente ? eq(beats.ambiente, f.ambiente) : undefined,
       f.tonalidad ? eq(beats.tonalidad, f.tonalidad) : undefined,
@@ -138,6 +147,7 @@ export class BeatsService implements OnModuleInit {
             estado: _e,
             error: _x,
             publicado: _p,
+            retirado: _r,
             ...publico
           } = await this.mostrar(b, a, usuarioId);
           return publico;
@@ -282,7 +292,41 @@ export class BeatsService implements OnModuleInit {
     const [b] = await this.db
       .select({ id: beats.id })
       .from(beats)
-      .where(and(eq(beats.id, id), eq(beats.publicado, true)));
+      .where(
+        and(
+          eq(beats.id, id),
+          eq(beats.publicado, true),
+          eq(beats.oculto, false),
+        ),
+      );
     return b !== undefined;
+  }
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [f] = await this.db
+      .select({ b: beats, a: artistas })
+      .from(beats)
+      .innerJoin(artistas, eq(artistas.id, beats.artistaId))
+      .where(eq(beats.id, id));
+    if (!f) return null;
+    return {
+      autorId: f.a.usuarioId,
+      titulo: `${f.b.titulo} · ${f.a.nombre}`,
+      texto: f.b.licenciarUrl ?? '',
+      ruta: null,
+      explicito: false,
+      oculto: f.b.oculto,
+      archivos: archivosDe(['audio', f.b.audioUrl]),
+      medios: sinNulos([f.b.medioId]),
+    };
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto }: { oculto?: boolean },
+  ): Promise<void> {
+    if (oculto !== undefined)
+      await db.update(beats).set({ oculto }).where(eq(beats.id, id));
   }
 }

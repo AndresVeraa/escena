@@ -6,6 +6,7 @@ import {
   sessionMiddleware,
 } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
+import { twoFactor } from 'better-auth/plugins/two-factor';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   CONTRASENA_MAXIMA,
@@ -19,7 +20,13 @@ import type { Entorno } from '../config/entorno.js';
 import type { EnviadorCorreos } from '../correos/correos.js';
 import type { TextosCorreos } from '../correos/textos.js';
 import type { ReporteErrores } from '../errores/reporte.js';
-import { accesos, sesiones, usuarios, verificaciones } from './tablas.js';
+import {
+  accesos,
+  dosPasos,
+  sesiones,
+  usuarios,
+  verificaciones,
+} from './tablas.js';
 
 const HORA = 60 * 60;
 const DIA = 24 * HORA;
@@ -79,7 +86,15 @@ export function crearAutenticacion(opciones: {
     trustedOrigins: origenesPermitidos(entorno),
     secret: secreto,
     telemetry: { enabled: false },
-    plugins: [rotarSesion],
+    plugins: [
+      rotarSesion,
+      // App de códigos (TOTP) y 10 códigos de respaldo de un solo uso. La librería los
+      // cifra, y bloquea la cuenta 15 minutos tras 10 códigos malos seguidos.
+      twoFactor({
+        issuer: 'Escena',
+        schema: { user: { fields: { twoFactorEnabled: 'dosPasos' } } },
+      }),
+    ],
     // Solo errores, y limpios: los suyos traen la consulta completa, con correos.
     logger: {
       level: 'error',
@@ -97,6 +112,7 @@ export function crearAutenticacion(opciones: {
         session: sesiones,
         account: accesos,
         verification: verificaciones,
+        twoFactor: dosPasos,
       },
     }),
     user: {
@@ -105,7 +121,7 @@ export function crearAutenticacion(opciones: {
         fechaNacimiento: { type: 'string', ...campoDelServidor },
         rol: { type: 'string', ...campoDelServidor },
         estado: { type: 'string', ...campoDelServidor },
-        dosPasos: { type: 'boolean', ...campoDelServidor },
+        suspendida: { type: 'boolean', ...campoDelServidor },
         mostrarExplicito: { type: 'boolean', ...campoDelServidor },
       },
     },
@@ -157,7 +173,8 @@ export type UsuarioAutenticado = {
   fechaNacimiento: string;
   rol: Rol;
   estado: EstadoCuenta;
-  dosPasos: boolean;
+  twoFactorEnabled: boolean;
+  suspendida: boolean;
   mostrarExplicito: boolean;
 };
 

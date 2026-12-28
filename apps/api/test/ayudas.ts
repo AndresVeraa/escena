@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { DynamicModule, Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -19,6 +20,7 @@ import { CreadoresService } from '../src/creadores/creadores.service.js';
 import { configurarApp } from '../src/configurar-app.js';
 import type { BandejaDesarrollo } from '../src/correos/bandeja-desarrollo.js';
 import { CORREOS } from '../src/correos/correos.js';
+import { EquipoService } from '../src/cuentas/equipo.service.js';
 import { usuarios } from '../src/cuentas/tablas.js';
 import { ALMACEN, type Almacen } from '../src/archivos/almacen.js';
 import {
@@ -232,6 +234,27 @@ export class Prueba {
     return trabajo;
   }
 
+  /** Una cuenta del equipo, con los dos pasos activados y la sesión abierta. */
+  async equipo(
+    nombre: string,
+    rol: 'moderador' | 'administrador' = 'moderador',
+  ): Promise<{ cookie: string; uri: string; codigos: string[]; id: string }> {
+    await this.conSesion(nombre);
+    const { id } = await this.app
+      .get(EquipoService)
+      .nombrar({ nombreUsuario: nombre }, rol);
+    const primera = await this.ingresar(nombre);
+    const { body } = await this.pedir('post', '/cuentas/yo/dos-pasos', {
+      cookie: primera,
+      cuerpo: { contrasena: CONTRASENA },
+    }).expect(201);
+    const r = await this.pedir('post', '/cuentas/yo/dos-pasos/confirmar', {
+      cookie: primera,
+      cuerpo: { codigo: codigoDeApp(body.uri) },
+    }).expect(204);
+    return { cookie: cookieDe(r), uri: body.uri, codigos: body.codigos, id };
+  }
+
   async usuario(nombre: string) {
     const [u] = await this.db
       .select()
@@ -239,6 +262,25 @@ export class Prueba {
       .where(eq(usuarios.name, nombre));
     return u;
   }
+}
+
+/** Lo que mostraría la app de códigos (TOTP, RFC 6238). */
+export function codigoDeApp(uri: string, ahora = Date.now()): string {
+  const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const bits = new URL(uri).searchParams
+    .get('secret')!
+    .replace(/=/g, '')
+    .split('')
+    .map((l) => letras.indexOf(l).toString(2).padStart(5, '0'))
+    .join('');
+  const clave = Buffer.from(
+    (bits.match(/.{8}/g) ?? []).map((b) => Number.parseInt(b, 2)),
+  );
+  const cuenta = Buffer.alloc(8);
+  cuenta.writeBigUInt64BE(BigInt(Math.floor(ahora / 30_000)));
+  const h = createHmac('sha1', clave).update(cuenta).digest();
+  const n = h.readUInt32BE(h.at(-1)! & 15) & 0x7fffffff;
+  return String(n % 1_000_000).padStart(6, '0');
 }
 
 export type Creador = { cookie: string; id: string; slug: string };

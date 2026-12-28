@@ -1,3 +1,5 @@
+import type { Readable } from 'node:stream';
+
 /**
  * Dónde viven el audio y las fotos. Los módulos guardan una referencia en la base y
  * piden su dirección al mostrarla; no saben si es una carpeta local o R2.
@@ -6,6 +8,11 @@ export interface Almacen {
   guardar(clave: string, datos: Buffer, tipo: string): Promise<void>;
   /** Dirección de lectura firmada, que vence sola. */
   firmar(clave: string): Promise<string>;
+  /**
+   * Un pedazo del archivo, para mostrarlo sin entregar su dirección (solo el panel de
+   * moderación). null si no existe.
+   */
+  leer(clave: string, desde: number, hasta?: number): Promise<Trozo | null>;
   /** Dirección para dejar un archivo entero (la usa el worker). */
   firmarEscritura(clave: string, tipo: string): Promise<string>;
   /** Borra todo lo que empieza con ese prefijo ("medios/…/"). */
@@ -28,6 +35,8 @@ export interface Almacen {
     partes: Parte[],
   ): Promise<void>;
 }
+/** `hasta` incluido, como en los encabezados Range. */
+export type Trozo = { datos: Readable; hasta: number; total: number };
 export type Parte = { numero: number; tamano: number; etiqueta: string };
 export const ALMACEN = Symbol('ALMACEN');
 

@@ -83,14 +83,14 @@ export class FechasService {
 
   /** A los seguidores, la primera vez que se confirma una fecha futura. */
   private async avisar(
-    a: { id: string; verificacion: string },
+    a: { id: string; publico: boolean },
     fila: Fila,
     antes: Fila | null,
   ): Promise<void> {
     if (
       fila.estado === 'confirmada' &&
       antes?.estado !== 'confirmada' &&
-      a.verificacion === 'verificado' &&
+      a.publico &&
       Date.parse(fila.fecha) > Date.now()
     )
       await this.eventos.emitir('fecha.publicada', {

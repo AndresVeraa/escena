@@ -18,7 +18,8 @@
     "migracion:crear": "drizzle-kit generate",
     "migrar": "node dist/base-datos/migrar.js",
     "semilla": "nest build && node dist/semilla/ejecutar.js",
-    "creadores": "nest build && node dist/creadores/comando.js"
+    "creadores": "nest build && node dist/creadores/comando.js",
+    "moderadores": "nest build && node dist/moderacion/comando.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

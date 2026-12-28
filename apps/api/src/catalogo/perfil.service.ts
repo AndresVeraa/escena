@@ -28,7 +28,13 @@ import {
 } from '../base-datos/base-datos.js';
 import { buscarEn } from '../comun/busqueda.js';
 import { MediosService } from '../medios/medios.service.js';
-import { artistas, fotosPrensa } from './tablas.js';
+import {
+  archivosDe,
+  sinNulos,
+  type ConModeracion,
+  type Moderable,
+} from '../comun/moderable.js';
+import { artistas, fotosPrensa, SIN_FOTO } from './tablas.js';
 
 export type FilaArtista = typeof artistas.$inferSelect;
 
@@ -38,7 +44,13 @@ export const DIRECCION_OCUPADA = {
 };
 
 /** Nadie más que su dueño lo ve hasta que moderación lo verifique. */
-export function exigirVerificado(a: Pick<FilaArtista, 'verificacion'>): void {
+export function exigirVerificado(
+  a: Pick<FilaArtista, 'verificacion' | 'oculto'>,
+): void {
+  if (a.oculto)
+    throw new ForbiddenException(
+      'Moderación retiró tu perfil: por ahora no puedes publicar. Revisa el correo que te enviamos.',
+    );
   if (a.verificacion !== 'verificado')
     throw new ForbiddenException({
       message:
@@ -49,7 +61,7 @@ export function exigirVerificado(a: Pick<FilaArtista, 'verificacion'>): void {
 
 /** El perfil de quien crea, visto y editado desde su estudio. Siempre parte de la sesión. */
 @Injectable()
-export class PerfilService {
+export class PerfilService implements ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
@@ -105,6 +117,7 @@ export class PerfilService {
       ...(await this.encontrado(a)),
       verificacion: a.verificacion,
       fundador: a.fundador,
+      retirado: a.oculto,
     };
   }
 
@@ -248,7 +261,7 @@ export class PerfilService {
       .from(artistas)
       .where(eq(artistas.slug, slug));
     const mio = a?.usuarioId === usuarioId;
-    if (!a || (a.verificacion !== 'verificado' && !mio))
+    if (!a || (!a.publico && !mio))
       throw new NotFoundException('No encontramos este perfil.');
     return {
       creador: await this.encontrado(a),
@@ -267,10 +280,7 @@ export class PerfilService {
       .select()
       .from(artistas)
       .where(
-        and(
-          eq(artistas.verificacion, 'verificado'),
-          or(nombre.parecida, direccion.exacta),
-        ),
+        and(eq(artistas.publico, true), or(nombre.parecida, direccion.exacta)),
       )
       .orderBy(sql`${direccion.exacta} desc`, nombre.orden)
       .limit(8);
@@ -301,6 +311,77 @@ export class PerfilService {
       .from(artistas)
       .where(eq(artistas.id, id));
     return a ?? null;
+  }
+
+  // --- Para moderación ---
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const a = await this.porId(id);
+    return (
+      a && {
+        autorId: a.usuarioId,
+        titulo: a.nombre,
+        texto: [a.biografiaCorta, a.biografia, ...a.enlaces.map((e) => e.url)]
+          .filter(Boolean)
+          .join('\n'),
+        ruta: `/${a.slug}`,
+        explicito: false,
+        oculto: a.oculto,
+        archivos: archivosDe([
+          'imagen',
+          a.fotoUrl === SIN_FOTO ? null : a.fotoUrl,
+        ]),
+        medios: sinNulos([a.fotoId]),
+      }
+    );
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto }: { oculto?: boolean },
+  ): Promise<void> {
+    if (oculto !== undefined)
+      await db.update(artistas).set({ oculto }).where(eq(artistas.id, id));
+  }
+
+  /** Mientras la cuenta esté suspendida, nada suyo es público. */
+  async suspender(
+    db: BaseDatos,
+    usuarioId: string,
+    suspendido: boolean,
+  ): Promise<void> {
+    await db
+      .update(artistas)
+      .set({ suspendido })
+      .where(eq(artistas.usuarioId, usuarioId));
+  }
+
+  async conteos(): Promise<{ verificados: number; pendientes: number }> {
+    const filas = await this.db
+      .select({ v: artistas.verificacion, n: count() })
+      .from(artistas)
+      .where(eq(artistas.esEjemplo, false))
+      .groupBy(artistas.verificacion);
+    const de = (v: Verificacion) => filas.find((f) => f.v === v)?.n ?? 0;
+    return { verificados: de('verificado'), pendientes: de('pendiente') };
+  }
+
+  foto(a: FilaArtista): Promise<string> {
+    return direccionDe(this.almacen, a.fotoUrl);
+  }
+
+  /** Quien fue rechazado corrige su perfil y pide otra revisión. */
+  async pedirRevision(usuarioId: string): Promise<void> {
+    await this.db
+      .update(artistas)
+      .set({ verificacion: 'pendiente' })
+      .where(
+        and(
+          eq(artistas.usuarioId, usuarioId),
+          eq(artistas.verificacion, 'rechazado'),
+        ),
+      );
   }
 
   async verificar(

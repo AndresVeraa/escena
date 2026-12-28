@@ -26,6 +26,7 @@ export const PALABRAS_RESERVADAS: ReadonlySet<string> = new Set([
   'restablecer',
   'ingresar',
   'cuenta-pendiente',
+  'apelar',
   'dev',
   'contrasena',
   'verificar',

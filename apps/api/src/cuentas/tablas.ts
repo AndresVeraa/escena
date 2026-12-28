@@ -2,6 +2,7 @@ import {
   boolean,
   date,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -40,9 +41,15 @@ export const usuarios = pgTable(
     estado: text('estado', { enum: ESTADOS_CUENTA })
       .notNull()
       .default('activa'),
-    /** Verificación en dos pasos. Obligatoria para moderar (llega en el Hito 4). */
+    /** Verificación en dos pasos. Obligatoria para moderar. */
     dosPasos: boolean('dos_pasos').notNull().default(false),
     mostrarExplicito: boolean('mostrar_explicito').notNull().default(false),
+    /**
+     * Aparte del estado: así, que un acudiente autorice otra vez no levanta una suspensión.
+     * La fecha vacía es indefinida.
+     */
+    suspendida: boolean('suspendida').notNull().default(false),
+    suspendidaHasta: momento('suspendida_hasta'),
     /** Los menores empiezan con el perfil privado. */
     perfilPrivado: boolean('perfil_privado').notNull().default(false),
     /** Si tiene fecha, la cuenta se borra sola ese día (menor sin autorización). */
@@ -105,6 +112,20 @@ export const verificaciones = pgTable(
   },
   (t) => [index('verificaciones_identificador').on(t.identifier)],
 );
+
+/** Segundo paso para entrar. Better Auth guarda la clave y los códigos de respaldo cifrados. */
+export const dosPasos = pgTable('dos_pasos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('usuario_id')
+    .notNull()
+    .unique()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  secret: text('clave').notNull(),
+  backupCodes: text('codigos_respaldo').notNull(),
+  verified: boolean('confirmado').notNull().default(false),
+  failedVerificationCount: integer('fallos').notNull().default(0),
+  lockedUntil: momento('bloqueado_hasta'),
+});
 
 /** Prueba de cada autorización: qué texto se aceptó, cuándo y desde qué IP. */
 export const consentimientos = pgTable(

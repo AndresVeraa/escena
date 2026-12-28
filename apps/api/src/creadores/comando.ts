@@ -1,5 +1,4 @@
-// `pnpm creadores …`: códigos de fundador y verificación, mientras llega el panel de
-// moderación (Hito 4). En desarrollo, con la API apagada: la base local admite un solo programa.
+// `pnpm creadores …`: códigos de fundador y verificación. Lo mismo se hace en /moderacion. En desarrollo, con la API apagada: la base local admite un solo programa.
 import { existsSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module.js';

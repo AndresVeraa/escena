@@ -13,3 +13,4 @@ export * from './medios.js';
 export * from './musica.js';
 export * from './perfil.js';
 export * from './estudio.js';
+export * from './moderacion.js';

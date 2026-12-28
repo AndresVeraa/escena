@@ -53,6 +53,10 @@ function nuevoToken() {
 }
 
 type Transaccion = Parameters<Parameters<BaseDatos['transaction']>[0]>[0];
+type Solicitante = Pick<
+  Sesion,
+  'usuarioId' | 'nombreUsuario' | 'correo' | 'estado'
+>;
 type Accion = 'responder' | 'revocar';
 
 /** Autorización de cuentas de 14 a 17 años (Ley 1581 de 2012). */
@@ -110,7 +114,7 @@ export class AcudientesService {
 
   // --- Lo que hace el menor con su cuenta pendiente ---
 
-  async reenviar(sesion: Sesion): Promise<void> {
+  async reenviar(sesion: Solicitante): Promise<void> {
     const [actual] = await this.db
       .select({
         nombre: acudientes.nombre,
@@ -124,7 +128,10 @@ export class AcudientesService {
   }
 
   /** Vuelve a pedir el permiso, al mismo acudiente o a otro. Solo si nadie ha respondido. */
-  async cambiarSolicitud(sesion: Sesion, datos: DatosAcudiente): Promise<void> {
+  async cambiarSolicitud(
+    sesion: Solicitante,
+    datos: DatosAcudiente,
+  ): Promise<void> {
     // Si el acudiente dijo que no, el menor no puede insistir ni buscar otro.
     if (sesion.estado !== 'pendiente')
       throw new ConflictException(NO_ESPERA_PERMISO);

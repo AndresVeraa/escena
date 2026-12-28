@@ -37,6 +37,8 @@ export const beats = pgTable(
     duracionSegundos: integer('duracion_segundos').notNull().default(0),
     picos: jsonb('picos').$type<number[]>().notNull().default([]),
     publicado: boolean('publicado').notNull().default(false),
+    /** Lo retiró moderación. */
+    oculto: boolean('oculto').notNull().default(false),
     derechos: jsonb('derechos').$type<PruebaDerechos>(),
     creado: timestamp('creado', { withTimezone: true, precision: 3 })
       .notNull()

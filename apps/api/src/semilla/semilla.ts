@@ -10,7 +10,7 @@ import {
   type Rol,
 } from '@escena/tipos';
 import { hashPassword } from 'better-auth/crypto';
-import { inArray, like } from 'drizzle-orm';
+import { eq, inArray, like } from 'drizzle-orm';
 import type { BaseDatos } from '../base-datos/base-datos.js';
 import {
   artistas,
@@ -31,6 +31,7 @@ import {
   playlists,
   playlistsCanciones,
 } from '../coleccion/tablas.js';
+import { casos, reportes } from '../moderacion/tablas.js';
 import { avisarSeguidores } from '../social/notificaciones.service.js';
 import {
   comentarios,
@@ -63,6 +64,7 @@ export const PERSONAS_DE_EJEMPLO: readonly Persona[] = [
   { usuario: 'productor-prueba', edad: 31, rol: 'artista' },
   { usuario: 'dj-prueba', edad: 26, rol: 'artista' },
   { usuario: 'mod-prueba', edad: 34, rol: 'moderador' },
+  { usuario: 'admin-prueba', edad: 38, rol: 'administrador' },
 ];
 
 export const correoDePrueba = (usuario: string) => `${usuario}@${DOMINIO}`;
@@ -421,6 +423,17 @@ export async function sembrar(db: BaseDatos, almacen: Almacen): Promise<void> {
   // Todo o nada: si algo falla, quedan los datos de antes.
   await db.transaction(async (transaccion) => {
     const tx = transaccion as BaseDatos;
+    // Los casos que abrieron las cuentas de prueba: al borrarlas quedarían sin quién reportó.
+    await tx.delete(casos).where(
+      inArray(
+        casos.id,
+        tx
+          .select({ id: reportes.casoId })
+          .from(reportes)
+          .innerJoin(usuarios, eq(usuarios.id, reportes.usuarioId))
+          .where(like(usuarios.email, `%@${DOMINIO}`)),
+      ),
+    );
     await tx.delete(usuarios).where(like(usuarios.email, `%@${DOMINIO}`));
     await tx.delete(artistas).where(
       inArray(
@@ -435,6 +448,77 @@ export async function sembrar(db: BaseDatos, almacen: Almacen): Promise<void> {
     await sembrarComunidad(tx, personas, catalogo, duraciones);
     await sembrarEstudio(tx, personas, catalogo, duraciones, claveDe);
   });
+}
+
+/** Unos reportes para probar el panel de moderación. Aparte: las pruebas parten sin ninguno. */
+export async function sembrarReportes(db: BaseDatos): Promise<void> {
+  const gente = new Map(
+    (
+      await db
+        .select({ id: usuarios.id, correo: usuarios.email })
+        .from(usuarios)
+        .where(like(usuarios.email, `%@${DOMINIO}`))
+    ).map((u) => [u.correo, u.id]),
+  );
+  const quien = (usuario: string) => gente.get(correoDePrueba(usuario))!;
+  const [comentario] = await db
+    .select()
+    .from(comentarios)
+    .where(eq(comentarios.usuarioId, quien('oyente-luis')))
+    .limit(1);
+  const [cancion] = await db
+    .select()
+    .from(canciones)
+    .where(eq(canciones.slug, 'frio-de-mayo'))
+    .limit(1);
+  const ejemplos = [
+    comentario && {
+      caso: {
+        clave: `comentario:${comentario.id}:`,
+        tipo: 'comentario' as const,
+        objetoId: comentario.id,
+        autorId: comentario.usuarioId,
+        autorNombre: 'oyente-luis',
+        texto: comentario.texto,
+        abierto: hace(5),
+      },
+      motivo: 'otro' as const,
+      detalle: 'Reporte de ejemplo: repite lo mismo en todas partes.',
+      de: ['oyente-ana', 'artista-prueba'],
+    },
+    cancion && {
+      caso: {
+        clave: `cancion:${cancion.id}:`,
+        tipo: 'cancion' as const,
+        objetoId: cancion.id,
+        titulo: cancion.titulo,
+        abierto: hace(30),
+      },
+      motivo: 'derechos' as const,
+      detalle: 'Reporte de ejemplo: el coro es de otra canción.',
+      de: ['oyente-ana'],
+    },
+  ];
+  for (const e of ejemplos) {
+    if (!e) continue;
+    const [caso] = await db
+      .insert(casos)
+      .values(e.caso)
+      .onConflictDoNothing()
+      .returning({ id: casos.id });
+    if (!caso) continue;
+    await db.insert(reportes).values(
+      e.de.map((usuario) => ({
+        casoId: caso.id,
+        usuarioId: quien(usuario),
+        tipo: e.caso.tipo,
+        objetoId: e.caso.objetoId,
+        motivo: e.motivo,
+        detalle: e.detalle,
+        fecha: e.caso.abierto,
+      })),
+    );
+  }
 }
 
 /** La base es nueva, o de una versión anterior con menos artistas de ejemplo. */

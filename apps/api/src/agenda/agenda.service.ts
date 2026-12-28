@@ -75,12 +75,7 @@ export class AgendaService implements OnModuleInit {
         'Para pedir una fecha necesitas ser mayor de 18 años.',
       );
     const a = await this.perfiles.porId(s.artistaId);
-    if (
-      !a ||
-      a.verificacion !== 'verificado' ||
-      !a.recibeFechas ||
-      !a.usuarioId
-    )
+    if (!a || !a.publico || !a.recibeFechas || !a.usuarioId)
       throw new NotFoundException(
         'Este perfil no recibe solicitudes de fecha.',
       );
@@ -205,13 +200,18 @@ export class AgendaService implements OnModuleInit {
   }
 
   /** Para reportarla hay que haberla recibido. */
-  async recibio(id: string, usuarioId: string): Promise<string | null> {
+  async recibio(
+    id: string,
+    usuarioId: string,
+  ): Promise<{ texto: string; de: string } | null> {
     const [s] = await this.db
       .select()
       .from(solicitudesFecha)
       .where(eq(solicitudesFecha.id, id));
     if (!s) return null;
     const a = await this.perfiles.porId(s.artistaId);
-    return a?.usuarioId === usuarioId ? s.mensaje : null;
+    return a?.usuarioId === usuarioId
+      ? { texto: s.mensaje, de: s.usuarioId }
+      : null;
   }
 }

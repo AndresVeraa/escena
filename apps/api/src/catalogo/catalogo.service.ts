@@ -39,8 +39,12 @@ type FilaArtista = typeof artistas.$inferSelect;
 type FilaCancion = typeof canciones.$inferSelect;
 type FilaFecha = typeof fechasConciertos.$inferSelect;
 
-/** Lo único que sale al público: creadores verificados, música publicada, fechas confirmadas. */
-const artistaPublico = eq(artistas.verificacion, 'verificado');
+/**
+ * Lo único que sale al público: creadores verificados, música publicada, fechas
+ * confirmadas, y nada que moderación haya retirado.
+ */
+const artistaPublico = eq(artistas.publico, true);
+const cancionVisible = eq(canciones.oculta, false);
 const discoPublico = eq(lanzamientos.estado, 'publicado');
 const fechaConfirmada = eq(fechasConciertos.estado, 'confirmada');
 
@@ -146,7 +150,12 @@ export class CatalogoService {
       .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
       .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
       .where(
-        and(inArray(canciones.id, [...ids]), discoPublico, artistaPublico),
+        and(
+          inArray(canciones.id, [...ids]),
+          discoPublico,
+          artistaPublico,
+          cancionVisible,
+        ),
       );
     const visibles = filas.filter(({ c }) => !seOculta(c.explicito, lector));
     if (visibles.length === 0) return [];
@@ -160,9 +169,12 @@ export class CatalogoService {
       })
       .from(canciones)
       .where(
-        inArray(canciones.lanzamientoId, [
-          ...new Set(visibles.map((v) => v.l.id)),
-        ]),
+        and(
+          inArray(canciones.lanzamientoId, [
+            ...new Set(visibles.map((v) => v.l.id)),
+          ]),
+          cancionVisible,
+        ),
       )
       .orderBy(asc(canciones.orden));
     const idsArtistas = [...new Set(visibles.map((v) => v.a.id))];
@@ -280,6 +292,7 @@ export class CatalogoService {
       .where(
         and(
           titulo.parecida,
+          cancionVisible,
           discoPublico,
           artistaPublico,
           lector.esMenor ? eq(canciones.explicito, false) : undefined,
@@ -320,8 +333,8 @@ export class CatalogoService {
       .from(artistas)
       .where(eq(artistas.slug, slug));
     if (!a) return null;
-    // Quien espera la verificación ve su propio perfil, para revisarlo. Nadie más.
-    const verificado = a.verificacion === 'verificado';
+    // Quien espera la verificación (o fue retirado) ve su propio perfil. Nadie más.
+    const verificado = a.publico;
     if (!verificado && (!lector.usuarioId || lector.usuarioId !== a.usuarioId))
       return null;
     const discos = await this.db
@@ -335,9 +348,12 @@ export class CatalogoService {
         .select()
         .from(canciones)
         .where(
-          inArray(
-            canciones.lanzamientoId,
-            discos.map((l) => l.id),
+          and(
+            inArray(
+              canciones.lanzamientoId,
+              discos.map((l) => l.id),
+            ),
+            cancionVisible,
           ),
         )
         .orderBy(asc(canciones.orden))
@@ -406,6 +422,7 @@ export class CatalogoService {
         and(
           eq(artistas.slug, artistaSlug),
           eq(canciones.slug, cancionSlug),
+          cancionVisible,
           discoPublico,
           artistaPublico,
         ),
@@ -417,7 +434,7 @@ export class CatalogoService {
       .select({
         c: creditos,
         slug: artistas.slug,
-        verificacion: artistas.verificacion,
+        publico: artistas.publico,
       })
       .from(creditos)
       .leftJoin(artistas, eq(artistas.id, creditos.artistaId))
@@ -431,13 +448,10 @@ export class CatalogoService {
       creditos: hechoPor
         // Quien dijo "No soy yo" no aparece.
         .filter(({ c }) => c.estado !== 'rechazado')
-        .map(({ c, slug, verificacion }) => ({
+        .map(({ c, slug, publico }) => ({
           tipo: c.tipo,
           nombre: c.nombre,
-          artistaSlug:
-            c.estado === 'confirmado' && verificacion === 'verificado'
-              ? slug
-              : null,
+          artistaSlug: c.estado === 'confirmado' && publico ? slug : null,
           pendiente: c.estado === 'pendiente',
         })),
     };
@@ -464,7 +478,9 @@ export class CatalogoService {
       .from(canciones)
       .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
       .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
-      .where(and(eq(canciones.id, id), discoPublico, artistaPublico));
+      .where(
+        and(eq(canciones.id, id), discoPublico, artistaPublico, cancionVisible),
+      );
     return fila && !seOculta(fila.c.explicito, lector) ? fila.c : null;
   }
 
@@ -538,6 +554,7 @@ export class CatalogoService {
         and(
           donde,
           discoPublico,
+          cancionVisible,
           lector.verExplicito ? undefined : eq(canciones.explicito, false),
         ),
       )

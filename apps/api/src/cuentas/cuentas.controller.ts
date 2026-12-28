@@ -16,24 +16,29 @@ import type { Request, Response } from 'express';
 import {
   cambiarContrasenaSchema,
   cambiarCorreoSchema,
+  confirmarDosPasosSchema,
   datosAcudienteSchema,
   editarCuentaSchema,
   eliminarCuentaSchema,
   ingresoSchema,
   registroSchema,
   restablecerSchema,
+  soloContrasenaSchema,
   soloCorreoSchema,
   soloTokenSchema,
   type CambiarContrasena,
   type CambiarCorreo,
+  type ConfirmarDosPasos,
   type DatosAcudiente,
   type EditarCuenta,
   type EliminarCuenta,
   type Ingreso,
+  type InicioDosPasos,
   type MiCuenta,
   type Registro,
   type RespuestaRegistro,
   type Restablecer,
+  type SoloContrasena,
   type SoloCorreo,
   type SoloToken,
 } from '@escena/tipos';
@@ -45,6 +50,7 @@ import {
 import { Publica } from '../comun/publica.decorator.js';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
 import { AcudientesService } from './acudientes.service.js';
+import { DosPasosService } from './dos-pasos.service.js';
 import { CuentasService } from './cuentas.service.js';
 
 @Controller('cuentas')
@@ -52,6 +58,7 @@ export class CuentasController {
   constructor(
     private readonly cuentas: CuentasService,
     private readonly acudientes: AcudientesService,
+    private readonly dosPasos: DosPasosService,
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
@@ -197,6 +204,43 @@ export class CuentasController {
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
     return this.cuentas.cambiarContrasena(sesion, datos, peticion, respuesta);
+  }
+
+  // --- Verificación en dos pasos (equipo de moderación) ---
+
+  @Post('yo/dos-pasos')
+  @Header('Cache-Control', 'no-store')
+  async iniciarDosPasos(
+    @SesionActual() sesion: Sesion,
+    @Body({ schema: soloContrasenaSchema }) { contrasena }: SoloContrasena,
+    @Req() peticion: Request,
+  ): Promise<InicioDosPasos> {
+    await this.cuentas.exigirContrasena(sesion, contrasena);
+    return this.dosPasos.iniciar(sesion, contrasena, peticion);
+  }
+
+  @Post('yo/dos-pasos/confirmar')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  confirmarDosPasos(
+    @SesionActual() sesion: Sesion,
+    @Body({ schema: confirmarDosPasosSchema }) { codigo }: ConfirmarDosPasos,
+    @Req() peticion: Request,
+    @Res({ passthrough: true }) respuesta: Response,
+  ): Promise<void> {
+    return this.dosPasos.confirmar(sesion, codigo, peticion, respuesta);
+  }
+
+  @Post('yo/dos-pasos/codigos')
+  @Header('Cache-Control', 'no-store')
+  async nuevosCodigos(
+    @SesionActual() sesion: Sesion,
+    @Body({ schema: soloContrasenaSchema }) { contrasena }: SoloContrasena,
+    @Req() peticion: Request,
+  ): Promise<{ codigos: string[] }> {
+    await this.cuentas.exigirContrasena(sesion, contrasena);
+    return {
+      codigos: await this.dosPasos.nuevosCodigos(sesion, contrasena, peticion),
+    };
   }
 
   @Post('yo/correo')

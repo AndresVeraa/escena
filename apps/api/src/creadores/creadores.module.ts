@@ -71,6 +71,17 @@ export class CreadoresController {
     return this.perfiles.resumenEstudio(await this.perfiles.propio(usuarioId));
   }
 
+  /** Le pidieron cambios, los hizo y quiere que lo miren otra vez. */
+  @Post('revision')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async pedirRevision(@SesionActual() { usuarioId }: Sesion): Promise<void> {
+    await this.limites.exigir('pedir-revision', usuarioId, {
+      maximo: 3,
+      minutos: 24 * 60,
+    });
+    await this.perfiles.pedirRevision(usuarioId);
+  }
+
   @Get('perfil')
   perfil(@SesionActual() { usuarioId }: Sesion): Promise<PerfilEstudio> {
     return this.perfiles.paraEditar(usuarioId);
@@ -129,5 +140,6 @@ export class CreadoresController {
   imports: [CatalogoModule],
   controllers: [CreadoresController],
   providers: [CreadoresService],
+  exports: [CreadoresService],
 })
 export class CreadoresModule {}

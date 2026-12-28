@@ -234,6 +234,7 @@ export const TIPOS_REPORTABLES = [
   'playlist',
   'artista',
   'beat',
+  'set',
   'conversacion',
   'solicitud-fecha',
 ] as const;

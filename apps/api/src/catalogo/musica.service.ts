@@ -39,6 +39,12 @@ import {
   type TipoLanzamiento,
 } from '@escena/tipos';
 import { ALMACEN, direccionDe, type Almacen } from '../archivos/almacen.js';
+import {
+  archivosDe,
+  sinNulos,
+  type ConModeracion,
+  type Moderable,
+} from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { Eventos } from '../comun/eventos.js';
 import { TareaPeriodica } from '../comun/tarea-periodica.js';
@@ -74,7 +80,11 @@ const tipoPara = (n: number): TipoLanzamiento =>
 /** "Mi música": lanzamientos, canciones y créditos de quien tiene la sesión. */
 @Injectable()
 export class MusicaService
-  implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy
+  implements
+    OnModuleInit,
+    OnApplicationBootstrap,
+    OnModuleDestroy,
+    ConModeracion
 {
   private readonly programados: TareaPeriodica;
 
@@ -219,6 +229,8 @@ export class MusicaService
             tonalidad: c.tonalidad,
             sinPerdida: c.sinPerdidaUrl !== null,
             explicito: c.explicito,
+            explicitoFijo: c.explicitoFijo,
+            retirada: c.oculta,
             historia: c.historia ?? '',
             avisos: c.avisos,
             creditos: hechoPor
@@ -430,6 +442,10 @@ export class MusicaService
     { silencio, historia, ...cambios }: EditarCancion,
   ): Promise<LanzamientoEstudio> {
     const { c, l } = await this.cancion(usuarioId, id);
+    if (c.explicitoFijo && cambios.explicito === false)
+      throw new ConflictException(
+        'Moderación marcó esta canción como explícita: no se puede cambiar.',
+      );
     await this.db.transaction(async (transaccion) => {
       const tx = transaccion as BaseDatos;
       const nuevos: Partial<FilaCancion> = { ...cambios };
@@ -554,7 +570,7 @@ export class MusicaService
         and(
           eq(lanzamientos.estado, 'programado'),
           lte(lanzamientos.publicarEn, ahora),
-          eq(artistas.verificacion, 'verificado'),
+          eq(artistas.publico, true),
         ),
       )
       .limit(50);
@@ -704,7 +720,7 @@ export class MusicaService
   ): Promise<LanzamientoEstudio> {
     const { a, c, l } = await this.cancion(usuarioId, cancionId);
     const otro = artistaId ? await this.perfiles.porId(artistaId) : null;
-    if (artistaId && otro?.verificacion !== 'verificado' && otro?.id !== a.id)
+    if (artistaId && !otro?.publico && otro?.id !== a.id)
       throw new NotFoundException('No encontramos a esa persona.');
     const [fila] = await this.db
       .select({ n: count(), ultimo: max(creditos.orden) })
@@ -772,9 +788,10 @@ export class MusicaService
       .where(
         and(
           eq(creditos.artistaId, yo.id),
+          eq(canciones.oculta, false),
           ne(canciones.artistaId, yo.id),
           eq(lanzamientos.estado, 'publicado'),
-          eq(artistas.verificacion, 'verificado'),
+          eq(artistas.publico, true),
         ),
       )
       .orderBy(desc(lanzamientos.fecha))
@@ -853,10 +870,69 @@ export class MusicaService
     );
   }
 
+  // --- Para moderación ---
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [f] = await this.db
+      .select({ c: canciones, l: lanzamientos, a: artistas })
+      .from(canciones)
+      .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
+      .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
+      .where(eq(canciones.id, id));
+    if (!f) return null;
+    const { c, l, a } = f;
+    return {
+      autorId: a.usuarioId,
+      titulo: `${c.titulo} · ${a.nombre}`,
+      texto: c.historia ?? '',
+      ruta: l.estado === 'publicado' ? `/${a.slug}/${c.slug}` : null,
+      explicito: c.explicito,
+      oculto: c.oculta,
+      archivos: archivosDe(
+        ['audio', c.audioUrl],
+        ['imagen', l.portadaUrl === SIN_PORTADA ? null : l.portadaUrl],
+      ),
+      medios: sinNulos([c.medioId, l.portadaId]),
+    };
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto, explicito }: { oculto?: boolean; explicito?: boolean },
+  ): Promise<void> {
+    await db
+      .update(canciones)
+      .set({
+        ...(oculto === undefined ? {} : { oculta: oculto }),
+        ...(explicito === undefined
+          ? {}
+          : { explicito, explicitoFijo: explicito }),
+      })
+      .where(eq(canciones.id, id));
+  }
+
+  /** Hasta cinco canciones con audio, para escuchar antes de verificar a quien las hizo. */
+  async paraVerificar(artistaId: string) {
+    return this.db
+      .select({
+        id: canciones.id,
+        titulo: canciones.titulo,
+        segundos: canciones.duracionSegundos,
+        clave: canciones.audioUrl,
+      })
+      .from(canciones)
+      .where(
+        and(eq(canciones.artistaId, artistaId), ne(canciones.audioUrl, '')),
+      )
+      .orderBy(asc(canciones.orden))
+      .limit(5);
+  }
+
   /** Canción propia y ya publicada, para adjuntarla a una publicación. */
   async exigirPublicada(usuarioId: string, id: string): Promise<void> {
-    const { l } = await this.cancion(usuarioId, id);
-    if (l.estado !== 'publicado')
+    const { c, l } = await this.cancion(usuarioId, id);
+    if (l.estado !== 'publicado' || c.oculta)
       throw new ConflictException('Esa canción todavía no está publicada.');
   }
 }

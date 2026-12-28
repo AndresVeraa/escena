@@ -87,8 +87,14 @@ export type Rol = (typeof ROLES)[number];
 /**
  * "activa": se usa con normalidad. "pendiente": espera al acudiente.
  * "bloqueada": el acudiente negó o revocó la autorización; se borra a los 30 días.
+ * "suspendida": moderación la suspendió por un tiempo o de forma indefinida.
  */
-export const ESTADOS_CUENTA = ['activa', 'pendiente', 'bloqueada'] as const;
+export const ESTADOS_CUENTA = [
+  'activa',
+  'pendiente',
+  'bloqueada',
+  'suspendida',
+] as const;
 export type EstadoCuenta = (typeof ESTADOS_CUENTA)[number];
 
 /** Mismas reglas que la dirección de un artista: así nadie suplanta a la plataforma. */
@@ -177,9 +183,20 @@ export const registroSchema = z
   });
 export type Registro = z.infer<typeof registroSchema>;
 
+/** Los 6 números de la app, o un código de respaldo (abcde-12345). */
+export const codigoDosPasosSchema = z
+  .string()
+  .trim()
+  .regex(
+    /^(\d{6}|[A-Za-z0-9]{5}-[A-Za-z0-9]{5})$/,
+    'Escribe los 6 números de tu app o un código de respaldo.',
+  );
+
 export const ingresoSchema = z.strictObject({
   correo: correoSchema,
   contrasena: z.string().min(1).max(CONTRASENA_MAXIMA),
+  /** Segundo paso: solo lo piden las cuentas que lo tienen activado. */
+  codigo: codigoDosPasosSchema.optional(),
 });
 export type Ingreso = z.infer<typeof ingresoSchema>;
 
@@ -257,6 +274,10 @@ export const miCuentaSchema = z.object({
   estado: z.enum(ESTADOS_CUENTA),
   esMenor: z.boolean(),
   mostrarExplicito: z.boolean(),
+  /** Verificación en dos pasos activa. Obligatoria para moderar. */
+  dosPasos: z.boolean(),
+  /** Fin de la suspensión; null si no hay, o si es indefinida. */
+  suspendidaHasta: z.iso.datetime().nullable(),
   /** Día en que se borra la cuenta si el acudiente no la autoriza. */
   borrarEn: z.iso.datetime().nullable(),
   acudiente: z
@@ -304,6 +325,11 @@ export const CODIGOS_ERROR = [
   'codigo-invalido',
   'direccion-ocupada',
   'sin-verificar',
+  'cuenta-suspendida',
+  'falta-codigo',
+  'codigo-incorrecto',
+  'sesion-vieja',
+  'faltan-dos-pasos',
 ] as const;
 export type CodigoError = (typeof CODIGOS_ERROR)[number];
 

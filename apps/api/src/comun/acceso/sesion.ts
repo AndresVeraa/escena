@@ -17,6 +17,8 @@ export type Sesion = {
   rol: Rol;
   estado: EstadoCuenta;
   dosPasos: boolean;
+  /** Cuándo entró. */
+  desde: Date;
   fechaNacimiento: string;
   mostrarExplicito: boolean;
 };
@@ -50,6 +52,11 @@ export const LectorActual = createParamDecorator(
 export const CLAVE_ROLES = 'roles';
 /** Solo estos roles pueden usar la ruta. */
 export const Roles = (...roles: Rol[]) => SetMetadata(CLAVE_ROLES, roles);
+
+/** Quién modera. Un solo lugar para las rutas del panel. */
+export const EQUIPO = ['moderador', 'administrador'] as const satisfies Rol[];
+export const Equipo = () => Roles(...EQUIPO);
+export const SoloAdministracion = () => Roles('administrador');
 
 export const CLAVE_CUENTA_INACTIVA = 'permiteCuentaInactiva';
 /**

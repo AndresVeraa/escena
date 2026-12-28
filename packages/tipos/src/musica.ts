@@ -60,6 +60,10 @@ export const cancionEstudioSchema = z.object({
   tonalidad: z.enum(TONALIDADES).nullable(),
   sinPerdida: z.boolean(),
   explicito: z.boolean(),
+  /** Lo marcó moderación: no se puede desmarcar. */
+  explicitoFijo: z.boolean(),
+  /** Moderación la retiró: nadie más la oye. */
+  retirada: z.boolean(),
   historia: z.string(),
   avisos: z.array(avisoAudioSchema),
   creditos: z.array(creditoEstudioSchema),

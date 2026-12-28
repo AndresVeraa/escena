@@ -49,6 +49,8 @@ export const medios = pgTable(
     reservadoHasta: momento('reservado_hasta'),
     /** Alguna canción, foto o publicación lo usa. Si no, se borra a los pocos días. */
     enUso: boolean('en_uso').notNull().default(false),
+    /** Prueba de un caso de moderación: no se borra aunque su dueño lo quite. */
+    retenido: boolean('retenido').notNull().default(false),
     creado: momento('creado').notNull().defaultNow(),
     actualizado: momento('actualizado').notNull().defaultNow(),
   },

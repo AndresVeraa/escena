@@ -12,6 +12,8 @@ import { AcudientesService } from './acudientes.service.js';
 import { AUTENTICACION, crearAutenticacion } from './autenticacion.js';
 import { CuentasController } from './cuentas.controller.js';
 import { CuentasService } from './cuentas.service.js';
+import { DosPasosService } from './dos-pasos.service.js';
+import { EquipoService } from './equipo.service.js';
 import { DirectorioService } from './directorio.service.js';
 import { LectorSesionBetterAuth } from './lector-sesion.js';
 import { LimpiezaService } from './limpieza.service.js';
@@ -25,6 +27,8 @@ import { TEXTOS_CORREOS } from './textos-correos.js';
     CuentasService,
     DirectorioService,
     AcudientesService,
+    DosPasosService,
+    EquipoService,
     LimpiezaService,
     {
       provide: TEXTOS_CORREOS,
@@ -54,6 +58,12 @@ import { TEXTOS_CORREOS } from './textos-correos.js';
     },
     { provide: LECTOR_SESION, useClass: LectorSesionBetterAuth },
   ],
-  exports: [LECTOR_SESION, DirectorioService, CuentasService, TEXTOS_CORREOS],
+  exports: [
+    LECTOR_SESION,
+    DirectorioService,
+    CuentasService,
+    EquipoService,
+    TEXTOS_CORREOS,
+  ],
 })
 export class CuentasModule {}

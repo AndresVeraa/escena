@@ -16,6 +16,12 @@ import { SetsService } from './sets.service.js';
     SetsService,
     FechasService,
   ],
-  exports: [CatalogoService, PerfilService, MusicaService, FechasService],
+  exports: [
+    CatalogoService,
+    PerfilService,
+    MusicaService,
+    SetsService,
+    FechasService,
+  ],
 })
 export class CatalogoModule {}

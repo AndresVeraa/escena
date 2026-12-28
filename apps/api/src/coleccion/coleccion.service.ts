@@ -16,6 +16,7 @@ import {
   type Playlist,
   type ResumenPlaylist,
 } from '@escena/tipos';
+import type { ConModeracion, Moderable } from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { Lector } from '../comun/acceso/lector.js';
@@ -31,7 +32,7 @@ const cancionNoExiste = () =>
   new NotFoundException('No encontramos esta canción.');
 
 @Injectable()
-export class ColeccionService {
+export class ColeccionService implements ConModeracion {
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     private readonly catalogo: CatalogoService,
@@ -108,7 +109,13 @@ export class ColeccionService {
         parecido: nombre.parecido,
       })
       .from(playlists)
-      .where(and(eq(playlists.publica, true), nombre.parecida))
+      .where(
+        and(
+          eq(playlists.publica, true),
+          eq(playlists.oculta, false),
+          nombre.parecida,
+        ),
+      )
       .orderBy(nombre.orden, asc(playlists.nombre))
       .limit(20);
     return {
@@ -168,7 +175,7 @@ export class ColeccionService {
       .from(playlists)
       .where(eq(playlists.id, id));
     const mia = fila !== undefined && fila.usuarioId === lector.usuarioId;
-    if (!fila || (!mia && !fila.publica)) throw noExiste();
+    if (!fila || (!mia && (!fila.publica || fila.oculta))) throw noExiste();
     const autor = (await this.directorio.nombres([fila.usuarioId])).get(
       fila.usuarioId,
     );
@@ -316,10 +323,41 @@ export class ColeccionService {
   /** Para moderación: solo se reportan las que otros pueden ver. */
   async existePublica(id: string): Promise<boolean> {
     const [fila] = await this.db
-      .select({ publica: playlists.publica })
+      .select({ publica: playlists.publica, oculta: playlists.oculta })
       .from(playlists)
       .where(eq(playlists.id, id));
-    return fila?.publica === true;
+    return fila?.publica === true && !fila.oculta;
+  }
+
+  async paraModerar(id: string): Promise<Moderable | null> {
+    const [p] = await this.db
+      .select()
+      .from(playlists)
+      .where(eq(playlists.id, id));
+    return p
+      ? {
+          autorId: p.usuarioId,
+          titulo: p.nombre,
+          texto: p.descripcion,
+          ruta: p.publica ? `/playlists/${p.id}` : null,
+          explicito: false,
+          oculto: p.oculta,
+          archivos: [],
+          medios: [],
+        }
+      : null;
+  }
+
+  async moderar(
+    db: BaseDatos,
+    id: string,
+    { oculto }: { oculto?: boolean },
+  ): Promise<void> {
+    if (oculto !== undefined)
+      await db
+        .update(playlists)
+        .set({ oculta: oculto })
+        .where(eq(playlists.id, id));
   }
 
   async misDatos(usuarioId: string) {

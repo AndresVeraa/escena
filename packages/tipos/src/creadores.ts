@@ -171,6 +171,8 @@ export const miEstudioSchema = z.object({
   colores: z.object({ primario: z.string(), secundario: z.string() }),
   verificacion: z.enum(VERIFICACIONES),
   fundador: z.boolean(),
+  /** Moderación lo retiró: solo lo ve su dueño. */
+  retirado: z.boolean(),
 });
 export type MiEstudio = z.infer<typeof miEstudioSchema>;
 

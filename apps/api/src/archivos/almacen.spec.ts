@@ -57,6 +57,28 @@ describe('AlmacenR2', () => {
     ).rejects.toThrow(/403/);
     await expect(almacen.firmar('../otro.txt')).rejects.toThrow();
   });
+
+  it('lee por trozos con firma y sin dar una dirección a nadie', async () => {
+    const { almacen, pedir } = crear();
+    pedir.mockResolvedValueOnce(
+      new Response('hola', {
+        status: 206,
+        headers: { 'content-range': 'bytes 2-5/10' },
+      }),
+    );
+    const trozo = await almacen.leer('a/b.webp', 2, 5);
+    const peticion = pedir.mock.calls[0]![0] as Request;
+    expect(peticion.method).toBe('GET');
+    expect(peticion.headers.get('Range')).toBe('bytes=2-5');
+    expect(peticion.headers.get('Authorization')).toContain('AWS4-HMAC-SHA256');
+    expect(trozo).toMatchObject({ hasta: 5, total: 10 });
+    expect(Buffer.concat(await trozo!.datos.toArray()).toString()).toBe('hola');
+
+    pedir.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(await almacen.leer('a/b.webp', 0)).toBeNull();
+    pedir.mockResolvedValueOnce(new Response(null, { status: 403 }));
+    await expect(almacen.leer('a/b.webp', 0)).rejects.toThrow(/403/);
+  });
 });
 
 describe('AlmacenLocal', () => {

@@ -10,6 +10,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import {
   ESTADOS_LANZAMIENTO,
   ESTADOS_MEDIO,
@@ -66,6 +67,16 @@ export const artistas = pgTable('artistas', {
   verificacion: text('verificacion', { enum: VERIFICACIONES })
     .notNull()
     .default('pendiente'),
+  /** Lo retiró moderación. */
+  oculto: boolean('oculto').notNull().default(false),
+  /** Su cuenta está suspendida: nada suyo se ve mientras dure. */
+  suspendido: boolean('suspendido').notNull().default(false),
+  /** Lo calcula la base: la única pregunta para saber si algo suyo puede salir al público. */
+  publico: boolean('publico')
+    .notNull()
+    .generatedAlwaysAs(
+      sql`verificacion = 'verificado' and not oculto and not suspendido`,
+    ),
   fundador: boolean('fundador').notNull().default(false),
   esEjemplo: boolean('es_ejemplo').notNull().default(false),
   fotoUrl: text('foto_url').notNull().default(SIN_FOTO),
@@ -127,6 +138,7 @@ export const sets = pgTable(
     duracionSegundos: integer('duracion_segundos').notNull().default(0),
     picos: jsonb('picos').$type<number[]>().notNull().default([]),
     pistas: jsonb('pistas').$type<PistaSet[]>().notNull().default([]),
+    oculto: boolean('oculto').notNull().default(false),
     derechos: jsonb('derechos').$type<PruebaDerechos>(),
     creado: momento('creado').notNull().defaultNow(),
   },
@@ -196,6 +208,10 @@ export const canciones = pgTable(
     envolventeUrl: text('envolvente_url'),
     historia: text('historia'),
     explicito: boolean('explicito').notNull().default(false),
+    /** Lo marcó moderación: el artista no puede quitarlo. */
+    explicitoFijo: boolean('explicito_fijo').notNull().default(false),
+    /** La retiró moderación. */
+    oculta: boolean('oculta').notNull().default(false),
   },
   (t) => [
     unique('canciones_artista_slug').on(t.artistaId, t.slug),

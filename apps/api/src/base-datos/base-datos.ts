@@ -90,6 +90,8 @@ const PERMISOS_API = `do $$ begin
   if exists (select from pg_roles where rolname = 'escena_api') then
     grant usage on schema public to escena_api;
     grant select, insert, update, delete on all tables in schema public to escena_api;
+    -- El registro de moderación solo crece (además, un disparador lo impide).
+    revoke update, delete on acciones_moderacion from escena_api;
     grant usage on all sequences in schema public to escena_api;
   end if;
 end $$`;

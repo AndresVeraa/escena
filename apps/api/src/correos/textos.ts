@@ -140,6 +140,110 @@ export const textosCorreos = (web: string) => ({
     boton: { texto: 'Entrar', url: `${web}/entrar` },
   }),
 
+  // --- Verificación en dos pasos ---
+
+  dosPasosActivado: (para: string): Correo => ({
+    para,
+    asunto: 'Activaste la verificación en dos pasos',
+    parrafos: [
+      'Desde ahora, para entrar a tu cuenta de Escena hacen falta tu contraseña y un código de tu app.',
+      'Guarda los códigos de respaldo en un lugar seguro: sirven si pierdes el teléfono.',
+      'Si no fuiste tú, cambia tu contraseña ahora mismo.',
+    ],
+    boton: { texto: 'No fui yo', url: `${web}/recuperar` },
+  }),
+
+  codigosCambiados: (para: string): Correo => ({
+    para,
+    asunto: 'Creaste códigos de respaldo nuevos',
+    parrafos: [
+      'Los códigos de respaldo anteriores ya no sirven.',
+      'Si no fuiste tú, cambia tu contraseña ahora mismo.',
+    ],
+    boton: { texto: 'No fui yo', url: `${web}/recuperar` },
+  }),
+
+  // --- Moderación ---
+
+  medidaTomada: (
+    para: string,
+    m: {
+      asunto: string;
+      que: string;
+      motivo: string;
+      explicacion: string;
+      responder: string;
+      token: string;
+    },
+  ): Correo => ({
+    para,
+    asunto: m.asunto,
+    parrafos: [
+      m.que,
+      `Motivo: ${m.motivo}.`,
+      m.explicacion,
+      `${m.responder} Tienes 15 días y puedes escribirnos una vez.`,
+    ],
+    boton: { texto: 'Ver y responder', url: `${web}/apelar#${m.token}` },
+  }),
+
+  apelacionResuelta: (
+    para: string,
+    r: { acepta: boolean; sobre: string; respuesta: string },
+  ): Correo => ({
+    para,
+    asunto: r.acepta
+      ? 'Aceptamos tu apelación'
+      : 'Revisamos tu apelación y la decisión se mantiene',
+    parrafos: [
+      r.acepta
+        ? `Levantamos la medida sobre ${r.sobre}. Gracias por explicarnos.`
+        : `Volvimos a revisar la medida sobre ${r.sobre} y se mantiene.`,
+      r.respuesta,
+    ],
+  }),
+
+  suspensionTerminada: (para: string): Correo => ({
+    para,
+    asunto: 'Tu cuenta de Escena está activa otra vez',
+    parrafos: [
+      'Terminó el tiempo de la suspensión. Ya puedes usar tu cuenta, y lo que habías publicado vuelve a verse.',
+    ],
+    boton: { texto: 'Entrar', url: `${web}/entrar` },
+  }),
+
+  /** Sin detalles: el correo no es un lugar seguro para esto. */
+  casoUrgente: (para: string, numero: number): Correo => ({
+    para,
+    asunto: `Caso urgente #${numero} en moderación`,
+    parrafos: [
+      'Hay un reporte que necesita revisión de administración hoy mismo.',
+      'El contenido ya quedó oculto mientras lo revisas.',
+    ],
+    boton: { texto: 'Abrir el panel', url: `${web}/moderacion/casos` },
+  }),
+
+  nombradoModerador: (para: string): Correo => ({
+    para,
+    asunto: 'Ahora eres parte del equipo de moderación de Escena',
+    parrafos: [
+      'Entra otra vez a tu cuenta y activa la verificación en dos pasos. Sin ella, el panel no se abre.',
+      'Si no esperabas este correo, escríbenos.',
+    ],
+    boton: { texto: 'Entrar', url: `${web}/entrar?volver=/moderacion` },
+  }),
+
+  creadorRechazado: (para: string, explicacion: string): Correo => ({
+    para,
+    asunto: 'Tu perfil de creador necesita cambios',
+    parrafos: [
+      'Revisamos tu perfil y todavía no lo podemos publicar.',
+      explicacion,
+      'Cuando lo corrijas, pide otra revisión desde tu estudio. Tu música sigue guardada en borrador.',
+    ],
+    boton: { texto: 'Ir a Escena Estudio', url: `${web}/estudio` },
+  }),
+
   // --- Creadores ---
 
   creadorVerificado: (para: string): Correo => ({

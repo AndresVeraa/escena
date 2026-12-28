@@ -38,6 +38,8 @@ export const playlists = pgTable(
     nombre: text('nombre').notNull(),
     descripcion: text('descripcion').notNull().default(''),
     publica: boolean('publica').notNull().default(false),
+    /** La retiró moderación: solo la ve quien la hizo. */
+    oculta: boolean('oculta').notNull().default(false),
     creadaEn: momento('creada_en').notNull().defaultNow(),
     actualizadaEn: momento('actualizada_en').notNull().defaultNow(),
   },

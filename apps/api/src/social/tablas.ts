@@ -67,6 +67,8 @@ export const publicaciones = pgTable(
     }),
     exclusiva: boolean('exclusiva').notNull().default(false),
     explicita: boolean('explicita').notNull().default(false),
+    /** La retiró moderación. */
+    oculta: boolean('oculta').notNull().default(false),
   },
   (t) => [index('publicaciones_artista_fecha').on(t.artistaId, t.fecha, t.id)],
 );
@@ -85,6 +87,8 @@ export const comentarios = pgTable(
       { onDelete: 'cascade' },
     ),
     texto: text('texto').notNull(),
+    /** Lo retiró moderación. */
+    oculto: boolean('oculto').notNull().default(false),
     fecha: momento('fecha').notNull().defaultNow(),
   },
   (t) => [

@@ -15,6 +15,7 @@ import {
   prefijoValido,
   type Almacen,
   type Parte,
+  type Trozo,
 } from './almacen.js';
 
 const UUID = /^[0-9a-f-]{36}$/;
@@ -63,6 +64,26 @@ export class AlmacenLocal implements Almacen {
     const vence = inicioDeVentana() + DURACION_MS;
     // "/api" es la misma dirección de la web (ver next.config.ts).
     return `/api/archivos/${vence}/${this.firma(`archivo:${clave}`, vence)}/${clave}`;
+  }
+
+  async leer(
+    clave: string,
+    desde: number,
+    hasta?: number,
+  ): Promise<Trozo | null> {
+    if (!claveValida(clave)) return null;
+    const archivo = join(this.carpeta, clave);
+    const total = await stat(archivo).then(
+      (s) => s.size,
+      () => 0,
+    );
+    if (desde >= total) return null;
+    const fin = Math.min(hasta ?? total - 1, total - 1);
+    return {
+      datos: createReadStream(archivo, { start: desde, end: fin }),
+      hasta: fin,
+      total,
+    };
   }
 
   /** ¿La dirección es nuestra y no ha vencido? */

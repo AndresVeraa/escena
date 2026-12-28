@@ -80,6 +80,7 @@ export type FiltrosBeats = z.infer<typeof filtrosBeatsSchema>;
 export const beatPropioSchema = beatSchema.extend({
   estado: z.enum(ESTADOS_MEDIO),
   error: z.string().nullable(),
+  retirado: z.boolean(),
   publicado: z.boolean(),
 });
 export type BeatPropio = z.infer<typeof beatPropioSchema>;

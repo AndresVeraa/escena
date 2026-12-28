@@ -41,13 +41,14 @@ import { huella, SECRETO } from '../config/secreto.js';
 import { CORREOS, type EnviadorCorreos } from '../correos/correos.js';
 import type { TextosCorreos } from '../correos/textos.js';
 import { AcudientesService } from './acudientes.service.js';
+import { DosPasosService } from './dos-pasos.service.js';
 import {
   AUTENTICACION,
   encabezadosPara,
   ipDe,
   type Autenticacion,
 } from './autenticacion.js';
-import { copiarCookies } from './lector-sesion.js';
+import { copiarCookies, estadoVisible } from './lector-sesion.js';
 import {
   accesos,
   acudientes,
@@ -98,6 +99,7 @@ export class CuentasService {
     private readonly acudientes: AcudientesService,
     private readonly catalogo: CatalogoService,
     private readonly datosPersonales: DatosPersonales,
+    private readonly dosPasos: DosPasosService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -300,12 +302,19 @@ export class CuentasService {
       REGLAS.ingresoPorCorreo,
     );
     try {
-      const { headers } = await this.auth.api.signInEmail({
+      const { headers, response } = await this.auth.api.signInEmail({
         body: { email: datos.correo, password: datos.contrasena },
         headers: encabezadosPara(peticion),
         returnHeaders: true,
       });
-      copiarCookies(headers, respuesta);
+      if ('twoFactorRedirect' in response)
+        await this.dosPasos.completarIngreso(
+          datos,
+          headers,
+          peticion,
+          respuesta,
+        );
+      else copiarCookies(headers, respuesta);
     } catch (e) {
       if (!(e instanceof APIError) || e.statusCode >= 500) throw e;
       // Solo llega aquí si la contraseña era correcta.
@@ -410,7 +419,11 @@ export class CuentasService {
       nombreUsuario: u.name,
       correo: u.email,
       rol: u.rol,
-      estado: u.estado,
+      estado: estadoVisible(u),
+      dosPasos: u.dosPasos,
+      suspendidaHasta: u.suspendida
+        ? (u.suspendidaHasta?.toISOString() ?? null)
+        : null,
       esMenor: calcularEdad(u.fechaNacimiento) < MAYORIA_DE_EDAD,
       mostrarExplicito: u.mostrarExplicito,
       borrarEn: u.borrarEn?.toISOString() ?? null,
@@ -455,8 +468,9 @@ export class CuentasService {
     return this.miCuenta(sesion);
   }
 
-  private async exigirContrasena(
-    sesion: Sesion,
+  /** Para lo delicado: aunque la sesión esté abierta, se pregunta otra vez. */
+  async exigirContrasena(
+    sesion: Pick<Sesion, 'usuarioId'>,
     contrasena: string,
   ): Promise<void> {
     await this.limites.exigir(
@@ -552,7 +566,8 @@ export class CuentasService {
         correoConfirmado: u.emailVerified,
         fechaNacimiento: u.fechaNacimiento,
         tipoDeCuenta: u.rol,
-        estado: u.estado,
+        estado: estadoVisible(u),
+        verificacionEnDosPasos: u.dosPasos,
         mostrarContenidoExplicito: u.mostrarExplicito,
         perfilPrivado: u.perfilPrivado,
         creadaEn: u.createdAt,

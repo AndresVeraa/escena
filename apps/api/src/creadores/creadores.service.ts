@@ -114,7 +114,7 @@ export class CreadoresService {
     return this.perfiles.resumenEstudio(perfil);
   }
 
-  // --- Para el comando del computador, mientras llega el panel (Hito 4) ---
+  // --- Para el panel de moderación y el comando del computador ---
 
   /** El código solo se ve aquí: en la base queda su huella. */
   async crearCodigo(nota: string): Promise<string> {
@@ -134,6 +134,8 @@ export class CreadoresService {
   codigos() {
     return this.db
       .select({
+        id: codigosFundador.id,
+        usadoPor: codigosFundador.usadoPor,
         nota: codigosFundador.nota,
         creado: codigosFundador.creado,
         venceEn: codigosFundador.venceEn,
@@ -162,7 +164,16 @@ export class CreadoresService {
     return true;
   }
 
-  async rechazar(slug: string): Promise<boolean> {
-    return (await this.perfiles.verificar(slug, 'rechazado')) !== null;
+  async rechazar(slug: string, explicacion?: string): Promise<boolean> {
+    const a = await this.perfiles.verificar(slug, 'rechazado');
+    const correo =
+      a?.usuarioId && explicacion
+        ? await this.directorio.correoParaAvisar(a.usuarioId)
+        : null;
+    if (correo)
+      await this.correos.enviar(
+        this.textos.creadorRechazado(correo, explicacion!),
+      );
+    return a !== null;
   }
 }

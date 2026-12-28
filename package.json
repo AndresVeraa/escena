@@ -12,7 +12,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "semilla": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api semilla",
-    "creadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api creadores"
+    "creadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api creadores",
+    "moderadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api moderadores"
   },
   "devDependencies": {
     "prettier": "^3.10.3",

@@ -119,7 +119,7 @@ export class MensajesService implements OnModuleInit {
     if (!a?.usuarioId || a.usuarioId === yo)
       throw new NotFoundException('No puedes escribirle a este perfil.');
     // Quien espera verificación no se puede buscar, pero sí responder si escribió antes.
-    if (a.verificacion !== 'verificado' && !(await this.entre(yo, a.usuarioId)))
+    if (!a.publico && !(await this.entre(yo, a.usuarioId)))
       throw new NotFoundException('No puedes escribirle a este perfil.');
     return { usuarioId: a.usuarioId, artistaId: a.id };
   }
@@ -505,11 +505,8 @@ export class MensajesService implements OnModuleInit {
    * una copia de los últimos mensajes. null si no es suya.
    */
   async copiaParaReporte(id: string, yo: string) {
-    try {
-      await this.mia(yo, id);
-    } catch {
-      return null;
-    }
+    const c = await this.mia(yo, id).catch(() => null);
+    if (!c) return null;
     const filas = await this.db
       .select({
         autorId: mensajes.autorId,
@@ -521,11 +518,15 @@ export class MensajesService implements OnModuleInit {
       .orderBy(desc(mensajes.fecha))
       .limit(50);
     const nombres = await this.directorio.nombres(filas.map((f) => f.autorId));
-    return filas.reverse().map((f) => ({
-      de: nombres.get(f.autorId) ?? 'cuenta sin acceso',
-      texto: f.texto,
-      fecha: f.fecha.toISOString(),
-    }));
+    return {
+      /** A quién se reporta: la otra persona. */
+      de: this.otro(c, yo),
+      copia: filas.reverse().map((f) => ({
+        de: nombres.get(f.autorId) ?? 'cuenta sin acceso',
+        texto: f.texto,
+        fecha: f.fecha.toISOString(),
+      })),
+    };
   }
 
   /** Sus mensajes completos; de los que recibió, también: son su correspondencia. */
