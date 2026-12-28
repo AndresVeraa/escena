@@ -45,6 +45,8 @@ import {
   type ArtistaEjemplo,
 } from './artistas-ejemplo.js';
 
+import { sembrarEstudio } from './estudio-ejemplo.js';
+
 /**
  * Datos de prueba, SOLO para desarrollo: nadie es real y los correos terminan en
  * ".test", un dominio que no existe. Todas las cuentas usan la misma contraseña.
@@ -58,6 +60,8 @@ export const PERSONAS_DE_EJEMPLO: readonly Persona[] = [
   { usuario: 'oyente-luis', edad: 61 },
   { usuario: 'oyente-menor', edad: 16 },
   { usuario: 'artista-prueba', edad: 29, rol: 'artista' },
+  { usuario: 'productor-prueba', edad: 31, rol: 'artista' },
+  { usuario: 'dj-prueba', edad: 26, rol: 'artista' },
   { usuario: 'mod-prueba', edad: 34, rol: 'moderador' },
 ];
 
@@ -141,7 +145,13 @@ async function sembrarCatalogo(
         throw new Error(`"${disco.titulo}" no tiene canciones para su tipo.`);
       const [l] = await db
         .insert(lanzamientos)
-        .values({ ...disco, fecha: diaHace(dias), artistaId })
+        .values({
+          ...disco,
+          fecha: diaHace(dias),
+          artistaId,
+          estado: 'publicado',
+          publicadoEn: hace(dias * 24),
+        })
         .returning({ id: lanzamientos.id });
       const filas = await db
         .insert(canciones)
@@ -169,6 +179,7 @@ async function sembrarCatalogo(
           ...f,
           fecha: nocheEn(en),
           boletasUrl: null,
+          estado: 'confirmada' as const,
           artistaId,
         })),
       );
@@ -200,6 +211,9 @@ const datosDe = (a: ArtistaEjemplo) => ({
   biografiaCorta: a.biografiaCorta,
   biografia: a.biografia,
   fundador: a.fundador,
+  roles: a.roles ?? ['artista'],
+  recibeFechas: a.recibeFechas ?? false,
+  verificacion: 'verificado' as const,
   esEjemplo: true,
   fotoUrl: a.fotoUrl,
   colores: a.colores,
@@ -419,6 +433,7 @@ export async function sembrar(db: BaseDatos, almacen: Almacen): Promise<void> {
       personas.set(persona.usuario, await sembrarPersona(tx, persona, hash));
     const catalogo = await sembrarCatalogo(tx, personas, duraciones);
     await sembrarComunidad(tx, personas, catalogo, duraciones);
+    await sembrarEstudio(tx, personas, catalogo, duraciones, claveDe);
   });
 }
 

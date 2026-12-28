@@ -18,6 +18,11 @@ import {
 } from './tablas.js';
 
 const POR_PAGINA = 20;
+const RUTAS_ESTUDIO: Partial<Record<TipoNotificacion, string>> = {
+  credito: '/estudio/musica/creditos',
+  'credito-confirmado': '/estudio/musica',
+  'creador-verificado': '/estudio',
+};
 
 const recortar = (texto: string, maximo = 80): string | null => {
   const linea = texto.replace(/\s+/g, ' ').trim();
@@ -101,6 +106,23 @@ export class NotificacionesService {
     );
   }
 
+  /** Avisos para una sola persona que llegan de otros módulos. */
+  async avisar(aviso: {
+    usuarioId: string;
+    tipo: Extract<
+      TipoNotificacion,
+      | 'credito'
+      | 'credito-confirmado'
+      | 'solicitud-fecha'
+      | 'creador-verificado'
+    >;
+    artistaId?: string;
+    autorId?: string;
+    detalle?: string;
+  }): Promise<void> {
+    await this.db.insert(notificaciones).values(aviso);
+  }
+
   async listar(lector: Lector, antes?: string): Promise<PaginaNotificaciones> {
     const filas = await this.db
       .select({
@@ -170,7 +192,26 @@ export class NotificacionesService {
             ruta: `/publicaciones/${n.publicacionId}`,
           };
         }
+        if (n.tipo === 'solicitud-fecha') {
+          const nombre = n.autorId ? nombres.get(n.autorId) : undefined;
+          return nombre
+            ? {
+                ...base,
+                quien: nombre,
+                detalle: n.detalle,
+                ruta: '/estudio/agenda',
+              }
+            : null;
+        }
         if (!artista) return null;
+        const deEstudio = RUTAS_ESTUDIO[n.tipo];
+        if (deEstudio)
+          return {
+            ...base,
+            quien: artista.nombre,
+            detalle: n.detalle,
+            ruta: deEstudio,
+          };
         if (n.tipo === 'publicacion') {
           // De algo explícito no se adelanta el texto, y a un menor no se le avisa.
           if (!p || (p.explicita && lector.esMenor)) return null;

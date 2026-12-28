@@ -1,9 +1,12 @@
 import { AwsClient } from 'aws4fetch';
 import {
   claveValida,
+  DURACION_ESCRITURA_MS,
   DURACION_MS,
   inicioDeVentana,
+  prefijoValido,
   type Almacen,
+  type Parte,
 } from './almacen.js';
 
 export type ConfiguracionR2 = {
@@ -58,4 +61,108 @@ export class AlmacenR2 implements Almacen {
     });
     return firmada;
   }
+
+  /** Firma una dirección para que otro (el navegador, el worker) escriba con ella. */
+  private async paraEscribir(url: URL, encabezados: Record<string, string>) {
+    url.searchParams.set('X-Amz-Expires', String(DURACION_ESCRITURA_MS / 1000));
+    const { url: firmada } = await this.cliente.sign(url, {
+      method: 'PUT',
+      headers: encabezados,
+      // Los encabezados van dentro de la firma: con otro tamaño o tipo, R2 la rechaza.
+      aws: { signQuery: true, allHeaders: true },
+    });
+    return firmada;
+  }
+
+  firmarEscritura(clave: string, tipo: string): Promise<string> {
+    return this.paraEscribir(this.direccion(clave), { 'Content-Type': tipo });
+  }
+
+  firmarParte(
+    clave: string,
+    subida: string,
+    numero: number,
+    tamano: number,
+  ): Promise<string> {
+    const url = this.direccion(clave);
+    url.searchParams.set('partNumber', String(numero));
+    url.searchParams.set('uploadId', subida);
+    return this.paraEscribir(url, { 'Content-Length': String(tamano) });
+  }
+
+  private async operar(
+    metodo: string,
+    url: URL,
+    cuerpo?: string,
+  ): Promise<string> {
+    const r = await this.pedir(
+      await this.cliente.sign(url, { method: metodo, body: cuerpo }),
+    );
+    const texto = await r.text();
+    // Completar una subida puede responder 200 con un error adentro.
+    if (!r.ok || texto.includes('<Error>'))
+      throw new Error(`R2 no pudo hacer la operación (estado ${r.status}).`);
+    return texto;
+  }
+
+  async iniciarSubida(clave: string): Promise<string> {
+    const url = this.direccion(clave);
+    url.searchParams.set('uploads', '');
+    const id = etiqueta(await this.operar('POST', url), 'UploadId');
+    if (!id) throw new Error('R2 no abrió la subida.');
+    return id;
+  }
+
+  async partes(clave: string, subida: string): Promise<Parte[]> {
+    const url = this.direccion(clave);
+    url.searchParams.set('uploadId', subida);
+    const xml = await this.operar('GET', url);
+    return bloques(xml, 'Part').map((p) => ({
+      numero: Number(etiqueta(p, 'PartNumber')),
+      tamano: Number(etiqueta(p, 'Size')),
+      etiqueta: etiqueta(p, 'ETag') ?? '',
+    }));
+  }
+
+  async completarSubida(
+    clave: string,
+    subida: string,
+    partes: Parte[],
+  ): Promise<void> {
+    const url = this.direccion(clave);
+    url.searchParams.set('uploadId', subida);
+    const lista = partes
+      .map(
+        (p) =>
+          `<Part><PartNumber>${p.numero}</PartNumber><ETag>${p.etiqueta}</ETag></Part>`,
+      )
+      .join('');
+    await this.operar(
+      'POST',
+      url,
+      `<CompleteMultipartUpload>${lista}</CompleteMultipartUpload>`,
+    );
+  }
+
+  async borrarCarpeta(prefijo: string): Promise<void> {
+    if (!prefijoValido(prefijo)) throw new Error('Carpeta no válida.');
+    const url = new URL(this.base);
+    url.searchParams.set('list-type', '2');
+    url.searchParams.set('prefix', prefijo);
+    // Un medio tiene pocos archivos: caben en una sola página de resultados.
+    const claves = bloques(await this.operar('GET', url), 'Contents').map((c) =>
+      etiqueta(c, 'Key'),
+    );
+    for (const clave of claves)
+      if (clave?.startsWith(prefijo))
+        await this.operar('DELETE', this.direccion(clave));
+  }
 }
+
+const bloques = (xml: string, nombre: string): string[] =>
+  [...xml.matchAll(new RegExp(`<${nombre}>(.*?)</${nombre}>`, 'gs'))].map(
+    (m) => m[1]!,
+  );
+/** El ETag llega entre comillas escritas como entidad: se devuelve tal cual. */
+const etiqueta = (xml: string, nombre: string): string | undefined =>
+  bloques(xml, nombre)[0];

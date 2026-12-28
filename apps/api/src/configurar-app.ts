@@ -1,5 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { NextFunction, Request, Response } from 'express';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { origenesPermitidos } from './comun/acceso/guardia-origen.js';
 import type { Entorno } from './config/entorno.js';
@@ -13,7 +13,11 @@ export function configurarApp(
   app: NestExpressApplication,
   entorno: Entorno,
 ): void {
-  // Cuerpos pequeños: ninguna ruta de hoy necesita más de 10 KB.
+  // Cuerpos pequeños: las rutas de las personas no necesitan más de 10 KB, y las del
+  // estudio, 32 KB (biografía, lista de un set). El worker manda la lista de pedazos de un
+  // set de tres horas; la suya exige además su secreto.
+  app.use('/interno', json({ limit: '1mb' }));
+  app.use('/estudio', json({ limit: '32kb' }));
   app.useBodyParser('json', { limit: '10kb' });
   // Solo se confía en X-Forwarded-For si hay un proxy conocido delante (Railway).
   app.set('trust proxy', entorno.TRUST_PROXY);
@@ -38,7 +42,7 @@ export function configurarApp(
   const origenes = origenesPermitidos(entorno);
   app.enableCors({
     origin: origenes.length === 1 ? entorno.WEB_ORIGIN : origenes,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     // El navegador puede mandar la cookie de sesión, solo desde esos orígenes.
     credentials: true,
   });

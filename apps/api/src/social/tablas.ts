@@ -12,6 +12,7 @@ import {
 import { TIPOS_NOTIFICACION } from '@escena/tipos';
 import { artistas, canciones } from '../catalogo/tablas.js';
 import { usuarios } from '../cuentas/tablas.js';
+import { medios } from '../medios/tablas.js';
 
 /** Con milisegundos exactos: las listas se piden "desde esta fecha" y deben coincidir. */
 const momento = (nombre: string) =>
@@ -57,6 +58,13 @@ export const publicaciones = pgTable(
     audioTitulo: text('audio_titulo'),
     audioUrl: text('audio_url'),
     audioDuracion: integer('audio_duracion'),
+    /** Archivos subidos: al borrar la publicación se borran. */
+    fotoId: uuid('foto_id').references(() => medios.id, {
+      onDelete: 'set null',
+    }),
+    audioId: uuid('audio_id').references(() => medios.id, {
+      onDelete: 'set null',
+    }),
     exclusiva: boolean('exclusiva').notNull().default(false),
     explicita: boolean('explicita').notNull().default(false),
   },

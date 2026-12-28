@@ -11,6 +11,12 @@ import {
 } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { nuevoReporteSchema, type NuevoReporte } from '@escena/tipos';
+import { AgendaModule } from '../agenda/agenda.module.js';
+import { AgendaService } from '../agenda/agenda.service.js';
+import { BeatsModule } from '../beats/beats.module.js';
+import { BeatsService } from '../beats/beats.service.js';
+import { MensajesModule } from '../mensajes/mensajes.module.js';
+import { MensajesService } from '../mensajes/mensajes.service.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { CatalogoModule } from '../catalogo/catalogo.module.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
@@ -36,6 +42,9 @@ export class ReportesController {
     private readonly publicaciones: PublicacionesService,
     private readonly comentarios: ComentariosService,
     private readonly limites: Limites,
+    private readonly beats: BeatsService,
+    private readonly mensajes: MensajesService,
+    private readonly agenda: AgendaService,
   ) {}
 
   /** No hay forma de leer los reportes todavía: eso es del panel de moderación. */
@@ -46,9 +55,10 @@ export class ReportesController {
     @LectorActual() lector: Lector,
   ): Promise<void> {
     await this.limites.exigir('reportar', lector.usuarioId!, LIMITE);
-    if (!(await this.existe(datos, lector)))
-      throw new NotFoundException('Esto ya no está disponible.');
     const { tipo, id, motivo, detalle } = datos;
+    const copia = await this.copiaPrivada(datos, lector.usuarioId!);
+    if (!copia && !(await this.existe(datos, lector)))
+      throw new NotFoundException('Esto ya no está disponible.');
     await this.db
       .insert(reportes)
       .values({
@@ -57,8 +67,20 @@ export class ReportesController {
         objetoId: id,
         motivo,
         detalle,
+        copia,
       })
       .onConflictDoNothing();
+  }
+
+  /** Solo de lo que quien reporta puede ver: su conversación o la solicitud que recibió. */
+  private async copiaPrivada({ tipo, id }: NuevoReporte, usuarioId: string) {
+    if (tipo === 'conversacion')
+      return this.mensajes.copiaParaReporte(id, usuarioId);
+    if (tipo === 'solicitud-fecha') {
+      const texto = await this.agenda.recibio(id, usuarioId);
+      return texto === null ? null : [{ texto }];
+    }
+    return null;
   }
 
   private async existe(
@@ -78,12 +100,27 @@ export class ReportesController {
         return this.publicaciones.existe(id, lector);
       case 'comentario':
         return this.comentarios.existe(id, lector);
+      case 'beat':
+        // El catálogo de beats solo lo ven los creadores.
+        return (
+          (await this.catalogo.artistaDeUsuario(lector.usuarioId!)) !== null &&
+          (await this.beats.existePublico(id))
+        );
+      default:
+        return false;
     }
   }
 }
 
 @Module({
-  imports: [CatalogoModule, ColeccionModule, SocialModule],
+  imports: [
+    CatalogoModule,
+    ColeccionModule,
+    SocialModule,
+    BeatsModule,
+    MensajesModule,
+    AgendaModule,
+  ],
   controllers: [ReportesController],
 })
 export class ModeracionModule implements OnModuleInit {

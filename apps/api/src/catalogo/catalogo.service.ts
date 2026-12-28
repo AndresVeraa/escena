@@ -26,6 +26,7 @@ import { ALMACEN, direccionDe, type Almacen } from '../archivos/almacen.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { bloqueoDe, seOculta, type Lector } from '../comun/acceso/lector.js';
 import { buscarEn } from '../comun/busqueda.js';
+import { listaDeCalidad, listaMaestra, type CalidadDeLista } from './hls.js';
 import {
   artistas,
   canciones,
@@ -38,18 +39,10 @@ type FilaArtista = typeof artistas.$inferSelect;
 type FilaCancion = typeof canciones.$inferSelect;
 type FilaFecha = typeof fechasConciertos.$inferSelect;
 
-// Se nombra cada campo: así una columna nueva nunca se publica sin querer.
-const resumen = (a: FilaArtista): ResumenArtista => ({
-  id: a.id,
-  slug: a.slug,
-  nombre: a.nombre,
-  ciudad: a.ciudad,
-  generos: a.generos,
-  fundador: a.fundador,
-  esEjemplo: a.esEjemplo,
-  fotoUrl: a.fotoUrl,
-  colores: a.colores,
-});
+/** Lo único que sale al público: creadores verificados, música publicada, fechas confirmadas. */
+const artistaPublico = eq(artistas.verificacion, 'verificado');
+const discoPublico = eq(lanzamientos.estado, 'publicado');
+const fechaConfirmada = eq(fechasConciertos.estado, 'confirmada');
 
 const fechaPublica = (f: FilaFecha): FechaPublica => ({
   id: f.slug,
@@ -109,8 +102,12 @@ export class CatalogoService {
     const filas = await this.db
       .select()
       .from(artistas)
-      .where(inArray(artistas.id, [...new Set(ids)]));
-    return new Map(filas.map((a) => [a.id, resumen(a)]));
+      .where(and(inArray(artistas.id, [...new Set(ids)]), artistaPublico));
+    return new Map(
+      await Promise.all(
+        filas.map(async (a) => [a.id, await this.resumen(a)] as const),
+      ),
+    );
   }
 
   /** Próximos conciertos de varios artistas, del más cercano al más lejano. */
@@ -120,10 +117,18 @@ export class CatalogoService {
       .select({ f: fechasConciertos, a: artistas })
       .from(fechasConciertos)
       .innerJoin(artistas, eq(artistas.id, fechasConciertos.artistaId))
-      .where(inArray(fechasConciertos.artistaId, [...artistasIds]));
-    return proximas(
-      filas.map(({ f, a }) => ({ ...fechaPublica(f), artista: resumen(a) })),
-    ).slice(0, maximo);
+      .where(
+        and(
+          inArray(fechasConciertos.artistaId, [...artistasIds]),
+          fechaConfirmada,
+          artistaPublico,
+        ),
+      );
+    return Promise.all(
+      proximas(filas.map(({ f, a }) => ({ ...fechaPublica(f), a })))
+        .slice(0, maximo)
+        .map(async ({ a, ...f }) => ({ ...f, artista: await this.resumen(a) })),
+    );
   }
 
   /**
@@ -140,7 +145,9 @@ export class CatalogoService {
       .from(canciones)
       .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
       .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
-      .where(inArray(canciones.id, [...ids]));
+      .where(
+        and(inArray(canciones.id, [...ids]), discoPublico, artistaPublico),
+      );
     const visibles = filas.filter(({ c }) => !seOculta(c.explicito, lector));
     if (visibles.length === 0) return [];
 
@@ -162,24 +169,26 @@ export class CatalogoService {
     const fechas = await this.db
       .select()
       .from(fechasConciertos)
-      .where(inArray(fechasConciertos.artistaId, idsArtistas));
+      .where(
+        and(inArray(fechasConciertos.artistaId, idsArtistas), fechaConfirmada),
+      );
 
     const listas = await Promise.all(
       visibles.map(async ({ c, l, a }): Promise<CancionConContexto> => ({
         ...(await this.cancionPublica(c, lector)),
-        portadaUrl: l.portadaUrl,
+        portadaUrl: await direccionDe(this.almacen, l.portadaUrl),
         lanzamiento: {
           id: l.id,
           titulo: l.titulo,
           tipo: l.tipo,
-          portadaUrl: l.portadaUrl,
+          portadaUrl: await direccionDe(this.almacen, l.portadaUrl),
           pistas: pistas
             .filter(
               (p) => p.lanzamientoId === l.id && !seOculta(p.explicito, lector),
             )
             .map(({ id, duracionSegundos }) => ({ id, duracionSegundos })),
         },
-        artista: this.artistaParaReproductor(
+        artista: await this.artistaParaReproductor(
           a,
           fechas.filter((f) => f.artistaId === a.id),
         ),
@@ -204,12 +213,13 @@ export class CatalogoService {
     const [a] = await this.db
       .select()
       .from(artistas)
-      .where(eq(artistas.id, artistaId));
+      .where(and(eq(artistas.id, artistaId), artistaPublico));
     if (!a) return null;
     const fechas = await this.db
       .select()
       .from(fechasConciertos)
-      .where(eq(fechasConciertos.artistaId, a.id));
+      .where(and(eq(fechasConciertos.artistaId, a.id), fechaConfirmada));
+    const portadaUrl = await direccionDe(this.almacen, a.fotoUrl);
     const id = `nota-${audio.publicacionId}`;
     const { titulo, duracionSegundos } = audio;
     return {
@@ -219,19 +229,20 @@ export class CatalogoService {
       duracionSegundos,
       audioUrl: await direccionDe(this.almacen, audio.referencia),
       sinPerdidaUrl: null,
+      hlsUrl: null,
       bloqueo: null,
       envolventeUrl: null,
       historia: null,
       explicito: audio.explicito,
-      portadaUrl: a.fotoUrl,
+      portadaUrl,
       lanzamiento: {
         id,
         titulo,
         tipo: 'sencillo',
-        portadaUrl: a.fotoUrl,
+        portadaUrl,
         pistas: [{ id, duracionSegundos }],
       },
-      artista: this.artistaParaReproductor(a, fechas),
+      artista: await this.artistaParaReproductor(a, fechas),
       publicacionId: audio.publicacionId,
     };
   }
@@ -248,7 +259,9 @@ export class CatalogoService {
         parecido: nombre.parecido,
       })
       .from(artistas)
-      .where(or(nombre.parecida, lugar.exacta, genero.exacta))
+      .where(
+        and(artistaPublico, or(nombre.parecida, lugar.exacta, genero.exacta)),
+      )
       .orderBy(nombre.orden, asc(artistas.nombre))
       .limit(20);
 
@@ -262,16 +275,20 @@ export class CatalogoService {
         parecido: titulo.parecido,
       })
       .from(canciones)
+      .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
+      .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
       .where(
         and(
           titulo.parecida,
+          discoPublico,
+          artistaPublico,
           lector.esMenor ? eq(canciones.explicito, false) : undefined,
         ),
       )
       .orderBy(titulo.orden, asc(canciones.titulo))
       .limit(20);
     return {
-      artistas: encontrados.map((e) => resumen(e.a)),
+      artistas: await Promise.all(encontrados.map((e) => this.resumen(e.a))),
       canciones: await this.cancionesConContexto(
         pistas.map((p) => p.id),
         lector,
@@ -303,17 +320,26 @@ export class CatalogoService {
       .from(artistas)
       .where(eq(artistas.slug, slug));
     if (!a) return null;
+    // Quien espera la verificación ve su propio perfil, para revisarlo. Nadie más.
+    const verificado = a.verificacion === 'verificado';
+    if (!verificado && (!lector.usuarioId || lector.usuarioId !== a.usuarioId))
+      return null;
     const discos = await this.db
       .select()
       .from(lanzamientos)
-      .where(eq(lanzamientos.artistaId, a.id))
+      .where(and(eq(lanzamientos.artistaId, a.id), discoPublico))
       .orderBy(desc(lanzamientos.fecha), asc(lanzamientos.titulo))
       .limit(50);
     const pistas = (
       await this.db
         .select()
         .from(canciones)
-        .where(eq(canciones.artistaId, a.id))
+        .where(
+          inArray(
+            canciones.lanzamientoId,
+            discos.map((l) => l.id),
+          ),
+        )
         .orderBy(asc(canciones.orden))
     ).filter((c) => !seOculta(c.explicito, lector));
     const publicas = await Promise.all(
@@ -325,11 +351,21 @@ export class CatalogoService {
     const fechas = await this.db
       .select()
       .from(fechasConciertos)
-      .where(eq(fechasConciertos.artistaId, a.id))
+      .where(and(eq(fechasConciertos.artistaId, a.id), fechaConfirmada))
       .orderBy(asc(fechasConciertos.fecha))
       .limit(50);
+    const portadas = new Map(
+      await Promise.all(
+        discos.map(
+          async (l) =>
+            [l.id, await direccionDe(this.almacen, l.portadaUrl)] as const,
+        ),
+      ),
+    );
     return {
-      ...resumen(a),
+      ...(await this.resumen(a)),
+      recibeFechas: a.recibeFechas,
+      sinVerificar: !verificado,
       biografiaCorta: a.biografiaCorta,
       biografia: a.biografia,
       enlaces: a.enlaces,
@@ -341,7 +377,7 @@ export class CatalogoService {
           titulo: l.titulo,
           tipo: l.tipo,
           fecha: l.fecha,
-          portadaUrl: l.portadaUrl,
+          portadaUrl: portadas.get(l.id)!,
           canciones: publicas
             .filter((p) => p.lanzamientoId === l.id)
             .map((p) => p.cancion),
@@ -367,13 +403,22 @@ export class CatalogoService {
       .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
       .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
       .where(
-        and(eq(artistas.slug, artistaSlug), eq(canciones.slug, cancionSlug)),
+        and(
+          eq(artistas.slug, artistaSlug),
+          eq(canciones.slug, cancionSlug),
+          discoPublico,
+          artistaPublico,
+        ),
       );
     if (!fila) return null;
     const [cancion] = await this.cancionesConContexto([fila.id], lector);
     if (!cancion) return null;
     const hechoPor = await this.db
-      .select({ c: creditos, slug: artistas.slug })
+      .select({
+        c: creditos,
+        slug: artistas.slug,
+        verificacion: artistas.verificacion,
+      })
       .from(creditos)
       .leftJoin(artistas, eq(artistas.id, creditos.artistaId))
       .where(eq(creditos.cancionId, fila.id))
@@ -386,10 +431,13 @@ export class CatalogoService {
       creditos: hechoPor
         // Quien dijo "No soy yo" no aparece.
         .filter(({ c }) => c.estado !== 'rechazado')
-        .map(({ c, slug }) => ({
+        .map(({ c, slug, verificacion }) => ({
           tipo: c.tipo,
           nombre: c.nombre,
-          artistaSlug: c.estado === 'confirmado' ? slug : null,
+          artistaSlug:
+            c.estado === 'confirmado' && verificacion === 'verificado'
+              ? slug
+              : null,
           pendiente: c.estado === 'pendiente',
         })),
     };
@@ -397,13 +445,51 @@ export class CatalogoService {
 
   /** Direcciones nuevas para una canción cuya firma venció mientras estaba en la cola. */
   async audioFresco(id: string, lector: Lector): Promise<AudioFresco | null> {
-    const [c] = await this.db
-      .select()
+    const c = await this.audible(id, lector);
+    if (!c) return null;
+    const { audioUrl, sinPerdidaUrl, hlsUrl } = await this.cancionPublica(
+      c,
+      lector,
+    );
+    return { audioUrl, sinPerdidaUrl, hlsUrl };
+  }
+
+  /** La canción, si es pública y a quien mira se le puede mencionar. */
+  private async audible(
+    id: string,
+    lector: Lector,
+  ): Promise<FilaCancion | null> {
+    const [fila] = await this.db
+      .select({ c: canciones })
       .from(canciones)
-      .where(eq(canciones.id, id));
-    if (!c || seOculta(c.explicito, lector)) return null;
-    const { audioUrl, sinPerdidaUrl } = await this.cancionPublica(c, lector);
-    return { audioUrl, sinPerdidaUrl };
+      .innerJoin(lanzamientos, eq(lanzamientos.id, canciones.lanzamientoId))
+      .innerJoin(artistas, eq(artistas.id, canciones.artistaId))
+      .where(and(eq(canciones.id, id), discoPublico, artistaPublico));
+    return fila && !seOculta(fila.c.explicito, lector) ? fila.c : null;
+  }
+
+  /** Lista HLS de una calidad, con el archivo recién firmado. */
+  async listaHls(
+    id: string,
+    calidad: CalidadDeLista,
+    lector: Lector,
+  ): Promise<string | null> {
+    const c = await this.audible(id, lector);
+    if (!c?.hls || bloqueoDe(c.explicito, lector)) return null;
+    if (calidad === 'maestra') return listaMaestra(c.hls);
+    const archivo = c.audioUrl.replace('alta.m4a', `hls-${calidad}.mp4`);
+    return listaDeCalidad(c.hls[calidad], await this.almacen.firmar(archivo));
+  }
+
+  /** Para contar escuchas: de quién es la canción, si quien la oye puede oírla. */
+  async duenoDeCancion(
+    id: string,
+    lector: Lector,
+  ): Promise<{ artistaId: string; duracionSegundos: number } | null> {
+    const c = await this.audible(id, lector);
+    return c && !bloqueoDe(c.explicito, lector)
+      ? { artistaId: c.artistaId, duracionSegundos: c.duracionSegundos }
+      : null;
   }
 
   async explorar(
@@ -412,11 +498,13 @@ export class CatalogoService {
   ): Promise<Explorar> {
     const opciones = await this.db
       .select({ ciudad: artistas.ciudad, generos: artistas.generos })
-      .from(artistas);
+      .from(artistas)
+      .where(artistaPublico);
     const alfabetico = (valores: string[]) =>
       [...new Set(valores)].sort((a, b) => a.localeCompare(b, 'es'));
 
     const filtros: (SQL | undefined)[] = [
+      artistaPublico,
       ciudad ? eq(artistas.ciudad, ciudad) : undefined,
       genero ? sql`${genero} = any(${artistas.generos})` : undefined,
     ];
@@ -430,7 +518,10 @@ export class CatalogoService {
     const filas = await this.db
       .select({ a: artistas })
       .from(artistas)
-      .leftJoin(lanzamientos, eq(lanzamientos.artistaId, artistas.id))
+      .leftJoin(
+        lanzamientos,
+        and(eq(lanzamientos.artistaId, artistas.id), discoPublico),
+      )
       .where(donde)
       .groupBy(artistas.id)
       .orderBy(sql`${ultimo} desc nulls last`, asc(artistas.nombre))
@@ -446,6 +537,7 @@ export class CatalogoService {
       .where(
         and(
           donde,
+          discoPublico,
           lector.verExplicito ? undefined : eq(canciones.explicito, false),
         ),
       )
@@ -459,7 +551,7 @@ export class CatalogoService {
       ciudades: alfabetico(opciones.map((o) => o.ciudad)).slice(0, 100),
       generos: alfabetico(opciones.flatMap((o) => o.generos)).slice(0, 100),
       total: total?.n ?? 0,
-      artistas: filas.map(({ a }) => resumen(a)),
+      artistas: await Promise.all(filas.map(({ a }) => this.resumen(a))),
       nuevos: await this.cancionesConContexto(
         primeras.map((p) => p.id),
         lector,
@@ -468,6 +560,22 @@ export class CatalogoService {
   }
 
   // --- Piezas ---
+
+  // Se nombra cada campo: así una columna nueva nunca se publica sin querer.
+  private async resumen(a: FilaArtista): Promise<ResumenArtista> {
+    return {
+      id: a.id,
+      slug: a.slug,
+      nombre: a.nombre,
+      ciudad: a.ciudad,
+      generos: a.generos,
+      roles: a.roles,
+      fundador: a.fundador,
+      esEjemplo: a.esEjemplo,
+      fotoUrl: await direccionDe(this.almacen, a.fotoUrl),
+      colores: a.colores,
+    };
+  }
 
   /** Con bloqueo no salen el audio ni la historia, solo el título. */
   private async cancionPublica(
@@ -485,20 +593,25 @@ export class CatalogoService {
         bloqueo || !c.sinPerdidaUrl
           ? null
           : await direccionDe(this.almacen, c.sinPerdidaUrl),
+      // Misma dirección de la web: la lista se arma en cada pedido.
+      hlsUrl: bloqueo || !c.hls ? null : `/api/canciones/${c.id}/hls/maestra`,
       bloqueo,
-      envolventeUrl: bloqueo ? null : c.envolventeUrl,
+      envolventeUrl:
+        bloqueo || !c.envolventeUrl
+          ? null
+          : await direccionDe(this.almacen, c.envolventeUrl),
       historia: bloqueo ? null : c.historia,
       explicito: c.explicito,
     };
   }
 
-  private artistaParaReproductor(
+  private async artistaParaReproductor(
     a: FilaArtista,
     fechas: FilaFecha[],
-  ): CancionConContexto['artista'] {
+  ): Promise<CancionConContexto['artista']> {
     const [proxima] = proximas(fechas);
     return {
-      ...resumen(a),
+      ...(await this.resumen(a)),
       tema: a.tema,
       biografiaCorta: a.biografiaCorta,
       proximaFecha: proxima ? fechaPublica(proxima) : null,

@@ -1,11 +1,20 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, count, desc, eq, inArray, type SQL } from 'drizzle-orm';
-import type { PaginaPublicaciones, Publicacion } from '@escena/tipos';
+import type {
+  NuevaPublicacion,
+  PaginaPublicaciones,
+  Publicacion,
+} from '@escena/tipos';
 import { ALMACEN, direccionDe, type Almacen } from '../archivos/almacen.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { MusicaService } from '../catalogo/musica.service.js';
+import { exigirVerificado, PerfilService } from '../catalogo/perfil.service.js';
 import { bloqueoDe, seOculta, type Lector } from '../comun/acceso/lector.js';
+import { Limites, type Regla } from '../comun/limites/limites.js';
 import { antesDe, cortar } from '../comun/paginas.js';
+import { MediosService } from '../medios/medios.service.js';
+import { avisarSeguidores } from './notificaciones.service.js';
 import {
   comentarios,
   publicaciones,
@@ -15,6 +24,7 @@ import {
 
 type Fila = typeof publicaciones.$inferSelect;
 const POR_PAGINA = 10;
+const LIMITE_PUBLICAR: Regla = { maximo: 30, minutos: 24 * 60 };
 
 export const publicacionNoExiste = () =>
   new NotFoundException('No encontramos esta publicación.');
@@ -25,6 +35,10 @@ export class PublicacionesService {
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
     private readonly catalogo: CatalogoService,
+    private readonly perfiles: PerfilService,
+    private readonly musica: MusicaService,
+    private readonly medios: MediosService,
+    private readonly limites: Limites,
   ) {}
 
   /** Inicio: solo artistas que sigue, de lo más nuevo a lo más viejo. Nada más. */
@@ -199,6 +213,79 @@ export class PublicacionesService {
             eq(reaccionesPublicaciones.publicacionId, id),
           ),
         );
+  }
+
+  /** La publica un creador verificado desde su estudio. */
+  async crear(
+    usuarioId: string,
+    p: NuevaPublicacion,
+    lector: Lector,
+  ): Promise<Publicacion> {
+    const a = await this.perfiles.propio(usuarioId);
+    exigirVerificado(a);
+    if (p.cancionId) await this.musica.exigirPublicada(usuarioId, p.cancionId);
+    await this.limites.exigir('publicar', usuarioId, LIMITE_PUBLICAR);
+    const fila = await this.db.transaction(async (transaccion) => {
+      const tx = transaccion as BaseDatos;
+      const listo = { listo: true };
+      const [foto] = p.fotoId
+        ? await this.medios.usar(tx, usuarioId, [p.fotoId], 'imagen', listo)
+        : [];
+      const [audio] = p.audioId
+        ? await this.medios.usar(
+            tx,
+            usuarioId,
+            [p.audioId],
+            'audio-publicacion',
+            listo,
+          )
+        : [];
+      const [nueva] = await tx
+        .insert(publicaciones)
+        .values({
+          artistaId: a.id,
+          texto: p.texto,
+          fotoId: foto?.id,
+          fotoUrl: foto && this.medios.clave(foto, 'imagen.webp'),
+          fotoDescripcion: foto && p.fotoDescripcion,
+          audioId: audio?.id,
+          audioUrl: audio && this.medios.clave(audio, 'alta.m4a'),
+          audioTitulo: audio && (p.audioTitulo ?? 'Nota de voz'),
+          audioDuracion:
+            audio?.resultado?.clase === 'audio'
+              ? audio.resultado.duracionSegundos
+              : null,
+          cancionId: p.cancionId,
+          exclusiva: p.exclusiva,
+          explicita: p.explicita,
+        })
+        .returning();
+      await avisarSeguidores(tx, {
+        artistaId: a.id,
+        tipo: 'publicacion',
+        publicacionId: nueva!.id,
+      });
+      return nueva!;
+    });
+    // Quien la escribió la ve entera, aunque no tenga activado lo explícito.
+    const [completa] = await this.completar([fila], {
+      ...lector,
+      verExplicito: true,
+    });
+    return completa!;
+  }
+
+  async borrar(usuarioId: string, id: string): Promise<void> {
+    const a = await this.perfiles.propio(usuarioId);
+    await this.db.transaction(async (transaccion) => {
+      const tx = transaccion as BaseDatos;
+      const [fila] = await tx
+        .delete(publicaciones)
+        .where(and(eq(publicaciones.id, id), eq(publicaciones.artistaId, a.id)))
+        .returning();
+      if (!fila) throw publicacionNoExiste();
+      await this.medios.soltar(tx, [fila.fotoId, fila.audioId]);
+    });
   }
 
   /** Para moderación: si existe algo que reportar con ese id. */

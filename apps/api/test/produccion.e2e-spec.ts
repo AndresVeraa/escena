@@ -14,6 +14,7 @@ const COMPLETO = {
   NODE_ENV: 'production',
   WEB_ORIGIN: 'https://escena.example',
   SECRETO_SESIONES: 'x'.repeat(40),
+  SECRETO_WORKER: 'w'.repeat(40),
   URL_BASE_DATOS: 'postgres://app:clave@base.example/escena?sslmode=require',
   R2_CUENTA: 'a'.repeat(32),
   R2_CLAVE_ID: 'b'.repeat(32),

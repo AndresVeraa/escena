@@ -1,5 +1,6 @@
 import {
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -22,6 +23,12 @@ export const reportes = pgTable(
     objetoId: uuid('objeto_id').notNull(),
     motivo: text('motivo', { enum: MOTIVOS_REPORTE }).notNull(),
     detalle: text('detalle').notNull().default(''),
+    /**
+     * Copia de lo reportado cuando es privado (una conversación, una solicitud de fecha):
+     * moderación no puede leer nada que nadie haya reportado.
+     */
+    copia:
+      jsonb('copia').$type<{ de?: string; texto: string; fecha?: string }[]>(),
     estado: text('estado', { enum: ['pendiente', 'atendido'] })
       .notNull()
       .default('pendiente'),

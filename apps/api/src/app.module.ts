@@ -4,6 +4,14 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { AgendaModule } from './agenda/agenda.module.js';
+import { BeatsModule } from './beats/beats.module.js';
+import { EventosModule } from './comun/eventos.js';
+import { CreadoresModule } from './creadores/creadores.module.js';
+import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
+import { MetricasModule } from './estadisticas/metricas.service.js';
+import { MediosModule } from './medios/medios.module.js';
+import { MensajesModule } from './mensajes/mensajes.module.js';
 import { ArchivosModule } from './archivos/archivos.module.js';
 import { BusquedaModule } from './busqueda/busqueda.module.js';
 import { ColeccionModule } from './coleccion/coleccion.module.js';
@@ -34,9 +42,17 @@ import { SaludModule } from './salud/salud.module.js';
     CorreosModule,
     SaludModule,
     ListaEsperaModule,
+    EventosModule,
+    MediosModule,
+    MetricasModule,
     CatalogoModule,
     CuentasModule,
+    CreadoresModule,
     SocialModule,
+    BeatsModule,
+    AgendaModule,
+    MensajesModule,
+    EstadisticasModule,
     ColeccionModule,
     BusquedaModule,
     ModeracionModule,

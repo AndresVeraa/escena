@@ -131,6 +131,7 @@ describe('GET /artistas/:slug (e2e)', () => {
       });
       expect(await p.leer(`/canciones/${cancion.id}/audio`)).toEqual({
         audioUrl: null,
+        hlsUrl: null,
         sinPerdidaUrl: null,
       });
     });

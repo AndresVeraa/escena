@@ -120,6 +120,7 @@ export const consentimientos = pgTable(
         'acudiente-autoriza',
         'acudiente-niega',
         'acudiente-revoca',
+        'creador',
       ],
     }).notNull(),
     version: text('version').notNull(),

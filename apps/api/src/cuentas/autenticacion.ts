@@ -1,5 +1,11 @@
 import type { Request } from 'express';
-import { betterAuth } from 'better-auth';
+import { betterAuth, type BetterAuthPlugin } from 'better-auth';
+import {
+  APIError,
+  createAuthEndpoint,
+  sessionMiddleware,
+} from 'better-auth/api';
+import { setSessionCookie } from 'better-auth/cookies';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   CONTRASENA_MAXIMA,
@@ -24,6 +30,33 @@ const ENCABEZADO_IP = 'x-escena-ip';
 const campoDelServidor = { required: true, input: false } as const;
 
 /**
+ * Cierra todas las sesiones de la cuenta y abre una nueva en este equipo, con cookie
+ * nueva. Se usa al cambiar de rol: una sesión robada antes no hereda el permiso.
+ */
+const rotarSesion = {
+  id: 'escena-rotar-sesion',
+  endpoints: {
+    rotarSesion: createAuthEndpoint(
+      '/escena/rotar-sesion',
+      { method: 'POST', use: [sessionMiddleware] },
+      async (ctx) => {
+        const { session } = ctx.context.session;
+        const adaptador = ctx.context.internalAdapter;
+        const user = await adaptador.findUserById(session.userId);
+        if (!user) throw new APIError('UNAUTHORIZED');
+        await adaptador.deleteUserSessions(session.userId);
+        const nueva = await adaptador.createSession(session.userId, false, {
+          ipAddress: session.ipAddress,
+          userAgent: session.userAgent,
+        });
+        await setSessionCookie(ctx, { session: nueva, user });
+        return ctx.json({ lista: true });
+      },
+    ),
+  },
+} satisfies BetterAuthPlugin;
+
+/**
  * Better Auth hace la parte delicada: hash de contraseñas (scrypt), sesiones, cookies
  * y enlaces de un solo uso. No se exponen sus rutas: la API llama a sus funciones desde
  * rutas propias, validadas con zod y con las mismas guardias que todo lo demás.
@@ -46,6 +79,7 @@ export function crearAutenticacion(opciones: {
     trustedOrigins: origenesPermitidos(entorno),
     secret: secreto,
     telemetry: { enabled: false },
+    plugins: [rotarSesion],
     // Solo errores, y limpios: los suyos traen la consulta completa, con correos.
     logger: {
       level: 'error',

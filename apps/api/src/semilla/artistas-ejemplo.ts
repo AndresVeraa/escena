@@ -50,8 +50,16 @@ export type PublicacionEjemplo = {
 
 export type ArtistaEjemplo = Omit<
   ArtistaPublico,
-  'id' | 'esEjemplo' | 'lanzamientos' | 'fechas'
+  | 'id'
+  | 'esEjemplo'
+  | 'lanzamientos'
+  | 'fechas'
+  | 'roles'
+  | 'recibeFechas'
+  | 'sinVerificar'
 > & {
+  roles?: ArtistaPublico['roles'];
+  recibeFechas?: boolean;
   /** Persona de prueba que maneja el perfil. */
   cuenta?: string;
   lanzamientos: {
@@ -362,6 +370,9 @@ export const ARTISTAS_DE_EJEMPLO: readonly ArtistaEjemplo[] = [
   },
   {
     slug: 'dj-catumare',
+    cuenta: 'dj-prueba',
+    roles: ['dj', 'productor'],
+    recibeFechas: true,
     nombre: 'DJ Catumare',
     ciudad: 'Ocaña',
     generos: ['Electrónica'],
@@ -390,6 +401,8 @@ export const ARTISTAS_DE_EJEMPLO: readonly ArtistaEjemplo[] = [
   },
   {
     slug: 'loma-beats',
+    cuenta: 'productor-prueba',
+    roles: ['productor', 'beatmaker'],
     nombre: 'Loma Beats',
     ciudad: 'Los Patios',
     generos: ['Rap', 'Fusión'],

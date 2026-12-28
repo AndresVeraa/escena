@@ -1,3 +1,4 @@
+import type { Almacen } from '../src/archivos/almacen.js';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
@@ -41,7 +42,10 @@ describe('Base de datos de producción', () => {
   });
 
   it('las migraciones se aplican una sola vez y no borran datos', async () => {
-    const almacen = { guardar: async () => {}, firmar: async (c: string) => c };
+    const almacen = {
+      guardar: async () => {},
+      firmar: async (c: string) => c,
+    } as unknown as Almacen;
     await sembrar(conexion.db, almacen);
     await conexion.cerrar();
     await migrarBase(URL_BASE);

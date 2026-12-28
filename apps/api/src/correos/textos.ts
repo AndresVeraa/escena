@@ -139,6 +139,56 @@ export const textosCorreos = (web: string) => ({
     ],
     boton: { texto: 'Entrar', url: `${web}/entrar` },
   }),
+
+  // --- Creadores ---
+
+  creadorVerificado: (para: string): Correo => ({
+    para,
+    asunto: 'Tu perfil de creador ya es público',
+    parrafos: [
+      'Revisamos tu perfil y ya está publicado en Escena.',
+      'Entra a tu estudio para publicar la música que dejaste en borrador.',
+    ],
+    boton: { texto: 'Ir a Escena Estudio', url: `${web}/estudio` },
+  }),
+
+  solicitudFecha: (
+    para: string,
+    s: {
+      de: string;
+      correo: string;
+      evento: string;
+      cuando: string;
+      lugar: string;
+      mensaje: string;
+    },
+  ): Correo => ({
+    para,
+    asunto: 'Quieren contratarte para una fecha',
+    parrafos: [
+      `«${s.de}» te pidió una fecha desde tu perfil de Escena.`,
+      `${s.evento} · ${s.cuando} · ${s.lugar}`,
+      s.mensaje,
+      `Si respondes este correo, le llega directo a ${s.correo}. Acuerden el pago y las condiciones por fuera: Escena no participa en el trato.`,
+    ],
+    boton: { texto: 'Ver mi agenda', url: `${web}/estudio/agenda` },
+    responderA: s.correo,
+  }),
+
+  respuestaFecha: (
+    para: string,
+    s: { artista: string; cuando: string; lugar: string; acepta: boolean },
+  ): Correo => ({
+    para,
+    asunto: s.acepta
+      ? `${s.artista} aceptó tu solicitud`
+      : `${s.artista} no puede en esa fecha`,
+    parrafos: [
+      s.acepta
+        ? `${s.artista} aceptó hablar de la fecha del ${s.cuando} en ${s.lugar}. Queda por confirmar hasta que acuerden los detalles por correo.`
+        : `${s.artista} no puede tocar el ${s.cuando} en ${s.lugar}.`,
+    ],
+  }),
 });
 
 export type TextosCorreos = ReturnType<typeof textosCorreos>;

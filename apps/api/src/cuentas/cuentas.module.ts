@@ -54,6 +54,6 @@ import { TEXTOS_CORREOS } from './textos-correos.js';
     },
     { provide: LECTOR_SESION, useClass: LectorSesionBetterAuth },
   ],
-  exports: [LECTOR_SESION, DirectorioService],
+  exports: [LECTOR_SESION, DirectorioService, CuentasService, TEXTOS_CORREOS],
 })
 export class CuentasModule {}

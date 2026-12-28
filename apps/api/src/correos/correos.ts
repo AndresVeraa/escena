@@ -4,6 +4,8 @@ export type Correo = {
   asunto: string;
   parrafos: string[];
   boton?: { texto: string; url: string };
+  /** A quién le llega la respuesta, si no es a Escena. */
+  responderA?: string;
 };
 
 /** En desarrollo guarda en la bandeja; en producción pasa por la cola y lo envía Resend. */

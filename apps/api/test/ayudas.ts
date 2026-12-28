@@ -4,12 +4,18 @@ import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import {
+  VERSION_CONSENTIMIENTO_CREADOR,
   VERSION_CONSENTIMIENTO_REGISTRO,
   type CorreoDesarrollo,
+  type PropositoMedio,
+  type ResultadoAudio,
+  type Trabajo,
 } from '@escena/tipos';
 import { AppModule } from '../src/app.module.js';
 import { BASE_DATOS, type BaseDatos } from '../src/base-datos/base-datos.js';
-import { ENTORNO, leerEntorno } from '../src/config/entorno.js';
+import { ENTORNO, leerEntorno, type Entorno } from '../src/config/entorno.js';
+import { SECRETO, secretoDelWorker } from '../src/config/secreto.js';
+import { CreadoresService } from '../src/creadores/creadores.service.js';
 import { configurarApp } from '../src/configurar-app.js';
 import type { BandejaDesarrollo } from '../src/correos/bandeja-desarrollo.js';
 import { CORREOS } from '../src/correos/correos.js';
@@ -56,11 +62,13 @@ let ipFalsa = 0;
 export const nuevaIp = () =>
   `203.0.${Math.floor(++ipFalsa / 250)}.${(ipFalsa % 250) + 1}`;
 
-type Metodo = 'get' | 'post' | 'patch' | 'delete';
+type Metodo = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 type Opciones = {
   cuerpo?: unknown;
   cookie?: string;
+  /** Secreto del worker. */
+  bearer?: string;
   ip?: string;
   /** null: sin encabezado Origin. */
   origen?: string | null;
@@ -97,13 +105,20 @@ export class Prueba {
   pedir(
     metodo: Metodo,
     ruta: string,
-    { cuerpo, cookie, ip = nuevaIp(), origen = ORIGEN_WEB }: Opciones = {},
+    {
+      cuerpo,
+      cookie,
+      bearer,
+      ip = nuevaIp(),
+      origen = ORIGEN_WEB,
+    }: Opciones = {},
   ) {
     let r = request(this.app.getHttpServer())
       [metodo](ruta)
       .set('X-Forwarded-For', ip);
     if (origen) r = r.set('Origin', origen);
     if (cookie) r = r.set('Cookie', cookie);
+    if (bearer) r = r.set('Authorization', `Bearer ${bearer}`);
     return cuerpo === undefined ? r : r.send(cuerpo as object);
   }
 
@@ -143,6 +158,80 @@ export class Prueba {
     return this.ingresar(nombre);
   }
 
+  /** Una cuenta nueva convertida en creador. Con código queda verificada. */
+  async creador(
+    nombre: string,
+    { roles = ['artista'], verificado = true } = {},
+  ): Promise<Creador> {
+    const cookie = await this.conSesion(nombre);
+    const r = await this.pedir('post', '/estudio/solicitud', {
+      cookie,
+      cuerpo: solicitudCreador(nombre, {
+        roles,
+        ...(verificado
+          ? { codigo: await this.app.get(CreadoresService).crearCodigo('') }
+          : {}),
+      }),
+    }).expect(201);
+    return { cookie: cookieDe(r), id: r.body.id, slug: nombre };
+  }
+
+  /** Sube un archivo como lo hace la web, y opcionalmente lo procesa como el worker. */
+  async medio(
+    cookie: string,
+    proposito: PropositoMedio,
+    { procesar = true, resultado = {} as object } = {},
+  ): Promise<string> {
+    const contenido = 'contenido de prueba';
+    const { body: subida } = await this.pedir('post', '/estudio/medios', {
+      cookie,
+      cuerpo: {
+        proposito,
+        nombre: 'mi_archivo-1.wav',
+        tamano: contenido.length,
+      },
+    }).expect(201);
+    for (const parte of subida.faltan)
+      await this.pedir('put', parte.url.replace('/api', ''))
+        .set('Content-Type', 'application/octet-stream')
+        .send(contenido)
+        .expect(200);
+    await this.pedir('post', `/estudio/medios/${subida.id}/completar`, {
+      cookie,
+    }).expect(204);
+    if (procesar) await this.procesar(resultado);
+    return subida.id;
+  }
+
+  get secretoWorker(): string {
+    return secretoDelWorker(
+      this.app.get<Entorno>(ENTORNO),
+      this.app.get<string>(SECRETO),
+    );
+  }
+
+  /** Hace de worker con el siguiente trabajo. */
+  async procesar(cambios: object = {}): Promise<Trabajo> {
+    const bearer = this.secretoWorker;
+    const { body: trabajo } = await this.pedir(
+      'post',
+      '/interno/medios/tomar',
+      { bearer, origen: null },
+    ).expect(200);
+    await this.pedir('post', `/interno/medios/${trabajo.id}/listo`, {
+      bearer,
+      origen: null,
+      cuerpo: {
+        intento: trabajo.intento,
+        resultado:
+          trabajo.proposito === 'imagen'
+            ? RESULTADO_IMAGEN
+            : { ...RESULTADO_AUDIO, ...cambios },
+      },
+    }).expect(204);
+    return trabajo;
+  }
+
   async usuario(nombre: string) {
     const [u] = await this.db
       .select()
@@ -151,6 +240,59 @@ export class Prueba {
     return u;
   }
 }
+
+export type Creador = { cookie: string; id: string; slug: string };
+
+const calidadDePrueba = (ancho: number) => ({
+  ancho,
+  cabecera: 700,
+  segmentos: [
+    [6, 1000, 700],
+    [4.5, 800, 1700],
+  ] as [number, number, number][],
+});
+export const RESULTADO_AUDIO = {
+  clase: 'audio',
+  duracionSegundos: 60,
+  archivos: [
+    'alta.m4a',
+    'hls-96.mp4',
+    'hls-160.mp4',
+    'hls-256.mp4',
+    'envolvente.json',
+  ],
+  hls: {
+    '96': calidadDePrueba(100_000),
+    '160': calidadDePrueba(165_000),
+    '256': calidadDePrueba(262_000),
+  },
+  bpm: 98,
+  tonalidad: 'la-menor',
+  avisos: [{ tipo: 'silencio-inicio', segundos: 3 }],
+  picos: [0.2, 0.9],
+  titulo: null,
+  colores: null,
+} satisfies ResultadoAudio;
+const RESULTADO_IMAGEN = {
+  clase: 'imagen',
+  archivos: ['imagen.webp'],
+  ancho: 1000,
+  alto: 1000,
+  colores: { primario: '#112233', secundario: '#445566' },
+};
+
+export const solicitudCreador = (nombre: string, cambios: object = {}) => ({
+  nombre: `Creador ${nombre}`,
+  direccion: nombre,
+  roles: ['artista'],
+  ciudad: 'Cúcuta',
+  generos: ['Rap'],
+  independiente: true,
+  derechos: true,
+  datos: true,
+  versionConsentimiento: VERSION_CONSENTIMIENTO_CREADOR,
+  ...cambios,
+});
 
 export const cookieDe = (r: request.Response): string =>
   ((r.headers['set-cookie'] ?? []) as unknown as string[])

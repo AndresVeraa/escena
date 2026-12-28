@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit",
     "migracion:crear": "drizzle-kit generate",
     "migrar": "node dist/base-datos/migrar.js",
-    "semilla": "nest build && node dist/semilla/ejecutar.js"
+    "semilla": "nest build && node dist/semilla/ejecutar.js",
+    "creadores": "nest build && node dist/creadores/comando.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
@@ -29,6 +30,7 @@
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0",
     "helmet": "^9.0.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

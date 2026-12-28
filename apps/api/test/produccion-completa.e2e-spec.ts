@@ -1,3 +1,4 @@
+import type { Almacen } from '../src/archivos/almacen.js';
 import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { unaccent } from '@electric-sql/pglite/contrib/unaccent';
@@ -49,6 +50,7 @@ describe('La API completa en modo producción', () => {
       NODE_ENV: 'production',
       WEB_ORIGIN: WEB,
       SECRETO_SESIONES: 'x'.repeat(40),
+      SECRETO_WORKER: 'w'.repeat(40),
       URL_BASE_DATOS: URL_BASE,
       REGISTRO_ABIERTO: 'si',
       R2_CUENTA: 'a'.repeat(32),
@@ -88,7 +90,7 @@ describe('La API completa en modo producción', () => {
     await sembrar(p.db, {
       guardar: async () => {},
       firmar: async (c: string) => c,
-    });
+    } as unknown as Almacen);
     const artista = await p.leer('/artistas/camilo-rios');
     const { audioUrl } = artista.lanzamientos[0].canciones[0];
     expect(audioUrl).toMatch(

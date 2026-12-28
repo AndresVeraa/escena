@@ -3,7 +3,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { usuarios } from './tablas.js';
 
-/** Lo único que los demás módulos pueden saber de una cuenta: su nombre de usuario. */
+/** Lo único que los demás módulos pueden saber de una cuenta. */
 @Injectable()
 export class DirectorioService {
   constructor(@Inject(BASE_DATOS) private readonly db: BaseDatos) {}
@@ -24,5 +24,22 @@ export class DirectorioService {
         ),
       );
     return new Map(filas.map((f) => [f.id, f.nombre]));
+  }
+
+  /** Solo para escribirle por correo desde el servidor. Nunca se entrega al navegador. */
+  async correo(usuarioId: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ correo: usuarios.email })
+      .from(usuarios)
+      .where(and(eq(usuarios.id, usuarioId), eq(usuarios.estado, 'activa')));
+    return fila?.correo ?? null;
+  }
+
+  async creadaEn(usuarioId: string): Promise<Date | null> {
+    const [fila] = await this.db
+      .select({ creada: usuarios.createdAt })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId));
+    return fila?.creada ?? null;
   }
 }

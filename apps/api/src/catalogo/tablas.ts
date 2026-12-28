@@ -11,14 +11,39 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  ESTADOS_LANZAMIENTO,
+  ESTADOS_MEDIO,
+  ROLES_CREADOR,
   TEMAS_REPRODUCTOR,
   TIPOS_CREDITO,
   TIPOS_LANZAMIENTO,
+  TONALIDADES,
+  VERIFICACIONES,
+  type AvisoAudio,
   type BotonDinamico,
+  type Hls,
+  type PistaSet,
   type Plataforma,
 } from '@escena/tipos';
 
 import { usuarios } from '../cuentas/tablas.js';
+import { medios } from '../medios/tablas.js';
+
+const momento = (nombre: string) => timestamp(nombre, { withTimezone: true });
+const deMedio = (nombre: string) =>
+  uuid(nombre).references(() => medios.id, { onDelete: 'set null' });
+
+/** Lo que se ve mientras no se sube una foto o una portada. */
+export const SIN_FOTO = '/estudio/sin-foto.svg';
+export const SIN_PORTADA = '/estudio/sin-portada.svg';
+
+/** Prueba de que se confirmaron los derechos al publicar. */
+export type PruebaDerechos = {
+  version: string;
+  texto: string;
+  fecha: string;
+  ip: string;
+};
 
 export const artistas = pgTable('artistas', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -33,9 +58,18 @@ export const artistas = pgTable('artistas', {
   generos: text('generos').array().notNull(),
   biografiaCorta: text('biografia_corta').notNull().default(''),
   biografia: text('biografia').notNull().default(''),
+  roles: text('roles', { enum: ROLES_CREADOR })
+    .array()
+    .notNull()
+    .default(['artista']),
+  /** Solo lo verificado es público (docs/decisiones.md, Hito 3). */
+  verificacion: text('verificacion', { enum: VERIFICACIONES })
+    .notNull()
+    .default('pendiente'),
   fundador: boolean('fundador').notNull().default(false),
   esEjemplo: boolean('es_ejemplo').notNull().default(false),
-  fotoUrl: text('foto_url').notNull(),
+  fotoUrl: text('foto_url').notNull().default(SIN_FOTO),
+  fotoId: deMedio('foto_id'),
   colores: jsonb('colores')
     .$type<{ primario: string; secundario: string }>()
     .notNull(),
@@ -47,10 +81,57 @@ export const artistas = pgTable('artistas', {
   tema: text('tema', { enum: TEMAS_REPRODUCTOR })
     .notNull()
     .default('tocadiscos'),
+  recibeFechas: boolean('recibe_fechas').notNull().default(false),
+  /** A dónde llegan las solicitudes. Privado: nunca sale en el perfil. */
+  correoContacto: text('correo_contacto'),
+  rider: text('rider').notNull().default(''),
+  bpmMinimo: integer('bpm_minimo'),
+  bpmMaximo: integer('bpm_maximo'),
+  /** Se mezcla en la muestra de cada beat. */
+  marcaVozId: deMedio('marca_voz_id'),
   creadoEn: timestamp('creado_en', { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+/** Fotos del kit de prensa. */
+export const fotosPrensa = pgTable(
+  'fotos_prensa',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    artistaId: uuid('artista_id')
+      .notNull()
+      .references(() => artistas.id, { onDelete: 'cascade' }),
+    medioId: deMedio('medio_id'),
+    archivo: text('archivo').notNull(),
+    descripcion: text('descripcion').notNull(),
+    descargable: boolean('descargable').notNull().default(false),
+    creado: momento('creado').notNull().defaultNow(),
+  },
+  (t) => [index('fotos_prensa_artista').on(t.artistaId)],
+);
+
+/** Sets de DJ: con audio propio, o un enlace a donde ya está publicado. */
+export const sets = pgTable(
+  'sets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    artistaId: uuid('artista_id')
+      .notNull()
+      .references(() => artistas.id, { onDelete: 'cascade' }),
+    titulo: text('titulo').notNull(),
+    enlace: text('enlace'),
+    medioId: deMedio('medio_id'),
+    estado: text('estado', { enum: ESTADOS_MEDIO }).notNull().default('lista'),
+    audioUrl: text('audio_url'),
+    duracionSegundos: integer('duracion_segundos').notNull().default(0),
+    picos: jsonb('picos').$type<number[]>().notNull().default([]),
+    pistas: jsonb('pistas').$type<PistaSet[]>().notNull().default([]),
+    derechos: jsonb('derechos').$type<PruebaDerechos>(),
+    creado: momento('creado').notNull().defaultNow(),
+  },
+  (t) => [index('sets_artista').on(t.artistaId)],
+);
 
 export const lanzamientos = pgTable(
   'lanzamientos',
@@ -64,9 +145,24 @@ export const lanzamientos = pgTable(
     titulo: text('titulo').notNull(),
     tipo: text('tipo', { enum: TIPOS_LANZAMIENTO }).notNull(),
     fecha: date('fecha').notNull(),
-    portadaUrl: text('portada_url').notNull(),
+    portadaUrl: text('portada_url').notNull().default(SIN_PORTADA),
+    portadaId: deMedio('portada_id'),
+    /** La fecha la puso el artista (ya había salido en otra parte). */
+    fechaElegida: boolean('fecha_elegida').notNull().default(false),
+    /** Solo lo publicado es público. */
+    estado: text('estado', { enum: ESTADOS_LANZAMIENTO })
+      .notNull()
+      .default('borrador'),
+    /** Cuándo sale, si está programado. */
+    publicarEn: momento('publicar_en'),
+    publicadoEn: momento('publicado_en'),
+    derechos: jsonb('derechos').$type<PruebaDerechos>(),
+    creado: momento('creado').notNull().defaultNow(),
   },
-  (t) => [unique('lanzamientos_artista_slug').on(t.artistaId, t.slug)],
+  (t) => [
+    unique('lanzamientos_artista_slug').on(t.artistaId, t.slug),
+    index('lanzamientos_programados').on(t.estado, t.publicarEn),
+  ],
 );
 
 export const canciones = pgTable(
@@ -86,7 +182,15 @@ export const canciones = pgTable(
     titulo: text('titulo').notNull(),
     duracionSegundos: integer('duracion_segundos').notNull(),
     /** Referencia al almacén (AAC 256 kbps) o ruta pública de la web. */
-    audioUrl: text('audio_url').notNull(),
+    audioUrl: text('audio_url').notNull().default(''),
+    medioId: deMedio('medio_id'),
+    /** Cómo va su audio. Sin "lista" no se puede publicar. */
+    estado: text('estado', { enum: ESTADOS_MEDIO }).notNull().default('lista'),
+    /** Archivo y segmentos de cada calidad, para armar las listas HLS. */
+    hls: jsonb('hls').$type<Hls>(),
+    bpm: integer('bpm'),
+    tonalidad: text('tonalidad', { enum: TONALIDADES }),
+    avisos: jsonb('avisos').$type<AvisoAudio[]>().notNull().default([]),
     /** FLAC, si el original no tiene pérdida. */
     sinPerdidaUrl: text('sin_perdida_url'),
     envolventeUrl: text('envolvente_url'),
@@ -118,7 +222,10 @@ export const creditos = pgTable(
       .notNull()
       .default('pendiente'),
   },
-  (t) => [index('creditos_cancion').on(t.cancionId)],
+  (t) => [
+    index('creditos_cancion').on(t.cancionId),
+    index('creditos_artista').on(t.artistaId, t.estado),
+  ],
 );
 
 export const fechasConciertos = pgTable(
@@ -134,6 +241,12 @@ export const fechasConciertos = pgTable(
     lugar: text('lugar').notNull(),
     ciudad: text('ciudad').notNull(),
     boletasUrl: text('boletas_url'),
+    /** Solo las confirmadas salen en el perfil. */
+    estado: text('estado', { enum: ['por-confirmar', 'confirmada'] })
+      .notNull()
+      .default('por-confirmar'),
+    /** Nota privada para quien toca. */
+    nota: text('nota').notNull().default(''),
   },
   (t) => [index('fechas_artista').on(t.artistaId)],
 );

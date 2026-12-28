@@ -71,6 +71,7 @@ export class CorreosResend implements EnviadorCorreos {
             subject: correo.asunto,
             html: aHtml(correo),
             text: aTexto(correo),
+            reply_to: correo.responderA,
           }),
           signal: AbortSignal.timeout(10_000),
         });

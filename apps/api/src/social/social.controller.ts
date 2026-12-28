@@ -13,12 +13,14 @@ import {
 import {
   cursorSchema,
   idSchema,
+  nuevaPublicacionSchema,
   nuevoComentarioSchema,
   type ComentarioBase,
   type ComunidadArtista,
   type ConId,
   type Cursor,
   type FechasSeguidos,
+  type NuevaPublicacion,
   type NuevoComentario,
   type PaginaComentarios,
   type PaginaNotificaciones,
@@ -28,7 +30,7 @@ import {
 } from '@escena/tipos';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
 import type { Lector } from '../comun/acceso/lector.js';
-import { LectorActual } from '../comun/acceso/sesion.js';
+import { LectorActual, Roles } from '../comun/acceso/sesion.js';
 import { PublicaConLector } from '../comun/publica.decorator.js';
 import { ComentariosService } from './comentarios.service.js';
 import { NotificacionesService } from './notificaciones.service.js';
@@ -118,6 +120,25 @@ export class SocialController {
     @LectorActual() lector: Lector,
   ): Promise<void> {
     return this.seguidos.dejar(lector.usuarioId!, id);
+  }
+
+  @Roles('artista')
+  @Post('estudio/publicaciones')
+  crearPublicacion(
+    @Body({ schema: nuevaPublicacionSchema }) datos: NuevaPublicacion,
+    @LectorActual() lector: Lector,
+  ): Promise<Publicacion> {
+    return this.publicaciones.crear(lector.usuarioId!, datos, lector);
+  }
+
+  @Roles('artista')
+  @Delete('estudio/publicaciones/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  borrarPublicacion(
+    @Param({ schema: idSchema }) { id }: ConId,
+    @LectorActual() lector: Lector,
+  ): Promise<void> {
+    return this.publicaciones.borrar(lector.usuarioId!, id);
   }
 
   @Post('publicaciones/:id/reaccion')

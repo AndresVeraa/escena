@@ -112,6 +112,11 @@ const entornoSchema = z
     /** Correos con Resend. Las dos van juntas. */
     RESEND_CLAVE: z.string().startsWith('re_').optional(),
     CORREO_REMITENTE: z.string().min(5).max(200).optional(),
+    /**
+     * Con el que el worker de audio se identifica. El mismo valor en los dos servicios.
+     * En desarrollo, si falta, los dos lo sacan de CARPETA_DATOS.
+     */
+    SECRETO_WORKER: z.string().min(32).optional(),
     /** Avisos de errores. Opcional: sin ella, los errores quedan en el registro. */
     SENTRY_DSN: z.url({ protocol: /^https$/ }).optional(),
   })
@@ -136,6 +141,10 @@ const entornoSchema = z
   .refine((e) => e.NODE_ENV !== 'production' || e.SECRETO_SESIONES, {
     path: ['SECRETO_SESIONES'],
     message: 'En producción hace falta el secreto de las sesiones.',
+  })
+  .refine((e) => e.NODE_ENV !== 'production' || e.SECRETO_WORKER, {
+    path: ['SECRETO_WORKER'],
+    message: 'En producción hace falta el secreto del worker de audio.',
   })
   .transform((e) => ({
     ...e,

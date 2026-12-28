@@ -20,6 +20,10 @@ export function obtenerSecreto(entorno: Entorno): string {
   return nuevo;
 }
 
+/** Con el que el worker se identifica ante la API. En desarrollo sale del secreto local. */
+export const secretoDelWorker = (entorno: Entorno, secreto: string): string =>
+  entorno.SECRETO_WORKER ?? huella(secreto, 'worker', 'local');
+
 /** Huella con clave: sin el secreto no se puede adivinar probando correos o IP. */
 export const huella = (secreto: string, uso: string, valor: string): string =>
   createHmac('sha256', secreto).update(`${uso}:${valor}`).digest('base64url');

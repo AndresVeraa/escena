@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   NotFoundException,
   Param,
   Query,
@@ -15,6 +16,7 @@ import {
   type AudioFresco,
   type ConId,
   type Explorar,
+  type ExtrasPerfil,
   type FiltrosExplorar,
   type PaginaCancion,
 } from '@escena/tipos';
@@ -22,6 +24,8 @@ import type { Lector } from '../comun/acceso/lector.js';
 import { LectorActual } from '../comun/acceso/sesion.js';
 import { PublicaConLector } from '../comun/publica.decorator.js';
 import { CatalogoService } from './catalogo.service.js';
+import { esCalidadDeLista } from './hls.js';
+import { SetsService } from './sets.service.js';
 
 const SLUG_CANCION = /^[a-z0-9-]{1,80}$/;
 
@@ -31,7 +35,10 @@ const SLUG_CANCION = /^[a-z0-9-]{1,80}$/;
  */
 @Controller()
 export class CatalogoController {
-  constructor(private readonly catalogo: CatalogoService) {}
+  constructor(
+    private readonly catalogo: CatalogoService,
+    private readonly sets: SetsService,
+  ) {}
 
   @PublicaConLector()
   @Get('artistas/:slug')
@@ -75,6 +82,36 @@ export class CatalogoController {
     const audio = await this.catalogo.audioFresco(id, lector);
     if (!audio) throw new NotFoundException('No encontramos esta canción.');
     return audio;
+  }
+
+  @PublicaConLector()
+  @Get('artistas/:slug/extras')
+  async extras(
+    @Param('slug') slug: string,
+    @LectorActual() lector: Lector,
+  ): Promise<ExtrasPerfil> {
+    const valido = slugArtistaSchema.safeParse(slug);
+    const extras = valido.success
+      ? await this.sets.extras(valido.data, lector)
+      : null;
+    if (!extras) throw new NotFoundException('No encontramos este artista.');
+    return extras;
+  }
+
+  @PublicaConLector()
+  @Get('canciones/:id/hls/:calidad')
+  @Header('Content-Type', 'application/vnd.apple.mpegurl')
+  async hls(
+    @Param('id') id: string,
+    @Param('calidad') calidad: string,
+    @LectorActual() lector: Lector,
+  ): Promise<string> {
+    const lista =
+      idSchema.safeParse({ id }).success && esCalidadDeLista(calidad)
+        ? await this.catalogo.listaHls(id, calidad, lector)
+        : null;
+    if (!lista) throw new NotFoundException('No encontramos esta canción.');
+    return lista;
   }
 
   @PublicaConLector()

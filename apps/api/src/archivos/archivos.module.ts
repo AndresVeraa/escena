@@ -6,10 +6,12 @@ import {
   Module,
   NotFoundException,
   Param,
+  Put,
+  Req,
   Res,
   type OnApplicationShutdown,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Publica } from '../comun/publica.decorator.js';
 import { soloDesarrollo } from '../comun/solo-desarrollo.js';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
@@ -38,7 +40,7 @@ export function crearAlmacen(entorno: Entorno, secreto: string): Almacen {
 export class ArchivosController {
   constructor(@Inject(ALMACEN) private readonly almacen: Almacen) {}
 
-  /** SOLO DESARROLLO: el permiso es la firma, igual que en R2. En producción, 404. */
+  /** Las tres rutas son SOLO DESARROLLO: el permiso es la firma, igual que en R2. En producción, 404. */
   @Publica()
   @Get(':vence/:firma/*clave')
   leer(
@@ -58,6 +60,47 @@ export class ArchivosController {
     respuesta.sendFile(clave, { root: this.almacen.carpeta }, (error) => {
       if (error && !respuesta.headersSent) respuesta.status(404).end();
     });
+  }
+
+  @Publica()
+  @Put('parte/:vence/:firma/:subida/:numero/:tamano')
+  async parte(
+    @Param() p: Record<string, string>,
+    @Req() peticion: Request,
+  ): Promise<void> {
+    if (
+      !(this.almacen instanceof AlmacenLocal) ||
+      !(await this.almacen.escribirParte(
+        p.subida!,
+        Number(p.numero),
+        Number(p.tamano),
+        Number(p.vence),
+        p.firma!,
+        peticion,
+      ))
+    )
+      throw new NotFoundException();
+  }
+
+  @Publica()
+  @Put('entero/:vence/:firma/*clave')
+  async entero(
+    @Param('vence') vence: string,
+    @Param('firma') firma: string,
+    @Param('clave') partes: string[] | string,
+    @Req() peticion: Request,
+  ): Promise<void> {
+    const clave = Array.isArray(partes) ? partes.join('/') : partes;
+    if (
+      !(this.almacen instanceof AlmacenLocal) ||
+      !(await this.almacen.escribirEntero(
+        clave,
+        Number(vence),
+        firma,
+        peticion,
+      ))
+    )
+      throw new NotFoundException();
   }
 }
 

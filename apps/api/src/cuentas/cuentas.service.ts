@@ -32,6 +32,7 @@ import {
   type BaseDatos,
 } from '../base-datos/base-datos.js';
 import { CatalogoService } from '../catalogo/catalogo.service.js';
+import { DIRECCION_OCUPADA } from '../catalogo/perfil.service.js';
 import type { Sesion } from '../comun/acceso/sesion.js';
 import { DatosPersonales } from '../comun/datos-personales.js';
 import { Limites, type Regla } from '../comun/limites/limites.js';
@@ -236,6 +237,44 @@ export class CuentasService {
     // Tampoco el de un artista: serviría para hacerse pasar por él.
     if (ocupado || (await this.catalogo.existeArtista(nombre)))
       throw new ConflictException(NOMBRE_OCUPADO);
+  }
+
+  /** La dirección de un perfil no puede ser el nombre de usuario de otra persona. */
+  async exigirDireccionLibre(
+    direccion: string,
+    usuarioId: string,
+  ): Promise<void> {
+    try {
+      await this.exigirNombreLibre(direccion, usuarioId);
+    } catch (e) {
+      if (!(e instanceof ConflictException)) throw e;
+      throw new ConflictException(DIRECCION_OCUPADA);
+    }
+  }
+
+  /** Cambia el rol y guarda la prueba de lo que confirmó, en la misma transacción. */
+  async hacerCreador(
+    tx: BaseDatos,
+    usuarioId: string,
+    prueba: { version: string; textos: Record<string, string>; ip: string },
+  ): Promise<void> {
+    const [u] = await tx
+      .update(usuarios)
+      .set({ rol: 'artista', updatedAt: new Date() })
+      .where(and(eq(usuarios.id, usuarioId), eq(usuarios.rol, 'fan')))
+      .returning({ id: usuarios.id });
+    if (!u) throw new ConflictException('Esta cuenta ya no es de oyente.');
+    await tx
+      .insert(consentimientos)
+      .values({ ...prueba, usuarioId, tipo: 'creador', fecha: new Date() });
+  }
+
+  async rotarSesion(peticion: Request, respuesta: Response): Promise<void> {
+    const { headers } = await this.auth.api.rotarSesion({
+      headers: encabezadosPara(peticion),
+      returnHeaders: true,
+    });
+    copiarCookies(headers, respuesta);
   }
 
   // -------------------------------------------------------------------------
