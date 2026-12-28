@@ -203,6 +203,18 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 - El perfil público que ve un oyente muestra lo que le sirve a un oyente (música, producciones, historias, fechas, Seguir y el botón dinámico como Boletas o Contratar). El catálogo de beats y el kit de prensa completo se ven en el estudio; desde el perfil público solo hay un enlace "Para creadores y organizadores", que exige cuenta de creador.
 - Las solicitudes de fecha ("Contratar") las puede enviar cualquier persona con sesión iniciada (organizadores, bares), y llegan a la Agenda del DJ en el estudio y a su correo.
 
+## Escena Estudio (Hito 3, aprobado el 28 de diciembre de 2026)
+
+- **Creadores solo desde los 18 años** en el lanzamiento: el acudiente solo autorizó una cuenta de oyente, y publicar música implica derechos de autor.
+- **Verificación:** quien se registra con un **código de fundador válido queda verificado automáticamente**, porque lo invita Escena. Los demás esperan a que los verifique moderación. Mientras no haya panel (Hito 4), se aprueba y se crean códigos con un comando en el computador.
+- **Creador sin verificar:** prepara todo en borrador; su perfil y su música solo son públicos al verificarlo.
+- **Al borrar una cuenta, sus mensajes desaparecen también para la otra persona.** Si una conversación fue reportada, se guarda una copia solo de lo reportado (para revisar con el abogado).
+- **Publicaciones:** texto, foto, nota de voz y adelanto de canción. El video queda para después.
+- **Mensajes:** 20 solicitudes nuevas al día, o 5 si la cuenta es nueva o no está verificada.
+- **Cola de audio en Postgres**, también en producción, para no pagar Redis por ahora.
+- **BPM y tonalidad sin Essentia:** su licencia (AGPL) puede obligar a publicar el código de Escena. El artista puede corregir los datos.
+- **Fuera del hito:** convocatorias, autocompletar desde Spotify y compartir audio desde WhatsApp.
+
 ## Costos estimados
 
 - Lanzamiento (50 artistas, 10.000 escuchas al mes): unos 6 USD al mes (~21.000 COP): Railway Hobby 5 USD, Neon gratis, R2 casi gratis (sin costo de salida), dominio .com ~10 USD al año.

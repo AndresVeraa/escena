@@ -93,4 +93,11 @@ Anotar las respuestas aquí abajo y ajustar las secciones 2 a 4 según lo que di
 
 ## Respuestas
 
-(pendiente)
+**Un artista y un productor de Cúcuta (diciembre de 2026):**
+
+- **Mensajes de fans:** no los quieren; un artista conocido recibiría una avalancha. Los oyentes comentan y reaccionan en lo público, y los mensajes privados son solo entre creadores (ver "Mensajes privados" en `docs/decisiones.md`).
+- **Beats:** Escena no compite con Beatstars como tienda. Su valor es lo local y la conexión entre quienes hacen música en la ciudad.
+- **Botón "Licenciar":** lleva a donde el productor ya vende. El trato se cierra por mensajes entre creadores.
+- **Venta directa sin comisión:** queda para cuando haya pagos en Escena.
+
+Las demás preguntas de la sección 5 siguen abiertas.
