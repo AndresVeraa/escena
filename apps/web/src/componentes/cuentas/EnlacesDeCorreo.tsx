@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { restablecerSchema } from '@escena/tipos';
 import { Boton, CampoContrasena, Tarjeta } from '@/componentes/ui';
@@ -8,11 +9,12 @@ import { useCodigoDelEnlace } from '@/lib/cuenta';
 import { validar } from '@/lib/formularios';
 import { alEnviar, Aviso, EnlaceBoton, Titulo, useFormulario } from './partes';
 
-/** /verificar: confirma el correo apenas se abre el enlace. */
+/** /verificar: confirma el correo apenas se abre el enlace y pasa a entrar. */
 export function VerificarCorreo() {
+  const router = useRouter();
   const codigo = useCodigoDelEnlace();
   const enviado = useRef<string | null>(null);
-  const [resultado, setResultado] = useState<'listo' | string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Una sola vez por enlace, aunque React repita el efecto en desarrollo.
@@ -20,25 +22,19 @@ export function VerificarCorreo() {
     enviado.current = codigo;
     void llamarApi('POST', '/cuentas/verificar-correo', {
       cuerpo: { token: codigo },
-    }).then((r) => setResultado(r.ok ? 'listo' : r.mensaje));
-  }, [codigo]);
+    }).then((r) => {
+      // replace: "atrás" no debe volver a un enlace que ya se usó.
+      if (r.ok) router.replace('/entrar?aviso=correo-confirmado');
+      else setError(r.mensaje);
+    });
+  }, [codigo, router]);
 
-  if (resultado === 'listo') {
-    return (
-      <>
-        <Titulo enfocar detalle={<p>Ya puedes entrar con tu contraseña.</p>}>
-          ¡Correo confirmado!
-        </Titulo>
-        <EnlaceBoton href="/entrar">Entrar</EnlaceBoton>
-      </>
-    );
-  }
-  if (resultado !== null || codigo === '') {
+  if (error !== null || codigo === '') {
     return (
       <>
         <Titulo
           enfocar
-          detalle={<p>{resultado ?? 'A este enlace le falta una parte.'}</p>}
+          detalle={<p>{error ?? 'A este enlace le falta una parte.'}</p>}
         >
           No pudimos confirmar tu correo
         </Titulo>

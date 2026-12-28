@@ -124,7 +124,7 @@ export function Buscador({ inicial }: { inicial: string }) {
         {buscable && alDia && datos
           ? total === 0
             ? `Sin resultados para ${q}`
-            : `${total} resultados para ${q}`
+            : `${total} ${total === 1 ? 'resultado' : 'resultados'} para ${q}`
           : ''}
       </p>
 

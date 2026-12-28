@@ -19,7 +19,14 @@ import {
 import { Pestanas } from './Pestanas';
 import { ReenviarConfirmacion } from './ReenviarConfirmacion';
 
-export function FormularioEntrar({ volver }: { volver: string }) {
+export function FormularioEntrar({
+  volver,
+  correoConfirmado = false,
+}: {
+  volver: string;
+  /** Llega de confirmar su correo: el título se lo dice. */
+  correoConfirmado?: boolean;
+}) {
   const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -55,7 +62,13 @@ export function FormularioEntrar({ volver }: { volver: string }) {
 
   return (
     <>
-      <Titulo>Hola de nuevo</Titulo>
+      {correoConfirmado ? (
+        <Titulo enfocar detalle={<p>Ya puedes entrar con tu contraseña.</p>}>
+          ¡Correo confirmado!
+        </Titulo>
+      ) : (
+        <Titulo>Hola de nuevo</Titulo>
+      )}
       <Tarjeta className="flex flex-col gap-6">
         <Pestanas actual="entrar" />
         <form

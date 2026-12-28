@@ -15,7 +15,10 @@ export default async function Entrar({ searchParams }: PageProps<'/entrar'>) {
           <Aviso tipo="listo">Eliminamos tu cuenta y tus datos.</Aviso>
         </div>
       )}
-      <FormularioEntrar volver={rutaInterna(volver, '/')} />
+      <FormularioEntrar
+        volver={rutaInterna(volver, '/')}
+        correoConfirmado={aviso === 'correo-confirmado'}
+      />
     </MarcoCuenta>
   );
 }
