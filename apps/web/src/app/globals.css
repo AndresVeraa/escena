@@ -462,3 +462,8 @@
   border-radius: 9999px;
   background: var(--color-accion);
 }
+
+/* Escribir un mensaje: encima de la barra inferior y del reproductor. */
+.barra-escribir {
+  bottom: calc(var(--alto-nav) + 72px);
+}
