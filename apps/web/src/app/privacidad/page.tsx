@@ -66,7 +66,8 @@ export default function Privacidad() {
         <div className="flex flex-col gap-3">
           <h1 className="text-h1">Política de privacidad</h1>
           <p className="text-texto-secundario">
-            Cuentas y lista de espera · Versión del 25 de diciembre de 2026
+            Cuentas, creadores y lista de espera · Versión del 28 de diciembre
+            de 2026
           </p>
           {/* Se quita cuando un abogado revise el texto (docs/decisiones.md). */}
           <p className="rounded-md border border-accion/70 bg-accion/10 p-4 text-accion">
@@ -121,10 +122,58 @@ export default function Privacidad() {
               decimos quién lo hizo.
             </li>
             <li>Tus notificaciones y si ya las leíste.</li>
+            <li>
+              Si le pides una fecha a un artista o DJ: lo que escribes, tu
+              nombre de usuario y tu correo. Le llegan a esa persona para que
+              pueda responderte, y te lo decimos antes de enviar.
+            </li>
           </ul>
+          <p>
+            A los artistas les mostramos cuántas veces escucharon su música,
+            visitaron su perfil o tocaron sus enlaces. Solo guardamos la cuenta
+            de cada día, no quién fue. Para no contar dos veces a la misma
+            persona usamos un código temporal que no dice quién es.
+          </p>
           <p>
             Tus búsquedas no las guardamos: las recientes quedan solo en tu
             equipo.
+          </p>
+        </Apartado>
+
+        <Apartado titulo="Si creas un perfil de creador">
+          <p>
+            Es para artistas, productores, beatmakers y DJs de 18 años o más.
+            Además de lo anterior, guardamos:
+          </p>
+          <ul className="flex list-disc flex-col gap-2 pl-6">
+            <li>
+              Tu perfil: nombre artístico, foto, ciudad, géneros, biografía y
+              enlaces. Es público cuando quedas verificado.
+            </li>
+            <li>
+              La música, las fotos y las notas de voz que subes. A las fotos les
+              quitamos los datos ocultos, como el lugar donde se tomaron.
+            </li>
+            <li>
+              Tu confirmación de que eres dueño de lo que publicas: la fecha, la
+              hora, la IP y el texto exacto.
+            </li>
+            <li>
+              Tu kit de prensa y tus beats, que solo ven otros creadores. Tu
+              correo para contrataciones no lo mostramos.
+            </li>
+            <li>Tus fechas. Las que no has confirmado solo las ves tú.</li>
+            <li>
+              Tus mensajes con otros creadores. Los leen ustedes dos. Nosotros
+              solo revisamos una conversación si uno de los dos la reporta: en
+              ese momento guardamos una copia de los últimos mensajes para
+              estudiar el caso.
+            </li>
+          </ul>
+          <p>
+            Si eliminas tu cuenta, se borran tu perfil, tu música y tus
+            mensajes, también para la otra persona. Solo queda la copia de lo
+            que se haya reportado.
           </p>
         </Apartado>
 

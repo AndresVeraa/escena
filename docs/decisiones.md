@@ -176,7 +176,7 @@ La web no compila para producción sin el correo de contacto, y la API no arranc
 - **Correos:** en producción pasan por una cola en la base (tabla `correos_pendientes`, contenido cifrado) y los envía Resend. Si el servicio falla, se reintenta durante 48 horas y se avisa a Sentry. Así el acudiente nunca pierde su enlace para revocar.
 - **Base de datos:** Neon con la conexión directa (sin "-pooler") y cifrada; con otra, la API no arranca. La API usa el usuario `escena_api`, que lee y escribe pero no puede crear, cambiar ni borrar tablas; sus permisos los da `pnpm --filter @escena/api migrar`.
 - **`/salud`** comprueba también la base, para que Railway no publique una versión que no sirve.
-- **R2:** el bucket necesita una regla CORS que permita solo GET y solo desde la web.
+- **R2:** el bucket necesita una regla CORS que permita solo GET y PUT, y solo desde la web (PUT desde el Hito 3, para las subidas).
 - **Variables:** cada aplicación tiene su `.env.example`; ya no hay uno en la raíz.
 
 ## Dos espacios separados: Escena (oyentes) y Escena Estudio (creadores) — decidido el 21 de diciembre de 2026
@@ -214,6 +214,19 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 - **Cola de audio en Postgres**, también en producción, para no pagar Redis por ahora.
 - **BPM y tonalidad sin Essentia:** su licencia (AGPL) puede obligar a publicar el código de Escena. El artista puede corregir los datos.
 - **Fuera del hito:** convocatorias, autocompletar desde Spotify y compartir audio desde WhatsApp.
+
+### Cómo quedó construido (28 de diciembre de 2026)
+
+- **Verificar y crear códigos:** `pnpm creadores` en la carpeta del proyecto, con la API apagada (sin nada más, muestra los comandos). Los códigos tienen 12 caracteres, sirven una vez, vencen a los 60 días y se guardan con huella.
+- **Escuchas:** cuentan a los 30 segundos de sonido real (o a la mitad, si la canción es corta). Las propias no cuentan. Solo se guarda la cuenta por día, nunca quién escuchó.
+- **Beats:** la marca de voz suena a los 3 segundos y cada 20. Con enlace, "Licenciar" abre la tienda del productor; sin enlace, se le escribe por mensajes.
+- **Sets:** solo para DJs. Escena aloja los que llevan música propia o con permiso; los demás son un enlace a Mixcloud, SoundCloud o YouTube.
+- **Aceptar una fecha no es un contrato:** queda "por confirmar" y se publica cuando el creador la confirma.
+- **Topes:** 10 GB y 150 archivos al día por creador, 300 beats, 30 publicaciones al día, 60 mensajes cada 10 minutos y 5 solicitudes de fecha al día por cuenta.
+- **R2:** la regla CORS debe permitir **GET y PUT**, solo desde la web. PUT es para las subidas; cada permiso dura 1 hora y es para un solo archivo.
+- **Worker:** otro servicio en Railway, con ffmpeg y el mismo `SECRETO_WORKER` de la API, por la red privada.
+- **Formularios:** el navegador nunca los envía por su cuenta (`form-action 'none'` en la CSP). Antes, pulsar "Entrar" sin que la página terminara de cargar dejaba la contraseña en la dirección.
+- **Para el abogado, además de lo anterior:** los textos de derechos de autor (música, sets y perfil de creador), la copia de las conversaciones reportadas y la nueva versión de `/privacidad`.
 
 ## Costos estimados
 
