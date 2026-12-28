@@ -380,11 +380,14 @@ function Escribir({
   nombre,
   enviar,
   boton = 'Enviar',
+  primero = false,
 }: {
   nombre: string;
   /** Devuelve el error, o null si se envió. */
   enviar: (texto: string) => Promise<string | null>;
   boton?: string;
+  /** El primer mensaje es una presentación: cuadro grande y botón debajo. */
+  primero?: boolean;
 }) {
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string>();
@@ -399,8 +402,11 @@ function Escribir({
   }
   return (
     <form
+      method="post"
       onSubmit={alEnviar(mandar)}
-      className="flex items-end gap-3"
+      className={
+        primero ? 'flex flex-col items-start gap-4' : 'flex items-end gap-3'
+      }
       onKeyDown={(e) => {
         // Enter envía en computador; con Mayús hace otra línea. En celular, el botón.
         if (
@@ -418,11 +424,11 @@ function Escribir({
         etiqueta={`Mensaje para ${nombre}`}
         etiquetaOculta
         placeholder="Escribe un mensaje"
-        rows={2}
+        rows={primero ? 5 : 2}
         value={texto}
         onChange={(e) => setTexto(e.target.value.slice(0, MENSAJE_MAXIMO))}
         error={error}
-        className="min-w-0 flex-1"
+        className={primero ? 'w-full' : 'min-w-0 flex-1'}
       />
       <Boton
         type="submit"
@@ -453,6 +459,7 @@ export function PrimerMensaje({ con, directo }: ConversacionCon) {
       </p>
       <Escribir
         nombre={con.nombre}
+        primero
         boton={directo ? 'Enviar' : 'Enviar solicitud'}
         enviar={async (texto) => {
           const r = await llamarApi('POST', '/estudio/mensajes', {

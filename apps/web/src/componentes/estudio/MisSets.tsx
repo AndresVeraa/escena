@@ -209,6 +209,7 @@ function NuevoSet({
   return (
     <Panel titulo="Nuevo set">
       <form
+        method="post"
         data-formulario={f.id}
         noValidate
         onSubmit={alEnviar(crear)}

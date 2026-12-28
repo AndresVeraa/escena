@@ -250,6 +250,7 @@ function EditarBeat({
   return (
     <Dialogo titulo="Editar beat" alCerrar={alCerrar}>
       <form
+        method="post"
         data-formulario={f.id}
         noValidate
         onSubmit={alEnviar(() => guardar(false))}

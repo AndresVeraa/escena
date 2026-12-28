@@ -176,6 +176,7 @@ export function EditarPerfil({ inicial }: { inicial: PerfilEstudio }) {
       </Panel>
 
       <form
+        method="post"
         id={`${id}-form`}
         data-formulario={f.id}
         noValidate
@@ -508,6 +509,7 @@ function FotosDePrensa({
       </ul>
       {nueva ? (
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(agregar)}

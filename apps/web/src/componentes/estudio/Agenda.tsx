@@ -21,7 +21,7 @@ import {
   CLASE_BOTON_ICONO,
   CLASE_ENLACE_SUAVE,
   Dialogo,
-  IconoAnterior,
+  IconoAtras,
   IconoBandera,
   IconoBasura,
   IconoCheck,
@@ -29,7 +29,6 @@ import {
   IconoLapiz,
   IconoMas,
   IconoReloj,
-  IconoSiguiente,
   Interruptor,
   unirClases,
 } from '@/componentes/ui';
@@ -120,7 +119,7 @@ export function Agenda({
                 }}
                 className={CLASE_BOTON_ICONO}
               >
-                <IconoAnterior />
+                <IconoAtras />
               </button>
               <h2 aria-live="polite" className="text-h3 first-letter:uppercase">
                 {mesEnPalabras(mes)}
@@ -134,7 +133,7 @@ export function Agenda({
                 }}
                 className={CLASE_BOTON_ICONO}
               >
-                <IconoSiguiente />
+                <IconoAtras className="size-5 rotate-180" />
               </button>
             </div>
             <table className="w-full table-fixed text-center">
@@ -233,7 +232,16 @@ export function Agenda({
             </Vacio>
           )}
           {pendientes.map((s) => (
-            <Solicitud key={s.id} s={s} alCambiar={setAgenda} />
+            <Solicitud
+              key={s.id}
+              s={s}
+              alCambiar={(a) => {
+                setAgenda(a);
+                // El calendario va al mes de esa fecha, para que se vea dónde quedó.
+                setMes(mesDe(deColombia(s.fecha).dia));
+                setDia(null);
+              }}
+            />
           ))}
           {respondidas.length > 0 && (
             <details className="rounded-lg border border-borde bg-superficie p-4">
@@ -297,7 +305,7 @@ function FilaFecha({
         <h3 className="font-sans text-cuerpo font-semibold tracking-normal">
           {f.lugar}, {f.ciudad}
         </h3>
-        <p className="text-texto-secundario">
+        <p className="text-texto-secundario first-letter:uppercase">
           {fechaLarga(f.fecha)} · {hora(f.fecha)}
         </p>
         {f.nota && <p className="break-words">{f.nota}</p>}
@@ -383,7 +391,7 @@ function Solicitud({
           <IconoBandera />
         </button>
       </div>
-      <p className="font-semibold">
+      <p className="font-semibold first-letter:uppercase">
         {fechaLarga(s.fecha)} · {hora(s.fecha)}
       </p>
       <p className="break-words whitespace-pre-line">{s.mensaje}</p>
@@ -497,6 +505,7 @@ function EditarFechaAgenda({
       alCerrar={alCerrar}
     >
       <form
+        method="post"
         data-formulario={f.id}
         noValidate
         onSubmit={alEnviar(guardar)}

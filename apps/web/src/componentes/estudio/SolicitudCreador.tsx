@@ -137,6 +137,7 @@ export function SolicitudCreador({ nombreUsuario }: { nombreUsuario: string }) {
         Crea tu perfil de creador
       </Titulo>
       <form
+        method="post"
         data-formulario={f.id}
         noValidate
         onSubmit={alEnviar(enviar)}

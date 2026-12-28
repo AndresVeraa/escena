@@ -113,6 +113,7 @@ export function CrearPublicacion({
 
   return (
     <form
+      method="post"
       data-formulario={f.id}
       noValidate
       onSubmit={alEnviar(publicar)}

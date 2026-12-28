@@ -69,6 +69,7 @@ export function FiltrosBeats({ inicial }: { inicial: ValoresFiltro }) {
         Filtros{puestos > 0 && ` (${puestos})`}
       </Boton>
       <form
+        method="post"
         id="filtros-beats"
         role="search"
         aria-label="Filtrar beats"

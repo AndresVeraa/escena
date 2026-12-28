@@ -61,7 +61,7 @@ export function CreditosRecibidos({ inicial }: { inicial: CreditoRecibido[] }) {
               <p>
                 <Link
                   href={`/${c.de.slug}`}
-                  className="font-semibold underline-offset-4 hover:underline"
+                  className="-my-2.5 inline-block py-2.5 font-semibold underline-offset-4 hover:underline"
                 >
                   {c.de.nombre}
                 </Link>{' '}
@@ -70,7 +70,10 @@ export function CreditosRecibidos({ inicial }: { inicial: CreditoRecibido[] }) {
               <p className="text-texto-secundario">
                 En{' '}
                 {c.ruta ? (
-                  <Link href={c.ruta} className="underline underline-offset-4">
+                  <Link
+                    href={c.ruta}
+                    className="-my-2.5 inline-block py-2.5 underline underline-offset-4"
+                  >
                     «{c.cancion}»
                   </Link>
                 ) : (

@@ -22,13 +22,16 @@ export const metadata: Metadata = { title: 'Kit de prensa' };
 /** Lo que otro creador u organizador necesita: beats, kit de prensa y contacto. */
 export default async function PaginaCreador({ params }: Props) {
   const slug = encodeURIComponent((await params).slug);
-  const [perfil, publico, beats] = await Promise.all([
+  const [perfil, publico] = await Promise.all([
     pedirApi(`/estudio/creadores/${slug}`, perfilParaCreadoresSchema),
     buscarArtista(slug),
-    pedirApi(`/estudio/beats?creador=${slug}`, paginaBeatsSchema),
   ]);
   if (!perfil) notFound();
   const { creador, kit } = perfil;
+  const beats = await pedirApi(
+    `/estudio/beats?creador=${creador.id}`,
+    paginaBeatsSchema,
+  );
   const rango =
     kit.bpmMinimo && kit.bpmMaximo
       ? `${kit.bpmMinimo} a ${kit.bpmMaximo} BPM`
@@ -89,7 +92,7 @@ export default async function PaginaCreador({ params }: Props) {
           </ul>
           {beats.siguiente && (
             <Link
-              href={`/estudio/beats?creador=${slug}`}
+              href={`/estudio/beats?creador=${creador.id}`}
               className={`self-start ${CLASE_ENLACE_SUAVE}`}
             >
               Ver los {beats.total}

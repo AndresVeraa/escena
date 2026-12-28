@@ -79,6 +79,7 @@ export function SolicitarFecha({
           alCerrar={() => setAbierto(false)}
         >
           <form
+            method="post"
             data-formulario={f.id}
             noValidate
             onSubmit={alEnviar(enviar)}

@@ -24,7 +24,7 @@ export function Onda({
       aria-hidden="true"
       viewBox={`0 0 ${picos.length * 3} 40`}
       preserveAspectRatio="none"
-      className={unirClases('h-10 w-full', className)}
+      className={unirClases('h-11 w-full', className)}
     >
       {picos.map((p, i) => {
         const alto = Math.max(2, p * 38);
