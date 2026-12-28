@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   IconoAjustes,
   IconoAtras,
@@ -18,6 +18,7 @@ import {
   CLASE_BOTON_ICONO,
 } from '@/componentes/ui';
 import { useSesion } from '@/lib/sesion';
+import { CambioDeEspacio, MenuCuenta } from './MenuCuenta';
 
 const SECCIONES = [
   { href: '/', texto: 'Inicio', Icono: IconoCasa },
@@ -27,6 +28,14 @@ const SECCIONES = [
 
 /** Páginas de Escena que se han visto en esta visita: decide si "Volver" retrocede. */
 let paginasVistas = 0;
+
+/** Cada marco de navegación avisa cuando se llega a una página. */
+export function useContarPagina() {
+  const ruta = usePathname();
+  useEffect(() => {
+    paginasVistas += 1;
+  }, [ruta]);
+}
 
 /** ¿Este enlace es la sección donde está la persona? */
 function enSeccion(ruta: string, href: string): boolean {
@@ -54,10 +63,8 @@ const textoAvisos = (n: number) =>
  */
 export function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname();
-  const { cuenta, conSesion, sinLeer } = useSesion();
-  useEffect(() => {
-    paginasVistas += 1;
-  }, [ruta]);
+  const { cuenta, conSesion, sinLeer, estudio } = useSesion();
+  useContarPagina();
 
   const secciones = SECCIONES.filter((s) => cuenta || s.href !== '/coleccion');
   const entrar = { href: '/entrar', texto: 'Entrar', Icono: IconoPersona };
@@ -103,6 +110,7 @@ export function Marco({ children }: { children: ReactNode }) {
           );
         })}
         <div className="mt-auto flex flex-col gap-2">
+          {estudio && <CambioDeEspacio a="estudio" />}
           {cuenta && (
             <Link
               href="/notificaciones"
@@ -174,7 +182,8 @@ export function Marco({ children }: { children: ReactNode }) {
 
 /** Buscar, campana y perfil: arriba a la derecha en celular y tableta. */
 export function AccionesBarra({ className }: { className?: string }) {
-  const { cuenta, conSesion, sinLeer } = useSesion();
+  const { cuenta, conSesion, sinLeer, estudio } = useSesion();
+  const [menu, setMenu] = useState(false);
   return (
     <div
       className={unirClases('flex shrink-0 items-center xl:hidden', className)}
@@ -192,7 +201,27 @@ export function AccionesBarra({ className }: { className?: string }) {
           {sinLeer > 0 && <Punto />}
         </Link>
       )}
-      {conSesion && (
+      {cuenta && estudio && (
+        <button
+          type="button"
+          aria-label="Tu cuenta y tu estudio"
+          aria-haspopup="dialog"
+          onClick={() => setMenu(true)}
+          className={CLASE_BOTON_ICONO}
+        >
+          <Avatar
+            nombre={estudio.nombre}
+            colores={estudio.colores}
+            fotoUrl={estudio.fotoUrl}
+            tamano="sm"
+            className="scale-85"
+          />
+        </button>
+      )}
+      {menu && (
+        <MenuCuenta espacio="escuchar" alCerrar={() => setMenu(false)} />
+      )}
+      {conSesion && !estudio && (
         <Link
           href="/ajustes"
           aria-label="Mi cuenta y ajustes"

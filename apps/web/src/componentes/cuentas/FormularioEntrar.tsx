@@ -50,7 +50,12 @@ export function FormularioEntrar({
     if (!r) return;
     if (r.ok && r.datos) {
       router.replace(
-        r.datos.estado === 'activa' ? volver : '/cuenta-pendiente',
+        r.datos.estado !== 'activa'
+          ? '/cuenta-pendiente'
+          : // Quien crea música empieza en su estudio.
+            volver === '/' && r.datos.rol === 'artista'
+            ? '/estudio'
+            : volver,
       );
       // Para que toda la web (corazones, "Siguiendo") sepa quién entró.
       router.refresh();

@@ -62,3 +62,20 @@ export function haceCuanto(iso: string, ahora = Date.now()): string {
   }).format(new Date(iso));
   return `${fechaCorta(iso)} ${ano}`;
 }
+
+/**
+ * Día y hora escritos en un formulario → fecha con la zona de Colombia (-05:00, sin horario
+ * de verano). null si falta algo.
+ */
+export function enColombia(dia: string, hora: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || !/^\d{2}:\d{2}$/.test(hora))
+    return null;
+  const iso = `${dia}T${hora}:00-05:00`;
+  return Number.isNaN(Date.parse(iso)) ? null : iso;
+}
+
+/** Al revés: "2027-01-31T01:00:00Z" → { dia: "2027-01-30", hora: "20:00" }. */
+export function deColombia(iso: string): { dia: string; hora: string } {
+  const local = new Date(Date.parse(iso) - 5 * HORA).toISOString();
+  return { dia: local.slice(0, 10), hora: local.slice(11, 16) };
+}

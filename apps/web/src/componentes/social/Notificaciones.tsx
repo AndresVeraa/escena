@@ -20,6 +20,10 @@ const QUE_HIZO: Record<Notificacion['tipo'], string> = {
   fecha: 'anunció una fecha',
   respuesta: 'respondió tu comentario',
   comentario: 'comentó tu publicación',
+  credito: 'te dio crédito en una canción',
+  'credito-confirmado': 'confirmó el crédito que le diste',
+  'solicitud-fecha': 'quiere contratarte para una fecha',
+  'creador-verificado': 'verificó tu perfil de creador',
 };
 
 export function Notificaciones({ inicial }: { inicial: PaginaNotificaciones }) {

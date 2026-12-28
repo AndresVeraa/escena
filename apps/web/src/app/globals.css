@@ -442,3 +442,23 @@
 .buscador::-webkit-search-cancel-button {
   display: none;
 }
+
+/* Avance de una subida (estudio). */
+.barra-subida {
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 9999px;
+  background: rgb(250 248 245 / 0.16);
+}
+.barra-subida::-webkit-progress-bar {
+  background: transparent;
+}
+.barra-subida::-webkit-progress-value {
+  border-radius: 9999px;
+  background: var(--color-accion);
+}
+.barra-subida::-moz-progress-bar {
+  border-radius: 9999px;
+  background: var(--color-accion);
+}

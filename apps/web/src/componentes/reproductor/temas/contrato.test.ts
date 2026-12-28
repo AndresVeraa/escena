@@ -19,6 +19,7 @@ const cancion = (
   id,
   slug: id,
   sinPerdidaUrl: null,
+  hlsUrl: null,
   bloqueo: null,
   publicacionId: null,
   titulo: id,
@@ -38,6 +39,7 @@ const cancion = (
   artista: {
     id: artista,
     fundador: false,
+    roles: [],
     nombre: 'Artista',
     slug: artista,
     colores: { primario: '#000000', secundario: '#FFFFFF' },

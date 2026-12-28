@@ -11,7 +11,12 @@ import {
   type ReactNode,
 } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { sinLeerSchema, type Bloqueo, type Marcas } from '@escena/tipos';
+import {
+  sinLeerSchema,
+  type Bloqueo,
+  type Marcas,
+  type MiEstudio,
+} from '@escena/tipos';
 import { DialogoExplicito } from '@/componentes/social/DialogoExplicito';
 import { llamarApi } from './api';
 import { guardarIntencion, tomarIntencion, type Marca } from './intencion';
@@ -25,6 +30,8 @@ export type SesionInicial = {
   } | null;
   marcas: Marcas;
   sinLeer: number;
+  /** Su perfil de creador, si tiene. */
+  estudio: MiEstudio | null;
 };
 
 type Sesion = {
@@ -32,6 +39,7 @@ type Sesion = {
   cuenta: SesionInicial['cuenta'];
   /** Hay sesión, aunque la cuenta espere al acudiente. */
   conSesion: boolean;
+  estudio: MiEstudio | null;
   sinLeer: number;
   fijarSinLeer: (n: number) => void;
   tiene: (tipo: Marca, id: string) => boolean;
@@ -174,6 +182,7 @@ export function SesionProvider({
     () => ({
       cuenta,
       conSesion: inicial.cuenta !== null,
+      estudio: inicial.estudio,
       sinLeer,
       fijarSinLeer,
       tiene: (tipo, id) => marcas[tipo].includes(id),

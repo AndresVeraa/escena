@@ -6,6 +6,9 @@ type PropsSelector = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> & {
   etiqueta: string;
   opciones: readonly { valor: string; texto: string }[];
   error?: string;
+  /** Primera opción, la vacía. */
+  vacia?: string;
+  className?: string;
 };
 
 /** Lista de opciones. Empieza vacía, con "Selecciona una opción". */
@@ -13,12 +16,14 @@ export function Selector({
   etiqueta,
   opciones,
   error,
+  vacia = 'Selecciona una opción',
+  className,
   ...resto
 }: PropsSelector) {
   const id = useId();
   const idError = `${id}-error`;
   return (
-    <div className="flex flex-col gap-2">
+    <div className={unirClases('flex flex-col gap-2', className)}>
       <label htmlFor={id} className="text-cuerpo font-semibold">
         {etiqueta}
       </label>
@@ -36,7 +41,7 @@ export function Selector({
           )}
           {...resto}
         >
-          <option value="">Selecciona una opción</option>
+          <option value="">{vacia}</option>
           {opciones.map((o) => (
             <option key={o.valor} value={o.valor}>
               {o.texto}

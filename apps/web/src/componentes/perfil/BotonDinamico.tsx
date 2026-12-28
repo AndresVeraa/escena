@@ -3,6 +3,7 @@ import {
   BotonCompartir,
   IconoBoleto,
   IconoBolsa,
+  IconoExterno,
   IconoMaletin,
 } from '@/componentes/ui';
 
@@ -10,6 +11,7 @@ const ENLACES = {
   boletas: { texto: 'Boletas', Icono: IconoBoleto },
   merch: { texto: 'Merch', Icono: IconoBolsa },
   contratar: { texto: 'Contratar', Icono: IconoMaletin },
+  licenciar: { texto: 'Licenciar', Icono: IconoExterno },
 } as const;
 
 /** El botón que el artista eligió junto a "Seguir": Boletas, Merch, Contratar o Compartir. */

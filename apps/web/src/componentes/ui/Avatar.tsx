@@ -23,10 +23,13 @@ export function iniciales(nombre: string): string {
 export function Avatar({
   nombre,
   colores,
+  fotoUrl,
   tamano = 'md',
   className,
 }: {
   nombre: string;
+  /** Foto real. La de muestra del estudio no cuenta: se ven las iniciales. */
+  fotoUrl?: string;
   /** Los del artista. Sin ellos (oyentes), gris neutro. */
   colores?: { primario: string; secundario: string };
   tamano?: keyof typeof TAMANOS;
@@ -51,6 +54,14 @@ export function Avatar({
         </svg>
       )}
       <span className="relative">{iniciales(nombre)}</span>
+      {fotoUrl && !fotoUrl.startsWith('/estudio/') && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={fotoUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
     </span>
   );
 }

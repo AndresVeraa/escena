@@ -22,6 +22,9 @@ const QUE: Record<TipoReportable, string> = {
   cancion: 'esta canción',
   playlist: 'esta playlist',
   artista: 'este artista',
+  beat: 'este beat',
+  conversacion: 'esta conversación',
+  'solicitud-fecha': 'esta solicitud',
 };
 
 export function Reportar({
@@ -67,6 +70,8 @@ export function Reportar({
         >
           <legend className="mb-2 text-texto-secundario">
             ¿Qué está mal? Nadie sabrá que lo reportaste.
+            {objeto.tipo === 'conversacion' &&
+              ' Moderación recibirá una copia de los últimos mensajes.'}
           </legend>
           {MOTIVOS_REPORTE.map((m) => (
             <label

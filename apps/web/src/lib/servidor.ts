@@ -5,6 +5,7 @@ import {
   artistaPublicoSchema,
   marcasSchema,
   miCuentaSchema,
+  miEstudioSchema,
   paginaCancionSchema,
   playlistSchema,
   publicacionSchema,
@@ -67,6 +68,7 @@ export const leerSesion = cache(async (): Promise<SesionInicial> => {
     cuenta: null,
     marcas: { artistas: [], canciones: [] },
     sinLeer: 0,
+    estudio: null,
   };
   if (!(await headers()).get('cookie')) return vacia;
   try {
@@ -80,14 +82,16 @@ export const leerSesion = cache(async (): Promise<SesionInicial> => {
       mostrarExplicito: mia.mostrarExplicito,
     };
     if (!cuenta.activa) return { ...vacia, cuenta };
-    const [marcas, avisos] = await Promise.all([
+    const [marcas, avisos, estudio] = await Promise.all([
       pedirApi('/coleccion/marcas', marcasSchema),
       pedirApi('/notificaciones/sin-leer', sinLeerSchema),
+      mia.rol === 'artista' ? pedirApi('/estudio/yo', miEstudioSchema) : null,
     ]);
     return {
       cuenta,
       marcas: marcas ?? vacia.marcas,
       sinLeer: avisos?.sinLeer ?? 0,
+      estudio,
     };
   } catch {
     // Si la API falla, las páginas que no la necesitan (privacidad) siguen abriendo.

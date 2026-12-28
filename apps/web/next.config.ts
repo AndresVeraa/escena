@@ -29,6 +29,7 @@ const hostsDesarrollo = (process.env.HOSTS_DESARROLLO ?? '')
 
 // La Content-Security-Policy (con nonce) la pone src/proxy.ts.
 // Aquí van los demás encabezados de seguridad (docs/seguridad.md, sección 3).
+// El micrófono es para grabar notas de voz en el estudio; el navegador pide permiso.
 const encabezadosSeguridad = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -36,7 +37,7 @@ const encabezadosSeguridad = [
   {
     key: 'Permissions-Policy',
     value:
-      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
+      'camera=(), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()',
   },
   ...(esProduccion
     ? [
@@ -65,7 +66,13 @@ const nextConfig: NextConfig = {
   // La API queda en la misma dirección de la web: un solo puerto en desarrollo y ninguna
   // API abierta a internet en producción. Se fija al compilar.
   async rewrites() {
-    return [{ source: '/api/:ruta*', destination: `${API_URL}/:ruta*` }];
+    // Las rutas /interno son solo del worker: desde el navegador no existen.
+    return [
+      {
+        source: '/api/:ruta((?!interno(?:/|$)).*)',
+        destination: `${API_URL}/:ruta*`,
+      },
+    ];
   },
   async headers() {
     return [{ source: '/:ruta*', headers: encabezadosSeguridad }];

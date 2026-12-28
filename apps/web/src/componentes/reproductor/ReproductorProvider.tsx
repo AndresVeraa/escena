@@ -12,6 +12,7 @@ import {
 } from 'react';
 import {
   audioFrescoSchema,
+  extrasPerfilSchema,
   publicacionSchema,
   type AudioFresco,
   type CancionConContexto,
@@ -21,6 +22,8 @@ import { useSesion } from '@/lib/sesion';
 import { marcarApertura } from './apertura';
 import { elegirFuente, leerCalidad, leerConexion } from './calidad';
 import { esContinuacion } from './continuidad';
+import { crearContadorEscucha } from './escuchas';
+import { conectarHls, modoHls } from './hls';
 
 /**
  * Una canción en la cola. El audio y los controles van canción por canción; el
@@ -106,7 +109,15 @@ async function renovarAudio(c: CancionEnCola): Promise<AudioFresco | null> {
     const r = await llamarApi('GET', `/publicaciones/${c.publicacionId}`, {
       esquema: publicacionSchema,
     });
-    return r.ok ? r.datos.audio : null;
+    if (r.ok) return r.datos.audio;
+    if (r.estado !== 404) return null;
+    // No es de una publicación sino un set de DJ.
+    const e = await llamarApi('GET', `/artistas/${c.artista.slug}/extras`, {
+      esquema: extrasPerfilSchema,
+    });
+    return e.ok
+      ? (e.datos.sets.find((s) => s.audio?.id === c.id)?.audio ?? null)
+      : null;
   }
   const r = await llamarApi('GET', `/canciones/${c.id}/audio`, {
     esquema: audioFrescoSchema,
@@ -152,6 +163,12 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
   const inicioPendiente = useRef(0);
   /** Canción a la que ya se le pidió una dirección nueva: se intenta una sola vez. */
   const renovada = useRef<string | null>(null);
+  /** Conexión de audio por calidades (hls.js) de la canción cargada. */
+  const hls = useRef<{ destroy: () => void } | null>(null);
+  /** Sube con cada carga: una conexión que llegó tarde se descarta. */
+  const carga = useRef(0);
+  const alFallarRef = useRef<() => void>(() => undefined);
+  const [contador] = useState(crearContadorEscucha);
 
   const actual = cola[indice] ?? null;
   // Las canciones se reconocen por su id: la dirección del audio cambia con cada firma.
@@ -188,10 +205,43 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
       );
       if (!elegida.url) return;
       setSinPerdida(elegida.sinPerdida);
-      el.src = elegida.url;
+      const id = ++carga.current;
+      hls.current?.destroy();
+      hls.current = null;
+      const lista = soloAlta || elegida.sinPerdida ? null : fuentes.hlsUrl;
+      const modo = lista ? modoHls(el) : 'no';
+      if (lista && modo === 'hls.js') {
+        el.removeAttribute('src');
+        const vigente = () => carga.current === id;
+        void conectarHls(
+          el,
+          lista,
+          segundos,
+          {
+            // play() se pidió antes de que hubiera audio: se repite.
+            alListo: () => {
+              if (
+                vigente() &&
+                intencionRef.current === 'sonar' &&
+                !esperaPendiente.current
+              )
+                tocar();
+            },
+            alFallar: () => {
+              if (vigente()) alFallarRef.current();
+            },
+          },
+          vigente,
+        ).then((conexion) => {
+          if (vigente()) hls.current = conexion;
+          else conexion?.destroy();
+        });
+        return;
+      }
+      el.src = lista && modo === 'navegador' ? lista : elegida.url;
       if (segundos > 0) el.currentTime = segundos;
     },
-    [],
+    [tocar],
   );
 
   const pausarAudio = useCallback(() => {
@@ -286,6 +336,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     setError(null);
     setTiempo(desde);
     setDuracion(duracionDeclarada);
+    contador.reiniciar(desde);
     cargarFuente(cancion, desde);
     const sinEspera = continua.current;
     continua.current = false;
@@ -304,6 +355,7 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     cancelarEspera,
     tocar,
     cargarFuente,
+    contador,
   ]);
 
   const reproducir = useCallback(
@@ -380,6 +432,10 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     cancelarEspera();
     setError('No pudimos reproducir esta canción. Inténtalo de nuevo.');
   }, [cancelarEspera, cargarFuente, fijarIntencion, tocar]);
+
+  useEffect(() => {
+    alFallarRef.current = () => void alFallar();
+  }, [alFallar]);
 
   const buscar = useCallback(
     (segundos: number) => {
@@ -470,7 +526,13 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  useEffect(() => () => clearTimeout(temporizador.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(temporizador.current);
+      hls.current?.destroy();
+    },
+    [],
+  );
 
   // Controles del sistema (pantalla bloqueada, auriculares, teclado multimedia).
   useEffect(() => {
@@ -572,13 +634,25 @@ export function ReproductorProvider({ children }: { children: ReactNode }) {
         onWaiting={() => setCargando(true)}
         onCanPlay={() => setCargando(false)}
         onPlaying={() => setCargando(false)}
-        onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime;
+          setTiempo(t);
+          if (
+            actual &&
+            !actual.publicacionId &&
+            contador.avanzar(t, actual.duracionSegundos)
+          )
+            void llamarApi('POST', `/canciones/${actual.id}/escucha`);
+        }}
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.currentTarget.duration))
             setDuracion(e.currentTarget.duration);
         }}
         onEnded={alTerminar}
-        onError={() => void alFallar()}
+        onError={() => {
+          // Mientras se conecta hls.js el elemento queda sin dirección: no es un fallo.
+          if (audio.current?.getAttribute('src')) void alFallar();
+        }}
       />
     </ContextoReproductor.Provider>
   );

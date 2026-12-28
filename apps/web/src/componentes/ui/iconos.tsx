@@ -364,6 +364,100 @@ const PLATAFORMAS: Record<Plataforma, (p: PropsIcono) => React.JSX.Element> = {
   ),
 };
 
+// --- Escena Estudio ---
+export const IconoMusica = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path d="M9 18V6l11-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" fill={lleno(relleno)} />
+    <circle cx="17.5" cy="16" r="2.5" fill={lleno(relleno)} />
+  </Base>
+);
+export const IconoCalendario = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <rect x="4" y="5" width="16" height="15" rx="2" fill={lleno(relleno)} />
+    <path d="M8 3v4M16 3v4" />
+    <path d="M4 10h16" className={relleno ? 'stroke-fondo' : undefined} />
+  </Base>
+);
+export const IconoBarras = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M5 20v-7M12 20V5M19 20v-10" />
+  </Base>
+);
+export const IconoBeats = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <rect x="4" y="4" width="7" height="7" rx="1.5" fill={lleno(relleno)} />
+    <rect x="13" y="4" width="7" height="7" rx="1.5" />
+    <rect x="4" y="13" width="7" height="7" rx="1.5" />
+    <rect x="13" y="13" width="7" height="7" rx="1.5" fill={lleno(relleno)} />
+  </Base>
+);
+export const IconoMensaje = ({ relleno, ...p }: PropsRelleno) => (
+  <Base {...p}>
+    <path
+      d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z"
+      fill={lleno(relleno)}
+    />
+  </Base>
+);
+export const IconoMicrofono = (p: PropsIcono) => (
+  <Base {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+  </Base>
+);
+export const IconoAlerta = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M12 4 3 19h18zM12 10v4M12 16.5v.5" />
+  </Base>
+);
+export const IconoEnviar = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 12 20 4l-5 16-3.5-6.5z" />
+  </Base>
+);
+export const IconoAudifonos = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 16v-3a8 8 0 0 1 16 0v3" />
+    <path d="M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z" />
+  </Base>
+);
+export const IconoCargar = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+  </Base>
+);
+export const IconoFoto = (p: PropsIcono) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="14" rx="2" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m4 17 5-4 3 2.5L16 12l4.5 4" />
+  </Base>
+);
+export const IconoParar = (p: PropsIcono) => (
+  <Base {...p}>
+    <rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" />
+  </Base>
+);
+export const IconoMenu = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Base>
+);
+export const IconoBloquear = (p: PropsIcono) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="m6 6 12 12" />
+  </Base>
+);
+export const IconoFiltros = (p: PropsIcono) => (
+  <Base {...p}>
+    <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+    <circle cx="16" cy="7" r="2" />
+    <circle cx="8" cy="17" r="2" />
+  </Base>
+);
+
 export function IconoPlataforma({
   plataforma,
   ...p

@@ -19,9 +19,10 @@ export function proxy(request: NextRequest) {
       ? "style-src 'self' 'unsafe-inline'"
       : `style-src 'self' 'nonce-${nonce}'`,
     `img-src 'self' data: blob: ${ORIGEN_ARCHIVOS}`,
-    `media-src 'self' ${ORIGEN_ARCHIVOS}`,
+    // blob: el audio que baja de calidad solo (hls.js) y la nota de voz recién grabada.
+    `media-src 'self' blob: ${ORIGEN_ARCHIVOS}`,
     "font-src 'self'",
-    // El casete lee de ahí el volumen de cada canción para mover sus agujas.
+    // Las subidas del estudio, el audio por partes y el volumen para los medidores.
     `connect-src 'self' ${ORIGEN_ARCHIVOS}`,
     "object-src 'none'",
     "base-uri 'self'",
