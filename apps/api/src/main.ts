@@ -23,6 +23,10 @@ async function arrancar() {
     reporte.capturar(error, { metodo: 'TAREA', ruta: 'proceso' });
     setTimeout(() => process.exit(1), 2000); // Tiempo para que salga el aviso.
   });
-  await app.listen(entorno.PORT);
+  const servidor = await app.listen(entorno.PORT);
+  // La web reutiliza las conexiones con la API. Node las cierra a los 5 segundos y, si una
+  // petición llega justo en ese momento, falla: aquí duran más que las del otro lado.
+  servidor.keepAliveTimeout = 75_000;
+  servidor.headersTimeout = 80_000;
 }
 await arrancar();
