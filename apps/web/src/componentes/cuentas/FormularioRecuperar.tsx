@@ -55,6 +55,7 @@ export function FormularioRecuperar() {
       </Titulo>
       <Tarjeta>
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(pedir)}

@@ -59,6 +59,7 @@ export function Reportar({
   return (
     <Dialogo titulo={`Reportar ${QUE[objeto.tipo]}`} alCerrar={alCerrar}>
       <form
+        method="post"
         data-formulario={f.id}
         noValidate
         onSubmit={alEnviar(enviar)}

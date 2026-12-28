@@ -83,6 +83,7 @@ export function Buscador({ inicial }: { inicial: string }) {
   return (
     <div className="flex flex-col gap-8">
       <form
+        method="post"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();

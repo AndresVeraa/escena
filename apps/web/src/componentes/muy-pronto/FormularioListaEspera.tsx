@@ -151,7 +151,12 @@ export function FormularioListaEspera() {
 
   return (
     <Tarjeta>
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
+      <form
+        method="post"
+        onSubmit={enviar}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <Campo
           etiqueta="Tu correo electrónico"
           type="email"

@@ -77,6 +77,7 @@ export function FormularioEntrar({
       <Tarjeta className="flex flex-col gap-6">
         <Pestanas actual="entrar" />
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(entrar)}

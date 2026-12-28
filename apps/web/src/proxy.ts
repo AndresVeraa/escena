@@ -26,7 +26,7 @@ export function proxy(request: NextRequest) {
     `connect-src 'self' ${ORIGEN_ARCHIVOS}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'none'",
     "frame-ancestors 'none'",
     ...(esDesarrollo ? [] : ['upgrade-insecure-requests']),
   ].join('; ');

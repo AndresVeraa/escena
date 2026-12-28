@@ -34,4 +34,8 @@ describe('Política de seguridad en producción', () => {
     const todo = JSON.stringify(await politicaEnProduccion());
     expect(todo).not.toContain('unsafe-');
   });
+
+  it('un formulario nunca se envía solo: la contraseña quedaría en la dirección', async () => {
+    expect((await politicaEnProduccion())['form-action']).toEqual(["'none'"]);
+  });
 });

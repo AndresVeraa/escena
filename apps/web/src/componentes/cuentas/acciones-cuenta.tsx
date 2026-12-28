@@ -120,6 +120,7 @@ export function EliminarCuenta() {
 
   return (
     <form
+      method="post"
       data-formulario={f.id}
       noValidate
       onSubmit={alEnviar(eliminar)}

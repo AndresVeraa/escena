@@ -109,6 +109,7 @@ export function RestablecerContrasena() {
       <Titulo>Crea una contraseña nueva</Titulo>
       <Tarjeta>
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(guardar)}

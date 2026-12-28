@@ -162,6 +162,7 @@ export function FormularioRegistro() {
           Necesitamos el permiso de tu acudiente
         </Titulo>
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(enviarAcudiente)}
@@ -212,6 +213,7 @@ export function FormularioRegistro() {
       <Tarjeta className="flex flex-col gap-6">
         <Pestanas actual="registro" />
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(enviarCuenta)}

@@ -163,6 +163,7 @@ function Esperando({
       {f.errorGeneral && <Aviso tipo="error">{f.errorGeneral}</Aviso>}
       {cambiando ? (
         <form
+          method="post"
           data-formulario={f.id}
           noValidate
           onSubmit={alEnviar(cambiar)}

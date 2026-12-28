@@ -192,6 +192,7 @@ function CambiarNombre({ cuenta, alGuardar }: Cambio) {
 
   return (
     <form
+      method="post"
       data-formulario={f.id}
       noValidate
       onSubmit={alEnviar(cambiar)}
@@ -258,6 +259,7 @@ function CambiarCorreo() {
   }
   return (
     <form
+      method="post"
       data-formulario={f.id}
       noValidate
       onSubmit={alEnviar(cambiar)}
@@ -326,6 +328,7 @@ function CambiarContrasena() {
 
   return (
     <form
+      method="post"
       data-formulario={f.id}
       noValidate
       onSubmit={alEnviar(cambiar)}
