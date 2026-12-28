@@ -126,7 +126,9 @@ export function MisBeats({
                 beat={b}
                 acciones={
                   <>
-                    {b.estado === 'lista' ? (
+                    {b.retirado ? (
+                      <p className="font-semibold">Retirado por moderación</p>
+                    ) : b.estado === 'lista' ? (
                       <EstadoMusica
                         estado={b.publicado ? 'publicado' : 'borrador'}
                       />

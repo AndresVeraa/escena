@@ -52,12 +52,13 @@ export function Onda({
 export function MuestraAudio({
   url,
   nombre,
-  duracion,
+  duracion: conocida,
   picos = [],
   alPedirOtra,
 }: {
   url: string;
   nombre: string;
+  /** En segundos. 0 si no se sabe: se lee del audio al empezar. */
   duracion: number;
   picos?: number[];
   /** La dirección venció: hay que traerla de nuevo. */
@@ -68,6 +69,8 @@ export function MuestraAudio({
   const [sonando, setSonando] = useState(false);
   const [tiempo, setTiempo] = useState(0);
   const [error, setError] = useState(false);
+  const [leida, setLeida] = useState(0);
+  const duracion = conocida || leida;
 
   // Cuando empieza otra muestra, esta se detiene.
   useEffect(() => {
@@ -145,6 +148,13 @@ export function MuestraAudio({
         ref={audio}
         src={url}
         preload="none"
+        onLoadedMetadata={(e) =>
+          setLeida(
+            Number.isFinite(e.currentTarget.duration)
+              ? e.currentTarget.duration
+              : 0,
+          )
+        }
         onPlay={() => setSonando(true)}
         onPause={() => setSonando(false)}
         onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}

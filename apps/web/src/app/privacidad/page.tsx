@@ -66,8 +66,8 @@ export default function Privacidad() {
         <div className="flex flex-col gap-3">
           <h1 className="text-h1">Política de privacidad</h1>
           <p className="text-texto-secundario">
-            Cuentas, creadores y lista de espera · Versión del 28 de diciembre
-            de 2026
+            Cuentas, creadores, moderación y lista de espera · Versión del 28 de
+            diciembre de 2026
           </p>
           {/* Se quita cuando un abogado revise el texto (docs/decisiones.md). */}
           <p className="rounded-md border border-accion/70 bg-accion/10 p-4 text-accion">
@@ -172,8 +172,39 @@ export default function Privacidad() {
           </ul>
           <p>
             Si eliminas tu cuenta, se borran tu perfil, tu música y tus
-            mensajes, también para la otra persona. Solo queda la copia de lo
-            que se haya reportado.
+            mensajes, también para la otra persona. La copia de lo que se haya
+            reportado queda hasta 6 meses después de cerrar el caso.
+          </p>
+        </Apartado>
+
+        <Apartado titulo="Si alguien reporta contenido">
+          <p>
+            Lo revisa una persona de nuestro equipo, no un programa. Guardamos:
+          </p>
+          <ul className="flex list-disc flex-col gap-2 pl-6">
+            <li>
+              El reporte y una copia de lo reportado, por si alguien lo borra
+              antes de revisarlo.
+            </li>
+            <li>
+              Lo que decidimos, el motivo y lo que nos respondas si apelas.
+              Mientras tengas tu cuenta, puedes verlo en &quot;Descargar mis
+              datos&quot;.
+            </li>
+            <li>
+              Un registro de lo que hizo cada persona del equipo y cuándo,
+              incluido cada vez que abre una foto o un audio reportado. No se
+              puede cambiar ni borrar.
+            </li>
+          </ul>
+          <p>
+            Los reportes cerrados y sus copias se borran a los 6 meses, aunque
+            hayas eliminado tu cuenta antes. La excepción es el contenido sexual
+            con menores: conservamos la prueba para las autoridades.
+          </p>
+          <p>
+            Las cuentas de quienes moderan usan verificación en dos pasos. Su
+            clave y sus códigos se guardan cifrados.
           </p>
         </Apartado>
 
@@ -197,6 +228,11 @@ export default function Privacidad() {
             Guardamos su respuesta como prueba: la fecha, la hora, la IP, sus
             datos y el texto exacto que aceptó. Puede revocar su permiso en
             cualquier momento con el enlace que recibe al autorizar.
+          </p>
+          <p>
+            Mientras la solicitud está pendiente, solo las personas que
+            administran Escena pueden consultarla, para reenviar el enlace. Cada
+            consulta queda anotada.
           </p>
           <p>
             Si no autoriza, si revoca su permiso o si no responde, la cuenta
@@ -268,9 +304,10 @@ export default function Privacidad() {
         <Apartado titulo="Cuánto tiempo">
           <p>
             Los datos de tu cuenta, mientras la tengas. Si la eliminas, los
-            borramos en ese momento. Solo queda una prueba mínima de tu
-            autorización: qué autorizaste, la fecha, la versión del texto y un
-            código creado a partir de tu correo, que no permite leerlo.
+            borramos en ese momento. Además de lo reportado, solo queda una
+            prueba mínima de tu autorización: qué autorizaste, la fecha, la
+            versión del texto y un código creado a partir de tu correo, que no
+            permite leerlo.
           </p>
           <p>
             Tu correo de la lista de espera, hasta que abramos o hasta que nos

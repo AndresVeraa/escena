@@ -1,7 +1,13 @@
 'use client';
 
-import { useState } from 'react';
-import { datosAcudienteSchema, type MiCuenta } from '@escena/tipos';
+import { useEffect, useState } from 'react';
+import {
+  datosAcudienteSchema,
+  medidasSchema,
+  NOMBRES_MOTIVO,
+  type MedidaTomada,
+  type MiCuenta,
+} from '@escena/tipos';
 import {
   Boton,
   IconoBasura,
@@ -30,7 +36,7 @@ const dia = (iso: string) =>
     timeZone: 'America/Bogota',
   }).format(new Date(iso));
 
-/** Lo único que ve una cuenta que espera al acudiente, o que no fue autorizada. */
+/** Lo único que ve una cuenta que espera al acudiente, no fue autorizada o está suspendida. */
 export function CuentaPendiente() {
   const { cuenta, error, recargar } = useMiCuenta('/cuenta-pendiente');
 
@@ -51,7 +57,9 @@ export function CuentaPendiente() {
 
   return (
     <>
-      {cuenta.estado === 'pendiente' ? (
+      {cuenta.estado === 'suspendida' ? (
+        <Suspendida cuenta={cuenta} />
+      ) : cuenta.estado === 'pendiente' ? (
         <Esperando cuenta={cuenta} recargar={recargar} />
       ) : (
         <Bloqueada cuenta={cuenta} />
@@ -65,6 +73,52 @@ export function CuentaPendiente() {
         </Fila>
       </Grupo>
       <CerrarSesion />
+    </>
+  );
+}
+
+function Suspendida({ cuenta }: { cuenta: MiCuenta }) {
+  const [porQue, setPorQue] = useState<MedidaTomada[]>([]);
+  useEffect(() => {
+    let vigente = true;
+    void llamarApi('GET', '/medidas', { esquema: medidasSchema }).then((r) => {
+      if (vigente && r.ok)
+        setPorQue(
+          r.datos.filter(
+            (m) => m.tipo === 'suspender' && m.estado === 'vigente',
+          ),
+        );
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+  return (
+    <>
+      <IconoEscudo className="mx-auto size-14 text-accion" />
+      <Titulo
+        detalle={
+          <p>
+            {cuenta.suspendidaHasta
+              ? `Vuelve a estar activa el ${dia(cuenta.suspendidaHasta)}.`
+              : 'La suspensión es indefinida.'}{' '}
+            No borramos nada de lo tuyo.
+          </p>
+        }
+      >
+        Tu cuenta está suspendida
+      </Titulo>
+      {porQue.map((m) => (
+        <Tarjeta key={m.id}>
+          <p className="font-semibold">{NOMBRES_MOTIVO[m.motivo]}</p>
+          <p className="break-words whitespace-pre-wrap">{m.explicacion}</p>
+        </Tarjeta>
+      ))}
+      <p className="text-center">
+        Si crees que es un error, puedes apelar con el enlace del correo que te
+        enviamos. Tienes 15 días desde ese correo.
+      </p>
+      <AvisoBandeja />
     </>
   );
 }

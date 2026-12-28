@@ -27,6 +27,8 @@ export type SesionInicial = {
     activa: boolean;
     esMenor: boolean;
     mostrarExplicito: boolean;
+    /** Si modera. La API lo comprueba siempre: aquí solo decide qué enlaces se ven. */
+    equipo: { rol: 'moderador' | 'administrador'; dosPasos: boolean } | null;
   } | null;
   marcas: Marcas;
   sinLeer: number;

@@ -97,26 +97,36 @@ export function Ajustes({ version }: { version: string }) {
         <Fila icono={<IconoCandado />} titulo="Contraseña">
           <CambiarContrasena />
         </Fila>
-        {!cuenta.esMenor && (
+        {(cuenta.rol === 'moderador' || cuenta.rol === 'administrador') && (
           <Link
-            href={estudio ? '/estudio' : '/estudio/solicitud'}
+            href="/moderacion"
             className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-texto/6"
           >
-            <IconoMusica className="size-5 shrink-0" />
-            <span>
-              <span className="block font-semibold">
-                {estudio
-                  ? 'Ir a Escena Estudio'
-                  : 'Solicitar cuenta de creador'}
-              </span>
-              {!estudio && (
-                <span className="block text-texto-secundario">
-                  Para artistas, productores, beatmakers y DJs. Es gratis.
-                </span>
-              )}
-            </span>
+            <IconoEscudo className="size-5 shrink-0" />
+            <span className="font-semibold">Ir a moderación</span>
           </Link>
         )}
+        {(cuenta.rol === 'fan' || cuenta.rol === 'artista') &&
+          !cuenta.esMenor && (
+            <Link
+              href={estudio ? '/estudio' : '/estudio/solicitud'}
+              className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-texto/6"
+            >
+              <IconoMusica className="size-5 shrink-0" />
+              <span>
+                <span className="block font-semibold">
+                  {estudio
+                    ? 'Ir a Escena Estudio'
+                    : 'Solicitar cuenta de creador'}
+                </span>
+                {!estudio && (
+                  <span className="block text-texto-secundario">
+                    Para artistas, productores, beatmakers y DJs. Es gratis.
+                  </span>
+                )}
+              </span>
+            </Link>
+          )}
       </Grupo>
 
       <Grupo titulo="Reproductor">

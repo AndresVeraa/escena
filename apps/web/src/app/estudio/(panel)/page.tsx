@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { inicioEstudioSchema, type Pendiente } from '@escena/tipos';
 import { Cifras } from '@/componentes/estudio/Cifras';
+import { PedirRevision } from '@/componentes/estudio/PedirRevision';
 import { Nota, PaginaEstudio, Panel } from '@/componentes/estudio/partes';
 import {
   CLASE_ENLACE_PRINCIPAL,
@@ -46,13 +47,22 @@ export default async function InicioEstudio() {
         </>
       }
     >
+      {estudio.retirado && (
+        <Nota>
+          <p>
+            Moderación retiró tu perfil: solo lo ves tú. El motivo está en el
+            correo que te enviamos, con el enlace para apelar.
+          </p>
+        </Nota>
+      )}
       {estudio.verificacion !== 'verificado' && (
         <Nota>
           <p>
             {estudio.verificacion === 'rechazado'
-              ? 'No pudimos verificar tu perfil. Te escribimos al correo con el motivo.'
+              ? 'Tu perfil necesita cambios antes de publicarse. Te escribimos al correo qué falta.'
               : 'Estamos revisando tu perfil. Puedes preparar todo desde ya: nadie más lo ve hasta que quede verificado. Te avisamos por correo.'}
           </p>
+          {estudio.verificacion === 'rechazado' && <PedirRevision />}
         </Nota>
       )}
       <section aria-labelledby="titulo-semana" className="flex flex-col gap-4">

@@ -11,6 +11,7 @@ import {
   IconoCampana,
   IconoCasa,
   IconoColeccion,
+  IconoEscudo,
   IconoPersona,
   Logo,
   unirClases,
@@ -111,6 +112,12 @@ export function Marco({ children }: { children: ReactNode }) {
         })}
         <div className="mt-auto flex flex-col gap-2">
           {estudio && <CambioDeEspacio a="estudio" />}
+          {cuenta?.equipo && (
+            <Link href="/moderacion" className={enlaceLateral(false)}>
+              <IconoEscudo className="size-6 shrink-0" />
+              Moderación
+            </Link>
+          )}
           {cuenta && (
             <Link
               href="/notificaciones"

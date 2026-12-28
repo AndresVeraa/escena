@@ -1,10 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { SetDj } from '@escena/tipos';
 import { useReproductor } from '@/componentes/reproductor/ReproductorProvider';
-import { IconoExterno, IconoPausa, IconoPlay } from '@/componentes/ui';
+import { Reportar } from '@/componentes/social/Reportar';
+import {
+  IconoBandera,
+  IconoExterno,
+  IconoPausa,
+  IconoPlay,
+} from '@/componentes/ui';
 import { llamarApi } from '@/lib/api';
+import { useSesion } from '@/lib/sesion';
 import { formatearTiempo } from '@/lib/tiempo';
 
 /** Cuenta una visita al perfil. La API la suma una vez al día y nunca guarda quién fue. */
@@ -13,6 +20,29 @@ export function ContarVisita({ id }: { id: string }) {
     void llamarApi('POST', `/comunidad/${id}/visita`);
   }, [id]);
   return null;
+}
+
+function ReportarSet({ id, titulo }: { id: string; titulo: string }) {
+  const { exigirCuenta } = useSesion();
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => exigirCuenta() && setAbierto(true)}
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-md font-semibold text-texto-secundario hover:text-texto"
+      >
+        <IconoBandera />
+        Reportar<span className="sr-only"> el set {titulo}</span>
+      </button>
+      {abierto && (
+        <Reportar
+          objeto={{ tipo: 'set', id }}
+          alCerrar={() => setAbierto(false)}
+        />
+      )}
+    </>
+  );
 }
 
 /** Sets de DJ: los propios suenan aquí y se salta de canción; los demás se abren afuera. */
@@ -55,6 +85,7 @@ export function Sets({ sets }: { sets: SetDj[] }) {
                   <IconoExterno />
                   <span className="sr-only"> (se abre en otra pestaña)</span>
                 </a>
+                <ReportarSet id={s.id} titulo={s.titulo} />
               </li>
             )
           );
@@ -118,6 +149,7 @@ export function Sets({ sets }: { sets: SetDj[] }) {
                 ))}
               </ol>
             </details>
+            <ReportarSet id={s.id} titulo={s.titulo} />
           </li>
         );
       })}

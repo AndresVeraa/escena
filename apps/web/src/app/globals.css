@@ -263,6 +263,8 @@
 
 /* Carrusel horizontal (discografía): se desliza con el dedo y encaja en cada portada. */
 .carrusel {
+  /* Lo escrito solo para lectores de pantalla se queda adentro y no ensancha la página. */
+  position: relative;
   scroll-snap-type: x proximity;
   scroll-padding-inline: 1.5rem;
   scrollbar-width: none;

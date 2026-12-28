@@ -80,6 +80,10 @@ export const leerSesion = cache(async (): Promise<SesionInicial> => {
       activa: mia.estado === 'activa',
       esMenor: mia.esMenor,
       mostrarExplicito: mia.mostrarExplicito,
+      equipo:
+        mia.rol === 'moderador' || mia.rol === 'administrador'
+          ? { rol: mia.rol, dosPasos: mia.dosPasos }
+          : null,
     };
     if (!cuenta.activa) return { ...vacia, cuenta };
     const [marcas, avisos, estudio] = await Promise.all([

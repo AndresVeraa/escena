@@ -23,6 +23,7 @@ const QUE: Record<TipoReportable, string> = {
   playlist: 'esta playlist',
   artista: 'este artista',
   beat: 'este beat',
+  set: 'este set',
   conversacion: 'esta conversación',
   'solicitud-fecha': 'esta solicitud',
 };

@@ -30,13 +30,19 @@ export function FormularioEntrar({
   const router = useRouter();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
+  /** Segundo paso: solo lo piden las cuentas que lo activaron. */
+  const [codigo, setCodigo] = useState<string | null>(null);
   const [sinConfirmar, setSinConfirmar] = useState<string | null>(null);
   const f = useFormulario();
 
   async function entrar() {
     f.setErrorGeneral(null);
     setSinConfirmar(null);
-    const { datos, errores } = validar(ingresoSchema, { correo, contrasena });
+    const { datos, errores } = validar(ingresoSchema, {
+      correo,
+      contrasena,
+      ...(codigo === null ? {} : { codigo }),
+    });
     if (!datos) {
       f.setErrores(errores);
       return;
@@ -48,6 +54,11 @@ export function FormularioEntrar({
       return ingreso.ok ? pedirMiCuenta() : ingreso;
     });
     if (!r) return;
+    if (!r.ok && r.codigo === 'falta-codigo') {
+      f.setErrorGeneral(null);
+      setCodigo('');
+      return;
+    }
     if (r.ok && r.datos) {
       router.replace(
         r.datos.estado !== 'activa'
@@ -75,7 +86,7 @@ export function FormularioEntrar({
         <Titulo>Hola de nuevo</Titulo>
       )}
       <Tarjeta className="flex flex-col gap-6">
-        <Pestanas actual="entrar" />
+        {codigo === null && <Pestanas actual="entrar" />}
         <form
           method="post"
           data-formulario={f.id}
@@ -83,25 +94,42 @@ export function FormularioEntrar({
           onSubmit={alEnviar(entrar)}
           className="flex flex-col gap-5"
         >
-          <Campo
-            etiqueta="Correo electrónico"
-            type="email"
-            name="correo"
-            inputMode="email"
-            autoComplete="email"
-            maxLength={254}
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            error={f.errores.correo}
-          />
-          <CampoContrasena
-            etiqueta="Contraseña"
-            name="contrasena"
-            autoComplete="current-password"
-            value={contrasena}
-            onChange={(e) => setContrasena(e.target.value)}
-            error={f.errores.contrasena}
-          />
+          {codigo !== null ? (
+            <Campo
+              etiqueta="Código de tu app"
+              ayuda="Los 6 números de tu app de códigos, o un código de respaldo."
+              name="codigo"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              autoFocus
+              maxLength={11}
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+              error={f.errores.codigo}
+            />
+          ) : (
+            <>
+              <Campo
+                etiqueta="Correo electrónico"
+                type="email"
+                name="correo"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={254}
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                error={f.errores.correo}
+              />
+              <CampoContrasena
+                etiqueta="Contraseña"
+                name="contrasena"
+                autoComplete="current-password"
+                value={contrasena}
+                onChange={(e) => setContrasena(e.target.value)}
+                error={f.errores.contrasena}
+              />
+            </>
+          )}
           {f.errorGeneral && <Aviso tipo="error">{f.errorGeneral}</Aviso>}
           <Boton
             type="submit"
@@ -111,9 +139,22 @@ export function FormularioEntrar({
           >
             {f.enviando ? 'Entrando…' : 'Entrar'}
           </Boton>
-          <Link href="/recuperar" className={`${CLASE_ENLACE} self-center`}>
-            ¿Olvidaste tu contraseña?
-          </Link>
+          {codigo === null ? (
+            <Link href="/recuperar" className={`${CLASE_ENLACE} self-center`}>
+              ¿Olvidaste tu contraseña?
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className={`${CLASE_ENLACE} self-center`}
+              onClick={() => {
+                setCodigo(null);
+                f.setErrorGeneral(null);
+              }}
+            >
+              Usar otra cuenta
+            </button>
+          )}
         </form>
         {sinConfirmar && (
           <div className="flex flex-col gap-3 border-t border-borde pt-6">

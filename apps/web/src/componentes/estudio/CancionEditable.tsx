@@ -66,6 +66,8 @@ function textoAviso(a: AvisoAudio): string {
 }
 
 function estadoAudio(c: CancionEstudio, s?: EnSubida): string {
+  if (c.retirada)
+    return 'Retirada por moderación. El motivo está en tu correo, con el enlace para apelar.';
   if (c.estado === 'error') return c.error ?? 'No pudimos procesar el archivo.';
   if (c.estado === 'lista')
     return [
@@ -295,9 +297,12 @@ export function CancionEditable({
             <p id={`${id}-explicita-detalle`} className="text-texto-secundario">
               No se borra ni se castiga: lleva una etiqueta y no se les muestra
               a menores de edad.
+              {c.explicitoFijo &&
+                ' La marcó moderación, así que no se puede cambiar.'}
             </p>
           </div>
           <Interruptor
+            desactivado={c.explicitoFijo}
             activo={c.explicito}
             etiquetadoPor={`${id}-explicita`}
             descritoPor={`${id}-explicita-detalle`}
