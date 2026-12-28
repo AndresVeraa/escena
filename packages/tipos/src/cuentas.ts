@@ -301,6 +301,9 @@ export const CODIGOS_ERROR = [
   'registro-cerrado',
   'enlace-invalido',
   'contrasena-incorrecta',
+  'codigo-invalido',
+  'direccion-ocupada',
+  'sin-verificar',
 ] as const;
 export type CodigoError = (typeof CODIGOS_ERROR)[number];
 

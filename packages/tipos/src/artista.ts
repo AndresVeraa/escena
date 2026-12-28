@@ -17,6 +17,16 @@ export const urlRecursoSchema = z.union([
   z.string().regex(/^\/(?!\/)[a-z0-9/_.-]+$/i, 'Ruta no válida'),
 ]);
 
+/** Lo que hace quien crea. Una persona puede tener varios roles. */
+export const ROLES_ARTISTA = [
+  'artista',
+  'productor',
+  'beatmaker',
+  'dj',
+  'compositor',
+  'ingeniero',
+] as const;
+
 const colorSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
 export const PLATAFORMAS = [
@@ -51,11 +61,17 @@ export const cancionPublicaSchema = z.object({
     .number()
     .int()
     .positive()
-    .max(60 * 60),
+    // Una canción llega a una hora; un set, a tres.
+    .max(3 * 60 * 60 + 60),
   /** Calidad alta (AAC 256 kbps). null si está bloqueada (ver `bloqueo`). */
   audioUrl: urlRecursoSchema.nullable(),
   /** FLAC, solo si el artista subió WAV o FLAC. */
   sinPerdidaUrl: urlRecursoSchema.nullable(),
+  /**
+   * Lista HLS con varias calidades: el reproductor baja la calidad solo si la conexión
+   * no alcanza. null en las canciones que no pasaron por el procesamiento de audio.
+   */
+  hlsUrl: urlRecursoSchema.nullable(),
   bloqueo: z.enum(BLOQUEOS).nullable(),
   /** Envolvente del volumen (ver envolventeSchema), para los medidores del casete. */
   envolventeUrl: urlRecursoSchema.nullable(),
@@ -124,6 +140,7 @@ export const botonDinamicoSchema = z.discriminatedUnion('tipo', [
   z.object({ tipo: z.literal('boletas'), url: urlSeguraSchema }),
   z.object({ tipo: z.literal('merch'), url: urlSeguraSchema }),
   z.object({ tipo: z.literal('contratar'), url: urlSeguraSchema }),
+  z.object({ tipo: z.literal('licenciar'), url: urlSeguraSchema }),
   z.object({ tipo: z.literal('compartir') }),
 ]);
 
@@ -136,6 +153,11 @@ const datosArtistaSchema = z.object({
   biografiaCorta: z.string().max(200),
   biografia: z.string().max(5000),
   fundador: z.boolean(),
+  roles: z.array(z.enum(ROLES_ARTISTA)).max(ROLES_ARTISTA.length),
+  /** Hay que mostrar "Solicitar fecha" (exige sesión). */
+  recibeFechas: z.boolean(),
+  /** Solo lo ve su dueño: todavía no es público. */
+  sinVerificar: z.boolean(),
   /** Artista ficticio del prototipo: la interfaz lo dice siempre. */
   esEjemplo: z.boolean(),
   fotoUrl: urlRecursoSchema,
@@ -194,6 +216,7 @@ export const resumenArtistaSchema = datosArtistaSchema.pick({
   nombre: true,
   ciudad: true,
   generos: true,
+  roles: true,
   fundador: true,
   esEjemplo: true,
   fotoUrl: true,
@@ -239,6 +262,7 @@ export type CancionConContexto = z.infer<typeof cancionConContextoSchema>;
 export const audioFrescoSchema = cancionPublicaSchema.pick({
   audioUrl: true,
   sinPerdidaUrl: true,
+  hlsUrl: true,
 });
 export type AudioFresco = z.infer<typeof audioFrescoSchema>;
 

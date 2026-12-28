@@ -6,34 +6,13 @@ import {
   resumenArtistaSchema,
   urlRecursoSchema,
 } from './artista.js';
+import { textoLibre } from './texto.js';
 
 // ---------------------------------------------------------------------------
 // Publicaciones, comentarios y reacciones
 // ---------------------------------------------------------------------------
 
 export const COMENTARIO_MAXIMO = 500;
-
-/** Texto escrito por una persona: sin espacios sobrantes ni caracteres invisibles. */
-const textoLibre = (maximo: number) =>
-  z
-    .string()
-    .transform((t) =>
-      t
-        // Controles y marcas que cambian la dirección del texto (sirven para engañar).
-        // eslint-disable-next-line no-control-regex
-        .replace(
-          /[\u0000-\u0009\u000B-\u001F\u007F\u200B\u202A-\u202E\u2066-\u2069]/g,
-          ' ',
-        )
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(),
-    )
-    .pipe(
-      z
-        .string()
-        .min(1, 'Completa este campo.')
-        .max(maximo, `Usa máximo ${maximo} caracteres.`),
-    );
 
 export const publicacionSchema = z.object({
   id: z.uuid(),
@@ -125,6 +104,14 @@ export const TIPOS_NOTIFICACION = [
   'respuesta',
   /** Comentaron tu publicación (para artistas). */
   'comentario',
+  /** Un creador te dio crédito en una canción: hay que confirmarlo. */
+  'credito',
+  /** Confirmaron un crédito que diste. */
+  'credito-confirmado',
+  /** Alguien quiere contratarte para una fecha. */
+  'solicitud-fecha',
+  /** Moderación verificó tu perfil de creador. */
+  'creador-verificado',
 ] as const;
 export type TipoNotificacion = (typeof TIPOS_NOTIFICACION)[number];
 
@@ -246,6 +233,9 @@ export const TIPOS_REPORTABLES = [
   'cancion',
   'playlist',
   'artista',
+  'beat',
+  'conversacion',
+  'solicitud-fecha',
 ] as const;
 export type TipoReportable = (typeof TIPOS_REPORTABLES)[number];
 
