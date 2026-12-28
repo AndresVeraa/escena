@@ -45,12 +45,13 @@ Cada hito: plan corto, construcción de corrido, pruebas (incluidas las de permi
 - Mi música (58), editar perfil con botón dinámico y kit de prensa (23, 53), estadísticas básicas (26, 27).
 - Beats con muestra protegida (43, 49) y perfiles de productor y DJ (41, 42, 52, 54).
 - Agenda y solicitudes de fecha por correo (59), sin chat.
+- **Mensajes entre creadores** (28): bandeja en el estudio, directos si se siguen mutuamente y como solicitud de mensaje si no (Aceptar, Eliminar, Bloquear, Reportar), con límites contra spam. Ver "Mensajes privados" en docs/decisiones.md.
 
 **Hito 4 · Moderación**
 - Panel, cola de reportes con descartar, ocultar, marcar explícito, advertir y suspender con motivo y apelación, verificación de creadores y registro de acciones (29, 30, 31).
 - Consulta (solo lectura) de solicitudes de menores.
 
-**No entra todavía:** pagos, membresía y círculo (fase 4), mensajes privados y convocatorias (fase 3), app móvil, temas nuevos del reproductor.
+**No entra todavía:** pagos, membresía y círculo (fase 4), mensajes de oyentes y convocatorias (fase 3), app móvil, temas nuevos del reproductor.
 
 ## 3. Construido para producción desde el primer día
 

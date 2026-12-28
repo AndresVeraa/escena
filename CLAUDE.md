@@ -52,7 +52,7 @@ packages/     tipos compartidos, cliente de la API, sistema de diseño (tokens e
 ## Reglas de producto que el código debe respetar
 
 - Para los artistas todo es gratis. Solo artistas independientes, dueños de su música (confirman en el registro y en cada subida).
-- En el lanzamiento no hay pagos, propinas ni mensajes privados. Nunca se pide dinero sin dar algo a cambio.
+- En el lanzamiento no hay pagos ni propinas, y los oyentes no tienen mensajes privados; entre creadores sí (directos si se siguen mutuamente, si no como solicitud que se acepta), según docs/decisiones.md. Nunca se pide dinero sin dar algo a cambio.
 - Feed en orden cronológico, solo de artistas seguidos, sin anuncios.
 - Menores de 14 a 17: cuenta pendiente hasta que el acudiente autoriza desde un enlace (Ley 1581 de 2012); sin contenido explícito ni mensajes privados; perfil privado por defecto.
 - Toda casilla de consentimiento empieza sin marcar. Se guarda prueba de cada autorización.

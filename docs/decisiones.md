@@ -40,7 +40,17 @@ Roles del sistema: visitante, fan con cuenta, fan del círculo (fase 4), artista
 - **Comentarios y reacciones**, con menú "⋯" para reportar. Las respuestas del artista llevan marca "Artista".
 - **Calidad de sonido igual para todos, sin pagar:** calidad alta (AAC 256 kbps) por defecto, también con datos móviles; baja sola solo si la conexión es muy lenta. Opción "Sin pérdida" (FLAC) en Ajustes, solo con wifi por defecto, en canciones subidas en WAV o FLAC.
 - **Estudio del artista:** inicio con resumen semanal (visitas, escuchas, seguidores, clics a plataformas), editar perfil, crear publicación, subir canción, estadísticas.
-- **Mensajes privados:** ninguno en el lanzamiento; en la fase 3, entre artistas; en la fase 4, miembros del círculo mayores de 18 hacia el artista que apoyan. Siempre con "Bloquear" y "Reportar".
+- **Mensajes privados (actualizado el 28 de diciembre de 2026, a partir de lo que dijeron un artista y un productor de Cúcuta):**
+  - **Los oyentes no envían ni reciben mensajes privados** en el lanzamiento. Un artista conocido recibiría una avalancha de mensajes. Los oyentes siguen comentando y reaccionando en lo público.
+  - **Entre creadores (artistas, productores, beatmakers, DJs) sí hay mensajes, desde el lanzamiento, dentro de Escena Estudio:**
+    - si se siguen mutuamente, el mensaje llega directo a la bandeja;
+    - si no, llega como **solicitud de mensaje** (como en Instagram): quien lo recibe ve el primer mensaje y decide **Aceptar**, **Eliminar** o **Bloquear**; quien lo envía no puede mandar más hasta que lo acepten y no sabe si fue leído;
+    - siempre con "Bloquear" y "Reportar", y cada creador puede desactivar las solicitudes de quien no sigue.
+  - Límite de solicitudes nuevas por día por cuenta, para evitar spam. Las cuentas recién creadas o sin verificar tienen un límite más bajo.
+  - Sin mensajes para menores de 18.
+  - Solo texto y enlaces en el lanzamiento (sin archivos ni audios), para no convertir los mensajes en una vía para compartir música ajena; los enlaces se muestran con aviso si salen de Escena.
+  - Los mensajes son datos personales: se incluyen en "Descargar mis datos", se borran con la cuenta y la política de privacidad lo explica. Moderación solo revisa una conversación cuando alguien la reporta, y queda en el registro de acciones.
+  - En la fase 4 se evaluará que los miembros del círculo (mayores de 18) puedan escribirle al artista que apoyan.
 - **Administración:** panel general, moderación (descartar, ocultar, marcar como explícito, advertir, suspender con motivo y apelación; registro de acciones), verificación de artistas, consulta de solicitudes de menores.
 
 ## Modelo de negocio
