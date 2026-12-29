@@ -22,7 +22,7 @@ export const CONEXION = Symbol('CONEXION');
 export type Conexion = { db: BaseDatos; cerrar: () => Promise<void> };
 
 /** Igual desde src/ y desde dist/: las dos carpetas están al mismo nivel. */
-const MIGRACIONES = resolve(import.meta.dirname, '../../migraciones');
+export const MIGRACIONES = resolve(import.meta.dirname, '../../migraciones');
 
 /** Valor de CARPETA_DATOS para no guardar nada en el disco (pruebas). */
 export const EN_MEMORIA = 'memoria';
@@ -79,6 +79,40 @@ export function abrirPostgres(url: string, maximo = 10): Conexion {
   };
 }
 
+/** Una sola conexión, para un programa que hace una cosa y termina. */
+export async function conPostgres<T>(
+  url: string,
+  hacer: (cliente: pg.Client) => Promise<T>,
+): Promise<T> {
+  const cliente = new pg.Client({
+    connectionString: url,
+    connectionTimeoutMillis: 30_000,
+  });
+  cliente.on('error', () => undefined);
+  await cliente.connect();
+  try {
+    return await hacer(cliente);
+  } finally {
+    await cliente.end();
+  }
+}
+
+/** Aplica las migraciones de una carpeta. */
+export const migrarCarpeta = (cliente: pg.Client, carpeta: string) =>
+  migrarPostgres(drizzlePostgres({ client: cliente }), {
+    migrationsFolder: carpeta,
+  });
+
+/** Un Postgres vacío en la memoria, para probar que una copia sirve. */
+export async function abrirPgliteVacia() {
+  const cliente = await PGlite.create({ extensions: { pg_trgm, unaccent } });
+  return {
+    cliente,
+    migrar: (carpeta: string) =>
+      migrate(drizzle({ client: cliente }), { migrationsFolder: carpeta }),
+  };
+}
+
 /** Un número cualquiera, siempre el mismo: identifica el candado de las migraciones. */
 const CANDADO_MIGRACIONES = 731_204_118;
 
@@ -86,7 +120,7 @@ const CANDADO_MIGRACIONES = 731_204_118;
  * El usuario con el que corre la API, si ya existe: lee y escribe, pero no crea, cambia,
  * vacía ni borra tablas. Se repite en cada migración para que alcance las tablas nuevas.
  */
-const PERMISOS_API = `do $$ begin
+const PERMISOS = `do $$ begin
   if exists (select from pg_roles where rolname = 'escena_api') then
     grant usage on schema public to escena_api;
     grant select, insert, update, delete on all tables in schema public to escena_api;
@@ -94,21 +128,22 @@ const PERMISOS_API = `do $$ begin
     revoke update, delete on acciones_moderacion from escena_api;
     grant usage on all sequences in schema public to escena_api;
   end if;
+  -- El de las copias de seguridad solo lee, y ni siquiera las sesiones abiertas.
+  if exists (select from pg_roles where rolname = 'escena_copias') then
+    grant usage on schema public, drizzle to escena_copias;
+    grant select on all tables in schema public, drizzle to escena_copias;
+    revoke select on sesiones, verificaciones, limites from escena_copias;
+  end if;
 end $$`;
 
 /** Aplica las migraciones que falten, una sola instancia a la vez. */
 export async function migrarBase(url: string): Promise<void> {
-  const cliente = new pg.Client({ connectionString: url });
-  await cliente.connect();
-  try {
+  // Al desconectarse, Postgres suelta el candado.
+  await conPostgres(url, async (cliente) => {
     await cliente.query('select pg_advisory_lock($1)', [CANDADO_MIGRACIONES]);
-    await migrarPostgres(drizzlePostgres({ client: cliente }), {
-      migrationsFolder: MIGRACIONES,
-    });
-    await cliente.query(PERMISOS_API);
-  } finally {
-    await cliente.end(); // Al desconectarse, Postgres suelta el candado.
-  }
+    await migrarCarpeta(cliente, MIGRACIONES);
+    await cliente.query(PERMISOS);
+  });
 }
 
 /** La base que corresponde: Postgres si está configurada; si no, la local. */

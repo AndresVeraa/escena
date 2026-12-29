@@ -13,7 +13,8 @@
     "test": "turbo run test",
     "semilla": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api semilla",
     "creadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api creadores",
-    "moderadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api moderadores"
+    "moderadores": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api moderadores",
+    "copias": "pnpm --filter @escena/tipos build && pnpm --filter @escena/api copias"
   },
   "devDependencies": {
     "prettier": "^3.10.3",

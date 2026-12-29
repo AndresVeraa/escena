@@ -11,6 +11,7 @@ import {
 } from '../src/base-datos/base-datos.js';
 import { esValorRepetido } from '../src/base-datos/base-datos.js';
 import { artistas } from '../src/catalogo/tablas.js';
+import { exportar } from '../src/copias/copia.js';
 import { CasosService } from '../src/moderacion/casos.service.js';
 import { sembrar } from '../src/semilla/semilla.js';
 
@@ -81,6 +82,30 @@ describe('Base de datos de producción', () => {
       ])
         await expect(base.query(orden), orden).rejects.toThrow(
           /permission denied|must be owner/,
+        );
+    } finally {
+      await base.exec('reset role');
+      conexion = abrirPostgres(URL_BASE, 1);
+    }
+  });
+
+  it('el usuario de las copias solo lee, y no ve las sesiones', async () => {
+    await conexion.cerrar();
+    await base.exec('create role escena_copias login');
+    await migrarBase(URL_BASE);
+    await base.exec('set role escena_copias');
+    try {
+      let filas = 0;
+      for await (const _ of exportar(base)) filas++;
+      expect(filas).toBeGreaterThan(20);
+      for (const orden of [
+        'select * from sesiones',
+        'select * from verificaciones',
+        'delete from usuarios',
+        "insert into limites values ('x', 1, now())",
+      ])
+        await expect(base.query(orden), orden).rejects.toThrow(
+          /permission denied/,
         );
     } finally {
       await base.exec('reset role');

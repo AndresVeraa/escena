@@ -19,7 +19,8 @@
     "migrar": "node dist/base-datos/migrar.js",
     "semilla": "nest build && node dist/semilla/ejecutar.js",
     "creadores": "nest build && node dist/creadores/comando.js",
-    "moderadores": "nest build && node dist/moderacion/comando.js"
+    "moderadores": "nest build && node dist/moderacion/comando.js",
+    "copias": "nest build && node dist/copias/comando.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

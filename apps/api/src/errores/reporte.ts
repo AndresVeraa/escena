@@ -53,7 +53,9 @@ export class ReporteSentry extends ReporteEnRegistro {
   }
 }
 
-export async function crearReporte(entorno: Entorno): Promise<ReporteErrores> {
+export async function crearReporte(
+  entorno: Pick<Entorno, 'NODE_ENV' | 'SENTRY_DSN'>,
+): Promise<ReporteErrores> {
   if (!entorno.SENTRY_DSN) return new ReporteEnRegistro();
   // Se carga solo si se usa: pesa y en desarrollo no hace falta.
   const Sentry = await import('@sentry/node');
