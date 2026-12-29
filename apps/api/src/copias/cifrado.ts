@@ -1,7 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { createGunzip, createGzip } from 'node:zlib';
-import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 
 /** Va al comienzo del archivo y queda sellado con él: dice cómo leerlo. */
@@ -61,8 +60,27 @@ export function abrir(archivo: Buffer, clave: Buffer): AsyncIterable<string> {
   } catch {
     throw new Error('La copia está dañada, o CLAVE_COPIAS no es la suya.');
   }
-  return createInterface({
-    input: Readable.from([comprimido]).pipe(createGunzip()),
-    crlfDelay: Infinity,
-  });
+  return enLineas(comprimido);
+}
+
+/**
+ * Corta solo en "\n". El lector de líneas de Node también corta en otros separadores que
+ * alguien puede pegar en un texto (U+2028), y pierde lo que llega antes de que lo escuchen.
+ */
+async function* enLineas(comprimido: Buffer): AsyncGenerator<string> {
+  let resto: Buffer[] = [];
+  const texto = Readable.from([comprimido]).pipe(createGunzip());
+  for await (const trozo of texto as AsyncIterable<Buffer>) {
+    let desde = 0;
+    for (
+      let fin = trozo.indexOf(10);
+      fin !== -1;
+      fin = trozo.indexOf(10, desde)
+    ) {
+      yield Buffer.concat([...resto, trozo.subarray(desde, fin)]).toString();
+      resto = [];
+      desde = fin + 1;
+    }
+    resto.push(trozo.subarray(desde));
+  }
 }

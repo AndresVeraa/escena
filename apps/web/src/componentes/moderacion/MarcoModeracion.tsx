@@ -168,7 +168,7 @@ export function MarcoModeracion({
       </a>
       <nav
         aria-label="Moderación"
-        className="fixed top-(--alto-prueba) bottom-0 left-0 z-20 hidden w-64 flex-col gap-1 overflow-y-auto bg-campo px-3 pt-5 pb-24 xl:flex"
+        className="fixed top-(--alto-prueba) bottom-0 left-0 z-20 hidden w-64 flex-col gap-1 overflow-x-hidden overflow-y-auto bg-campo px-3 pt-5 pb-24 [scrollbar-width:thin] xl:flex"
       >
         <div className="mb-3 px-3">{marca}</div>
         {visibles.map(({ href, texto, Icono, cuenta }) => (

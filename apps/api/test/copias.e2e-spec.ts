@@ -39,7 +39,7 @@ describe('Copia de seguridad', () => {
     // Lo que da más problemas al copiar: comillas, saltos, emojis, números enormes y tablas
     // que se numeran solas.
     await origen.query(`update artistas set biografia = $1`, [
-      `"Hola", dijo él.\nÑandú 🎸 \\ {"tabla":"usuarios"}`,
+      `"Hola", dijo él.\nÑandú 🎸 \\ {"tabla":"usuarios"}\r\u2028\u2029fin`,
     ]);
     await origen.exec(
       `insert into acciones_moderacion (id, moderador_id, moderador, accion) values (9007199254740993, gen_random_uuid(), 'x', 'prueba')`,
@@ -129,6 +129,13 @@ describe('Copia de seguridad', () => {
     } finally {
       await base.cliente.close();
     }
+  });
+
+  it('las líneas no se pierden aunque se tarde en leerlas ni si son largas', async () => {
+    const largas = ['ñ'.repeat(200_000), '', '🎸'.repeat(50_000), 'fin'];
+    const lineas = abrir(await cerrar(de(largas), CLAVE), CLAVE);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(await juntar(lineas)).toEqual(largas);
   });
 
   it('sin la clave no se lee, y si alguien la cambia se nota', async () => {
