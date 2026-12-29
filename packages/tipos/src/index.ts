@@ -14,3 +14,5 @@ export * from './musica.js';
 export * from './perfil.js';
 export * from './estudio.js';
 export * from './moderacion.js';
+export * from './fallas.js';
+export * from './terminos.js';

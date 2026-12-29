@@ -53,6 +53,7 @@ describe('La API completa en modo producción', () => {
       SECRETO_WORKER: 'w'.repeat(40),
       URL_BASE_DATOS: URL_BASE,
       REGISTRO_ABIERTO: 'si',
+      REGISTRO_MENORES: 'si',
       R2_CUENTA: 'a'.repeat(32),
       R2_CLAVE_ID: 'b'.repeat(32),
       R2_CLAVE_SECRETA: 'c'.repeat(64),

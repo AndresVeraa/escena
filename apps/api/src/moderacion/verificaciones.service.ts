@@ -14,6 +14,7 @@ import { MusicaService } from '../catalogo/musica.service.js';
 import { PerfilService } from '../catalogo/perfil.service.js';
 import { CreadoresService } from '../creadores/creadores.service.js';
 import { EquipoService } from '../cuentas/equipo.service.js';
+import { InvitacionesService } from '../invitaciones/invitaciones.module.js';
 import { RegistroService, type Quien } from './registro.service.js';
 
 /** Revisar a quien pide cuenta de creador, y los códigos de los fundadores. */
@@ -24,6 +25,7 @@ export class VerificacionesService {
     private readonly perfiles: PerfilService,
     private readonly musica: MusicaService,
     private readonly creadores: CreadoresService,
+    private readonly invitaciones: InvitacionesService,
     private readonly equipo: EquipoService,
     private readonly registro: RegistroService,
   ) {}
@@ -92,9 +94,11 @@ export class VerificacionesService {
   }
 
   async codigos(): Promise<CodigoFundador[]> {
-    const filas = await this.creadores.codigos();
+    const filas = await this.invitaciones.listar();
     const nombres = await this.equipo.nombres(
-      filas.flatMap((c) => (c.usadoPor ? [c.usadoPor] : [])),
+      filas
+        .flatMap((c) => [c.usadoPor, c.reservadoPor])
+        .filter((id) => id !== null),
     );
     return filas.reverse().map((c) => ({
       id: c.id,
@@ -103,11 +107,12 @@ export class VerificacionesService {
       venceEn: c.venceEn.toISOString(),
       usadoEn: c.usadoEn?.toISOString() ?? null,
       usadoPor: nombres.get(c.usadoPor ?? '') ?? null,
+      reservadoPor: nombres.get(c.reservadoPor ?? '') ?? null,
     }));
   }
 
   async crearCodigo(nota: string, yo: Quien): Promise<{ codigo: string }> {
-    const codigo = await this.creadores.crearCodigo(nota);
+    const codigo = await this.invitaciones.crear(nota);
     await this.registro.anotar(this.db, yo, {
       accion: 'Creó un código de fundador',
     });

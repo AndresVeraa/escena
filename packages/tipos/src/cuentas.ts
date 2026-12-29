@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { correoSchema } from './lista-espera.js';
 import { slugArtistaSchema } from './slug.js';
+import { codigoFundadorTextoSchema } from './texto.js';
 
 // ---------------------------------------------------------------------------
 // Edad
@@ -176,12 +177,24 @@ export const registroSchema = z
     versionConsentimiento: z.enum(versionesRegistro),
     /** Obligatorio de 14 a 17 años; el servidor lo comprueba con la fecha. */
     acudiente: datosAcudienteSchema.optional(),
+    /** Código de fundador. Obligatorio mientras Escena sea con invitación. */
+    codigo: codigoFundadorTextoSchema.optional(),
+    /** Versión de los términos que aceptó. Obligatoria cuando hay términos. */
+    terminos: z.string().max(40).optional(),
   })
   .refine((r) => r.acudiente?.correo !== r.correo, {
     path: ['acudiente', 'correo'],
     message: 'El correo de tu acudiente debe ser distinto al tuyo.',
   });
 export type Registro = z.infer<typeof registroSchema>;
+
+/** Quién puede crear una cuenta hoy. */
+export const estadoRegistroSchema = z.object({
+  registro: z.enum(['abierto', 'con-codigo', 'cerrado']),
+  /** Si se aceptan cuentas de 14 a 17 años, con permiso del acudiente. */
+  menores: z.boolean(),
+});
+export type EstadoRegistro = z.infer<typeof estadoRegistroSchema>;
 
 /** Los 6 números de la app, o un código de respaldo (abcde-12345). */
 export const codigoDosPasosSchema = z
@@ -330,6 +343,7 @@ export const CODIGOS_ERROR = [
   'codigo-incorrecto',
   'sesion-vieja',
   'faltan-dos-pasos',
+  'solo-adultos',
 ] as const;
 export type CodigoError = (typeof CODIGOS_ERROR)[number];
 

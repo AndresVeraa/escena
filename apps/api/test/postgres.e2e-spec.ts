@@ -112,7 +112,7 @@ describe('Base de datos de producción', () => {
       conexion.db,
       ...([] as unknown as DependenciasDeCasos),
     );
-    await expect(casos.levantarVencidas()).resolves.toBeUndefined();
+    await expect(casos.levantarVencidas()).resolves.toBeNull();
     await expect(casos.borrarViejos()).resolves.toBeUndefined();
   });
 });

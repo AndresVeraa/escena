@@ -34,6 +34,7 @@ import {
   type TrabajoListo,
 } from '@escena/tipos';
 import { Roles, SesionActual, type Sesion } from '../comun/acceso/sesion.js';
+import { NoEsActividad } from '../comun/actividad.js';
 import { Publica } from '../comun/publica.decorator.js';
 import { ENTORNO, type Entorno } from '../config/entorno.js';
 import { SECRETO, secretoDelWorker } from '../config/secreto.js';
@@ -110,12 +111,13 @@ export class GuardiaWorker implements CanActivate {
 export class TrabajosController {
   constructor(private readonly medios: MediosService) {}
 
+  @NoEsActividad()
   @Post('tomar')
   @HttpCode(HttpStatus.OK)
   async tomar(
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<Trabajo | undefined> {
-    const trabajo = await this.medios.tomar();
+    const trabajo = await this.medios.tomarSiHay();
     if (trabajo) return trabajo;
     respuesta.status(HttpStatus.NO_CONTENT);
   }

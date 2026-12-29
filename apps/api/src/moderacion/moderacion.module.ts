@@ -11,10 +11,13 @@ import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { BeatsModule } from '../beats/beats.module.js';
 import { CatalogoModule } from '../catalogo/catalogo.module.js';
 import { ColeccionModule } from '../coleccion/coleccion.module.js';
+import { Actividad, cuandoToca, RONDA_MS } from '../comun/actividad.js';
 import { DatosPersonales } from '../comun/datos-personales.js';
 import { TareaPeriodica } from '../comun/tarea-periodica.js';
 import { CreadoresModule } from '../creadores/creadores.module.js';
 import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
+import { FallasModule } from '../fallas/fallas.module.js';
+import { InvitacionesModule } from '../invitaciones/invitaciones.module.js';
 import { MensajesModule } from '../mensajes/mensajes.module.js';
 import { SocialModule } from '../social/social.module.js';
 import { ApelacionesService } from './apelaciones.service.js';
@@ -41,6 +44,8 @@ const MINUTO = 60_000;
     MensajesModule,
     AgendaModule,
     CreadoresModule,
+    FallasModule,
+    InvitacionesModule,
   ],
   controllers: [ReportesController, ModeracionController],
   providers: [
@@ -62,18 +67,19 @@ export class ModeracionModule
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(REPORTE_ERRORES) reporte: ReporteErrores,
     casos: CasosService,
+    actividad: Actividad,
     private readonly datos: DatosPersonales,
   ) {
     this.tareas = [
       new TareaPeriodica(
         'suspensiones',
         MINUTO,
-        () => casos.levantarVencidas(),
+        cuandoToca(actividad, () => casos.levantarVencidas()),
         reporte,
       ),
       new TareaPeriodica(
         'casos-viejos',
-        6 * 60 * MINUTO,
+        RONDA_MS,
         () => casos.borrarViejos(),
         reporte,
       ),

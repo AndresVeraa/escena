@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ROLES_ARTISTA, urlRecursoSchema } from './artista.js';
 import { slugArtistaSchema } from './slug.js';
-import { lineaLibre } from './texto.js';
+import { codigoFundadorTextoSchema, lineaLibre } from './texto.js';
 
 /** Lo que hace quien crea. Una persona puede tener varios. */
 export const ROLES_CREADOR = ROLES_ARTISTA;
@@ -151,14 +151,13 @@ export const solicitudCreadorSchema = z.strictObject({
     ],
   ),
   /** Código de fundador: quien trae uno válido queda verificado. */
-  codigo: z
-    .string()
-    .trim()
-    .toUpperCase()
-    .regex(/^[A-Z0-9-]{8,30}$/, 'Revisa el código: lleva letras y números.')
-    .optional(),
+  codigo: codigoFundadorTextoSchema.optional(),
 });
 export type SolicitudCreador = z.infer<typeof solicitudCreadorSchema>;
+
+/** ¿Se registró con un código de fundador? Entonces no hay que pedírselo otra vez. */
+export const invitacionPropiaSchema = z.object({ invitado: z.boolean() });
+export type InvitacionPropia = z.infer<typeof invitacionPropiaSchema>;
 
 /** El perfil de quien crea, tal como lo ve en su estudio. */
 export const miEstudioSchema = z.object({

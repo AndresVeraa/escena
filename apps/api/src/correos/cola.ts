@@ -10,6 +10,7 @@ import { eq, inArray, lte, sql } from 'drizzle-orm';
 import type { BaseDatos } from '../base-datos/base-datos.js';
 import type { ReporteErrores } from '../errores/reporte.js';
 import { CorreoRechazado, type Correo } from './correos.js';
+import { RONDA_MS, siguiente } from '../comun/actividad.js';
 import { correosPendientes } from './tablas.js';
 
 const MINUTO = 60_000;
@@ -19,7 +20,8 @@ const RENDIRSE_A_LAS = 48 * 60 * MINUTO;
 /** Mientras una instancia envía, las demás no tocan el correo durante este tiempo. */
 const RESERVA = 5 * MINUTO;
 const POR_TANDA = 5;
-const CADA = 15_000;
+/** Si la base no responde, cuánto se espera para volver a mirar. */
+const SI_FALLA = MINUTO;
 const LUGAR = { metodo: 'TAREA', ruta: 'correos' };
 
 type Servicio = { enviar(correo: Correo, clave: string): Promise<void> };
@@ -59,14 +61,12 @@ export class ColaCorreos implements OnApplicationBootstrap, OnModuleDestroy {
 
   onApplicationBootstrap(): void {
     this.despertar();
-    this.reloj = setInterval(() => this.despertar(), CADA);
-    this.reloj.unref();
   }
 
   /** Antes de que se cierre la base. Lo que falte se envía al volver a arrancar. */
   async onModuleDestroy(): Promise<void> {
     this.cerrada = true;
-    clearInterval(this.reloj);
+    clearTimeout(this.reloj);
     await this.enCurso;
   }
 
@@ -76,14 +76,36 @@ export class ColaCorreos implements OnApplicationBootstrap, OnModuleDestroy {
       this.otraVuelta = true;
       return;
     }
+    clearTimeout(this.reloj);
     this.enCurso = this.procesar()
-      .catch((e: unknown) => this.reporte.capturar(e, LUGAR))
-      .finally(() => {
+      .then(() => this.proximoTurno())
+      .catch((e: unknown) => {
+        this.reporte.capturar(e, LUGAR);
+        return Date.now() + SI_FALLA;
+      })
+      .then((cuando) => {
         this.enCurso = undefined;
-        if (!this.otraVuelta) return;
-        this.otraVuelta = false;
-        this.despertar();
+        if (this.cerrada) return;
+        if (this.otraVuelta) {
+          this.otraVuelta = false;
+          return this.despertar();
+        }
+        this.reloj = setTimeout(
+          () => this.despertar(),
+          Math.max(1000, cuando - Date.now()),
+        );
+        this.reloj.unref();
       });
+  }
+
+  /** Cuándo toca reintentar. Sin correos pendientes, la base puede dormir. */
+  private async proximoTurno(): Promise<number> {
+    const [fila] = await this.db
+      .select({ cuando: correosPendientes.proximoIntento })
+      .from(correosPendientes)
+      .orderBy(correosPendientes.proximoIntento)
+      .limit(1);
+    return Math.min(fila?.cuando.getTime() ?? Infinity, siguiente(RONDA_MS));
   }
 
   /** Envía todo lo que ya toca. */

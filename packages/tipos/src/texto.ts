@@ -30,6 +30,13 @@ export const textoOpcional = (maximo: number) =>
     .transform(limpiar)
     .pipe(z.string().max(maximo, `Usa máximo ${maximo} caracteres.`));
 
+/** Código de fundador: lo escribe una persona, así que se aceptan minúsculas y espacios. */
+export const codigoFundadorTextoSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9-]{8,30}$/, 'Revisa el código: lleva letras y números.');
+
 /** Una sola línea: títulos y nombres. */
 export const lineaLibre = (maximo: number) =>
   z

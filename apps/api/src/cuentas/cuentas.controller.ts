@@ -32,6 +32,7 @@ import {
   type DatosAcudiente,
   type EditarCuenta,
   type EliminarCuenta,
+  type EstadoRegistro,
   type Ingreso,
   type InicioDosPasos,
   type MiCuenta,
@@ -66,8 +67,13 @@ export class CuentasController {
 
   @Publica()
   @Get('registro')
-  estadoRegistro(): { abierto: boolean } {
-    return { abierto: this.entorno.REGISTRO_ABIERTO };
+  estadoRegistro(): EstadoRegistro {
+    const { REGISTRO_ABIERTO: modo, REGISTRO_MENORES: menores } = this.entorno;
+    return {
+      registro:
+        modo === 'si' ? 'abierto' : modo === 'no' ? 'cerrado' : 'con-codigo',
+      menores,
+    };
   }
 
   @Publica()

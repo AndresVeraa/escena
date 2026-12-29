@@ -16,7 +16,7 @@ import { AppModule } from '../src/app.module.js';
 import { BASE_DATOS, type BaseDatos } from '../src/base-datos/base-datos.js';
 import { ENTORNO, leerEntorno, type Entorno } from '../src/config/entorno.js';
 import { SECRETO, secretoDelWorker } from '../src/config/secreto.js';
-import { CreadoresService } from '../src/creadores/creadores.service.js';
+import { InvitacionesService } from '../src/invitaciones/invitaciones.module.js';
 import { configurarApp } from '../src/configurar-app.js';
 import type { BandejaDesarrollo } from '../src/correos/bandeja-desarrollo.js';
 import { CORREOS } from '../src/correos/correos.js';
@@ -37,6 +37,7 @@ export const CONTRASENA = 'rio pamplonita 7';
 export async function crearApp(
   variables: NodeJS.ProcessEnv = {},
   extras: (Type | DynamicModule)[] = [],
+  cambios: { token: symbol; valor: unknown }[] = [],
 ) {
   const entorno = leerEntorno({
     NODE_ENV: 'test',
@@ -45,12 +46,14 @@ export async function crearApp(
     CARPETA_DATOS: 'memoria',
     ...variables,
   });
-  const modulo = await Test.createTestingModule({
+  const armado = Test.createTestingModule({
     imports: [AppModule, ...extras],
   })
     .overrideProvider(ENTORNO)
-    .useValue(entorno)
-    .compile();
+    .useValue(entorno);
+  for (const { token, valor } of cambios)
+    armado.overrideProvider(token).useValue(valor);
+  const modulo = await armado.compile();
   const app = modulo.createNestApplication<NestExpressApplication>({
     bodyParser: false,
   });
@@ -171,7 +174,7 @@ export class Prueba {
       cuerpo: solicitudCreador(nombre, {
         roles,
         ...(verificado
-          ? { codigo: await this.app.get(CreadoresService).crearCodigo('') }
+          ? { codigo: await this.app.get(InvitacionesService).crear('') }
           : {}),
       }),
     }).expect(201);

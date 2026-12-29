@@ -101,8 +101,10 @@ describe('En producción', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('nace con el registro cerrado', () => {
-    expect(leerEntorno(COMPLETO).REGISTRO_ABIERTO).toBe(false);
+  it('nace con el registro cerrado y sin cuentas de menores', () => {
+    const { REGISTRO_ABIERTO, REGISTRO_MENORES } = leerEntorno(COMPLETO);
+    expect(REGISTRO_ABIERTO).toBe('no');
+    expect(REGISTRO_MENORES).toBe(false);
   });
 
   it('un error inesperado responde algo genérico y no deja datos en el registro', async () => {

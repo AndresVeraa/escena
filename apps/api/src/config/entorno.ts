@@ -94,8 +94,16 @@ const entornoSchema = z
      * "memoria" no guarda nada en el disco (lo usan las pruebas).
      */
     CARPETA_DATOS: z.string().min(1).optional(),
-    /** Si se pueden crear cuentas. En producción nace cerrado: el arranque es con invitación. */
-    REGISTRO_ABIERTO: z.enum(['si', 'no']).optional(),
+    /**
+     * Quién puede crear cuentas: todos, solo con código de fundador, o nadie. En producción
+     * nace cerrado.
+     */
+    REGISTRO_ABIERTO: z.enum(['si', 'con-codigo', 'no']).optional(),
+    /**
+     * Si se aceptan cuentas de 14 a 17 años. En producción nace apagado: primero lo tiene
+     * que aprobar el abogado.
+     */
+    REGISTRO_MENORES: z.enum(['si', 'no']).optional(),
     /** Postgres (Neon). Sin ella, en desarrollo se usa la base local. */
     URL_BASE_DATOS: direccionPostgresSchema.optional(),
     /** Archivos y audio en Cloudflare R2. Las cuatro van juntas. */
@@ -152,7 +160,9 @@ const entornoSchema = z
       e.CARPETA_DATOS ??
       (e.NODE_ENV === 'test' ? 'memoria' : join(homedir(), '.escena')),
     REGISTRO_ABIERTO:
-      (e.REGISTRO_ABIERTO ?? (e.NODE_ENV === 'production' ? 'no' : 'si')) ===
+      e.REGISTRO_ABIERTO ?? (e.NODE_ENV === 'production' ? 'no' : 'si'),
+    REGISTRO_MENORES:
+      (e.REGISTRO_MENORES ?? (e.NODE_ENV === 'production' ? 'no' : 'si')) ===
       'si',
   }));
 

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module.js';
 import { PerfilService } from '../catalogo/perfil.service.js';
+import { InvitacionesService } from '../invitaciones/invitaciones.module.js';
 import { CreadoresService } from './creadores.service.js';
 
 const AYUDA = `Uso:
@@ -17,15 +18,19 @@ const [accion, dato = ''] = process.argv.slice(2);
 const dia = (f: Date) => f.toISOString().slice(0, 10);
 const ACCIONES: Record<
   string,
-  (c: CreadoresService, p: PerfilService) => Promise<string>
+  (
+    c: CreadoresService,
+    p: PerfilService,
+    i: InvitacionesService,
+  ) => Promise<string>
 > = {
-  codigo: async (c) =>
-    `Código (cópialo ahora, no se vuelve a mostrar): ${await c.crearCodigo(dato.slice(0, 80))}`,
-  codigos: async (c) =>
-    (await c.codigos())
+  codigo: async (_c, _p, i) =>
+    `Código (cópialo ahora, no se vuelve a mostrar): ${await i.crear(dato.slice(0, 80))}`,
+  codigos: async (_c, _p, i) =>
+    (await i.listar())
       .map(
         (x) =>
-          `${dia(x.creado)}  ${x.usadoEn ? `usado ${dia(x.usadoEn)}` : `vence ${dia(x.venceEn)}`}  ${x.nota}`,
+          `${dia(x.creado)}  ${x.usadoEn ? `usado ${dia(x.usadoEn)}` : x.reservadoPor ? 'cuenta creada' : `vence ${dia(x.venceEn)}`}  ${x.nota}`,
       )
       .join('\n') || 'No hay códigos.',
   pendientes: async (_c, p) =>
@@ -51,7 +56,11 @@ else
       abortOnError: false,
     });
     console.log(
-      await accionElegida(app.get(CreadoresService), app.get(PerfilService)),
+      await accionElegida(
+        app.get(CreadoresService),
+        app.get(PerfilService),
+        app.get(InvitacionesService),
+      ),
     );
     await app.close();
   } catch (e) {

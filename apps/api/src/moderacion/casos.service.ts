@@ -6,7 +6,17 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  lt,
+  sql,
+} from 'drizzle-orm';
 import {
   DIAS_PARA_APELAR,
   NOMBRES_DURACION,
@@ -530,7 +540,8 @@ export class CasosService {
   // --- Tareas ---
 
   /** Levanta las suspensiones que ya cumplieron su tiempo. */
-  async levantarVencidas(ahora = new Date()): Promise<void> {
+  /** Devuelve cuándo termina la próxima suspensión, si hay alguna. */
+  async levantarVencidas(ahora = new Date()): Promise<Date | null> {
     const vencidas = await this.db
       .select({ usuarioId: medidas.usuarioId })
       .from(medidas)
@@ -570,6 +581,19 @@ export class CasosService {
       if (termino && !sigue && correo)
         await this.correos.enviar(this.textos.suspensionTerminada(correo));
     }
+    const [proxima] = await this.db
+      .select({ hasta: medidas.hasta })
+      .from(medidas)
+      .where(
+        and(
+          eq(medidas.tipo, 'suspender'),
+          eq(medidas.estado, 'vigente'),
+          isNotNull(medidas.hasta),
+        ),
+      )
+      .orderBy(medidas.hasta)
+      .limit(1);
+    return proxima?.hasta ?? null;
   }
 
   /** Los casos cerrados y sus copias se conservan 6 meses. */

@@ -7,7 +7,7 @@ import {
   type OnApplicationBootstrap,
   type OnModuleDestroy,
 } from '@nestjs/common';
-import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import {
   FALLOS_MEDIO,
   SALIDAS,
@@ -24,6 +24,7 @@ import {
 } from '@escena/tipos';
 import { ALMACEN, type Almacen } from '../archivos/almacen.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
+import { Actividad, RONDA_MS, Vigia } from '../comun/actividad.js';
 import { Limites, type Regla } from '../comun/limites/limites.js';
 import { TareaPeriodica } from '../comun/tarea-periodica.js';
 import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
@@ -50,16 +51,19 @@ const original = (id: string) => `medios/${id}/original.bin`;
 export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly oyentes: AlTerminar[] = [];
   private readonly limpieza: TareaPeriodica;
+  private readonly vigia: Vigia;
 
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     @Inject(ALMACEN) private readonly almacen: Almacen,
     @Inject(REPORTE_ERRORES) private readonly reporte: ReporteErrores,
     private readonly limites: Limites,
+    actividad: Actividad,
   ) {
+    this.vigia = new Vigia(actividad);
     this.limpieza = new TareaPeriodica(
       'medios',
-      60 * 60 * 1000,
+      RONDA_MS,
       () => this.limpiar(),
       reporte,
     );
@@ -299,6 +303,34 @@ export class MediosService implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   // --- Para el worker (rutas /interno, con su secreto) ---
+
+  /**
+   * El worker pregunta cada pocos segundos: si nadie ha subido nada desde la última vez,
+   * se le responde sin despertar la base.
+   */
+  async tomarSiHay(): Promise<Trabajo | null> {
+    if (!this.vigia.toca()) return null;
+    const encontrado: { trabajo: Trabajo | null } = { trabajo: null };
+    await this.vigia.mirar(async () => {
+      encontrado.trabajo = await this.tomar();
+      // Con uno en la mano puede haber más: la próxima vez se mira otra vez.
+      if (encontrado.trabajo) return new Date(0);
+      // Si un worker se apaga a la mitad, su trabajo se libera a esta hora.
+      const [m] = await this.db
+        .select({ hasta: medios.reservadoHasta })
+        .from(medios)
+        .where(
+          and(
+            eq(medios.estado, 'procesando'),
+            isNotNull(medios.reservadoHasta),
+          ),
+        )
+        .orderBy(medios.reservadoHasta)
+        .limit(1);
+      return m?.hasta ?? null;
+    });
+    return encontrado.trabajo;
+  }
 
   async tomar(ahora = new Date()): Promise<Trabajo | null> {
     const libre = this.db

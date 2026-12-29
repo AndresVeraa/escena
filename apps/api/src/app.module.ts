@@ -3,13 +3,15 @@ import {
   Module,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { AgendaModule } from './agenda/agenda.module.js';
 import { BeatsModule } from './beats/beats.module.js';
+import { ActividadModule, AnotarActividad } from './comun/actividad.js';
 import { EventosModule } from './comun/eventos.js';
 import { CreadoresModule } from './creadores/creadores.module.js';
 import { EstadisticasModule } from './estadisticas/estadisticas.module.js';
 import { MetricasModule } from './estadisticas/metricas.service.js';
+import { FallasModule } from './fallas/fallas.module.js';
 import { MediosModule } from './medios/medios.module.js';
 import { MensajesModule } from './mensajes/mensajes.module.js';
 import { ArchivosModule } from './archivos/archivos.module.js';
@@ -36,6 +38,7 @@ import { SaludModule } from './salud/salud.module.js';
     EntornoModule,
     ErroresModule,
     BaseDatosModule,
+    ActividadModule,
     ArchivosModule,
     DatosPersonalesModule,
     LimitesModule,
@@ -56,6 +59,7 @@ import { SaludModule } from './salud/salud.module.js';
     ColeccionModule,
     BusquedaModule,
     ModeracionModule,
+    FallasModule,
     SemillaModule,
   ],
   providers: [
@@ -63,6 +67,7 @@ import { SaludModule } from './salud/salud.module.js';
     { provide: APP_GUARD, useClass: GuardiaOrigen },
     // Nada se permite por defecto: sin sesión solo pasan las rutas con @Publica().
     { provide: APP_GUARD, useClass: GuardiaAcceso },
+    { provide: APP_INTERCEPTOR, useClass: AnotarActividad },
     // Toda entrada se valida con el esquema zod que declara la ruta.
     // El error es genérico: no se devuelve lo que mandó el cliente.
     {

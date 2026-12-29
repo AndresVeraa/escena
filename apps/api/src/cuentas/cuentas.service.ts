@@ -25,6 +25,7 @@ import {
   type Registro,
   type RespuestaRegistro,
   type Restablecer,
+  type Terminos,
 } from '@escena/tipos';
 import {
   BASE_DATOS,
@@ -40,6 +41,10 @@ import { ENTORNO, type Entorno } from '../config/entorno.js';
 import { huella, SECRETO } from '../config/secreto.js';
 import { CORREOS, type EnviadorCorreos } from '../correos/correos.js';
 import type { TextosCorreos } from '../correos/textos.js';
+import {
+  codigoInvalido,
+  InvitacionesService,
+} from '../invitaciones/invitaciones.module.js';
 import { AcudientesService } from './acudientes.service.js';
 import { DosPasosService } from './dos-pasos.service.js';
 import {
@@ -58,6 +63,9 @@ import {
   usuarios,
 } from './tablas.js';
 import { TEXTOS_CORREOS } from './textos-correos.js';
+
+/** null mientras el abogado no entregue el texto. */
+export const TERMINOS_VIGENTES = Symbol('TERMINOS_VIGENTES');
 
 const REGLAS = {
   registroPorIp: { maximo: 10, minutos: 60 },
@@ -100,6 +108,8 @@ export class CuentasService {
     private readonly catalogo: CatalogoService,
     private readonly datosPersonales: DatosPersonales,
     private readonly dosPasos: DosPasosService,
+    private readonly invitaciones: InvitacionesService,
+    @Inject(TERMINOS_VIGENTES) private readonly terminos: Terminos | null,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -110,7 +120,7 @@ export class CuentasService {
     datos: Registro,
     peticion: Request,
   ): Promise<RespuestaRegistro> {
-    if (!this.entorno.REGISTRO_ABIERTO) {
+    if (this.entorno.REGISTRO_ABIERTO === 'no') {
       throw new ForbiddenException({
         message: 'Todavía no abrimos el registro.',
         codigo: 'registro-cerrado' satisfies CodigoError,
@@ -127,6 +137,14 @@ export class CuentasService {
       );
     }
     const esMenor = necesitaAcudiente(edad);
+    // Tampoco se guarda nada: ni siquiera que lo intentó.
+    if (esMenor && !this.entorno.REGISTRO_MENORES) {
+      throw new ForbiddenException({
+        message:
+          'Por ahora, Escena es solo para mayores de 18 años. No guardamos tus datos.',
+        codigo: 'solo-adultos' satisfies CodigoError,
+      });
+    }
     if (esMenor !== (datos.acudiente !== undefined)) {
       throw new BadRequestException(
         esMenor
@@ -134,7 +152,12 @@ export class CuentasService {
           : 'Revisa los datos del formulario.',
       );
     }
-    await this.exigirNombreLibre(datos.nombreUsuario);
+    if (this.terminos && datos.terminos !== this.terminos.version)
+      throw new BadRequestException(
+        'Falta aceptar los términos de uso. Recarga la página e inténtalo de nuevo.',
+      );
+    const anterior = await this.comprobarCodigo(datos.codigo);
+    await this.exigirNombreLibre(datos.nombreUsuario, anterior);
 
     // La respuesta y su duración son iguales exista o no el correo: no se revela a nadie.
     await this.conTiempoParejo(async () => {
@@ -144,10 +167,60 @@ export class CuentasService {
         .select({ id: usuarios.id })
         .from(usuarios)
         .where(eq(usuarios.email, datos.correo));
-      if (existente) await this.avisarCuentaExistente(datos.correo);
+      if (existente && existente.id !== anterior)
+        await this.avisarCuentaExistente(datos.correo);
       else await this.crearCuenta(datos, hash, esMenor, ip);
     });
     return { siguiente: esMenor ? 'esperar-acudiente' : 'confirmar-correo' };
+  }
+
+  /**
+   * El código tiene que existir y estar libre. Si lo apartó una cuenta que nunca confirmó su
+   * correo (por ejemplo, lo escribió mal), devuelve esa cuenta: la nueva la reemplaza.
+   */
+  private async comprobarCodigo(
+    codigo: string | undefined,
+  ): Promise<string | undefined> {
+    if (!codigo) {
+      if (this.entorno.REGISTRO_ABIERTO === 'si') return undefined;
+      throw new BadRequestException({
+        message: 'Escribe tu código de fundador.',
+        codigo: 'codigo-invalido' satisfies CodigoError,
+      });
+    }
+    const invitacion = await this.invitaciones.buscar(codigo);
+    if (!invitacion) throw codigoInvalido();
+    if (!invitacion.reservadoPor) return undefined;
+    const [sinConfirmar] = await this.db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(
+        and(
+          eq(usuarios.id, invitacion.reservadoPor),
+          eq(usuarios.emailVerified, false),
+        ),
+      );
+    if (!sinConfirmar) throw codigoInvalido();
+    return sinConfirmar.id;
+  }
+
+  /** Aparta el código dentro de la transacción: dos registros a la vez no lo comparten. */
+  private async tomarCodigo(tx: BaseDatos, codigo: string): Promise<string> {
+    const invitacion = await this.invitaciones.bloquear(tx, codigo);
+    if (!invitacion) throw codigoInvalido();
+    if (invitacion.reservadoPor) {
+      const borradas = await tx
+        .delete(usuarios)
+        .where(
+          and(
+            eq(usuarios.id, invitacion.reservadoPor),
+            eq(usuarios.emailVerified, false),
+          ),
+        )
+        .returning({ id: usuarios.id });
+      if (borradas.length === 0) throw codigoInvalido();
+    }
+    return invitacion.id;
   }
 
   private async crearCuenta(
@@ -159,7 +232,11 @@ export class CuentasService {
     let avisarAcudiente: (() => Promise<void>) | undefined;
     try {
       // Todo o nada: no puede existir una cuenta sin la prueba de su consentimiento.
-      avisarAcudiente = await this.db.transaction(async (tx) => {
+      avisarAcudiente = await this.db.transaction(async (transaccion) => {
+        const tx = transaccion as BaseDatos;
+        const invitacionId = datos.codigo
+          ? await this.tomarCodigo(tx, datos.codigo)
+          : null;
         const [usuario] = await tx
           .insert(usuarios)
           .values({
@@ -171,6 +248,8 @@ export class CuentasService {
           })
           .returning({ id: usuarios.id });
         const usuarioId = usuario!.id;
+        if (invitacionId)
+          await this.invitaciones.apartar(tx, invitacionId, usuarioId);
         await tx.insert(accesos).values({
           userId: usuarioId,
           accountId: usuarioId,
@@ -187,9 +266,18 @@ export class CuentasService {
           fecha: new Date(),
           ip,
         });
+        if (this.terminos)
+          await tx.insert(consentimientos).values({
+            usuarioId,
+            tipo: 'terminos',
+            version: this.terminos.version,
+            textos: { casilla: this.terminos.casilla },
+            fecha: new Date(),
+            ip,
+          });
         if (!datos.acudiente) return undefined;
         return this.acudientes.prepararSolicitud(
-          tx,
+          transaccion,
           { id: usuarioId, nombreUsuario: datos.nombreUsuario },
           datos.acudiente,
         );

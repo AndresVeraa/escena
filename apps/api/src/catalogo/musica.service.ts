@@ -15,7 +15,7 @@ import {
   desc,
   eq,
   inArray,
-  lte,
+  isNotNull,
   max,
   ne,
   sql,
@@ -47,6 +47,7 @@ import {
 } from '../comun/moderable.js';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
 import { Eventos } from '../comun/eventos.js';
+import { Actividad, cuandoToca } from '../comun/actividad.js';
 import { TareaPeriodica } from '../comun/tarea-periodica.js';
 import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
 import { MetricasService } from '../estadisticas/metricas.service.js';
@@ -96,11 +97,12 @@ export class MusicaService
     private readonly perfiles: PerfilService,
     private readonly eventos: Eventos,
     private readonly metricas: MetricasService,
+    actividad: Actividad,
   ) {
     this.programados = new TareaPeriodica(
       'lanzamientos-programados',
       60_000,
-      () => this.publicarProgramados(),
+      cuandoToca(actividad, () => this.publicarProgramados()),
       reporte,
     );
   }
@@ -561,20 +563,25 @@ export class MusicaService
     return this.uno(usuarioId, id);
   }
 
-  async publicarProgramados(ahora = new Date()): Promise<void> {
-    const tocan = await this.db
-      .select({ id: lanzamientos.id })
-      .from(lanzamientos)
-      .innerJoin(artistas, eq(artistas.id, lanzamientos.artistaId))
-      .where(
-        and(
-          eq(lanzamientos.estado, 'programado'),
-          lte(lanzamientos.publicarEn, ahora),
-          eq(artistas.publico, true),
-        ),
-      )
-      .limit(50);
+  /** Publica lo que ya toca y devuelve la hora del próximo, si hay alguno. */
+  async publicarProgramados(ahora = new Date()): Promise<Date | null> {
+    const enEspera = () =>
+      this.db
+        .select({ id: lanzamientos.id, cuando: lanzamientos.publicarEn })
+        .from(lanzamientos)
+        .innerJoin(artistas, eq(artistas.id, lanzamientos.artistaId))
+        .where(
+          and(
+            eq(lanzamientos.estado, 'programado'),
+            isNotNull(lanzamientos.publicarEn),
+            eq(artistas.publico, true),
+          ),
+        )
+        .orderBy(lanzamientos.publicarEn)
+        .limit(50);
+    const tocan = (await enEspera()).filter((l) => l.cuando! <= ahora);
     for (const { id } of tocan) await this.sacar(id);
+    return (await enEspera())[0]?.cuando ?? null;
   }
 
   /** De programado a publicado, una sola vez aunque haya dos instancias. */

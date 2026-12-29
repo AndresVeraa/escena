@@ -133,9 +133,9 @@ describe('Escena Estudio (e2e)', () => {
 
     it('cada código sirve una vez, y uno falso no crea nada', async () => {
       const cookie = await p.conSesion('tramposo');
-      const { CreadoresService } =
-        await import('../src/creadores/creadores.service.js');
-      const codigo = await p.app.get(CreadoresService).crearCodigo('prueba');
+      const { InvitacionesService } =
+        await import('../src/invitaciones/invitaciones.module.js');
+      const codigo = await p.app.get(InvitacionesService).crear('prueba');
       const pedir = (cambios: object, con = cookie) =>
         p.pedir('post', '/estudio/solicitud', {
           cookie: con,

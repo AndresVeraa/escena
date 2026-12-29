@@ -251,6 +251,8 @@ export const codigoFundadorSchema = z.object({
   venceEn: z.iso.datetime(),
   usadoEn: z.iso.datetime().nullable(),
   usadoPor: z.string().nullable(),
+  /** Ya creó su cuenta con el código, pero todavía no su perfil. */
+  reservadoPor: z.string().nullable(),
 });
 export type CodigoFundador = z.infer<typeof codigoFundadorSchema>;
 export const listaCodigosSchema = z.array(codigoFundadorSchema);
@@ -327,6 +329,8 @@ export const panelModeracionSchema = z.object({
   rol: z.enum(['moderador', 'administrador']),
   oyentes: z.number().int(),
   creadores: z.number().int(),
+  /** Fallas que contaron los artistas y faltan por resolver. */
+  fallas: z.number().int(),
   verificados: z.number().int(),
   casos: z.number().int(),
   urgentes: z.number().int(),

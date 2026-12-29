@@ -25,6 +25,7 @@ import {
   type ConId,
   type CreadorEncontrado,
   type EditarPerfil,
+  type InvitacionPropia,
   type KitPrensa,
   type MiEstudio,
   type NuevaFotoPrensa,
@@ -37,6 +38,10 @@ import { PerfilService } from '../catalogo/perfil.service.js';
 import { Roles, SesionActual, type Sesion } from '../comun/acceso/sesion.js';
 import { Limites } from '../comun/limites/limites.js';
 import { ipDe } from '../cuentas/autenticacion.js';
+import {
+  InvitacionesModule,
+  InvitacionesService,
+} from '../invitaciones/invitaciones.module.js';
 import { CreadoresService } from './creadores.service.js';
 
 @Controller('estudio')
@@ -45,10 +50,20 @@ export class CreadoresController {
   constructor(
     private readonly creadores: CreadoresService,
     private readonly perfiles: PerfilService,
+    private readonly invitaciones: InvitacionesService,
     private readonly limites: Limites,
   ) {}
 
-  /** La única del estudio para oyentes: pedir la cuenta de creador. */
+  /** ¿Se registró con código? Entonces el formulario no se lo pide otra vez. */
+  @Roles('fan')
+  @Get('solicitud')
+  async invitacion(
+    @SesionActual() { usuarioId }: Sesion,
+  ): Promise<InvitacionPropia> {
+    return { invitado: await this.invitaciones.tieneApartado(usuarioId) };
+  }
+
+  /** Pedir la cuenta de creador. Con la anterior, las únicas del estudio para oyentes. */
   @Roles('fan')
   @Post('solicitud')
   solicitar(
@@ -137,7 +152,7 @@ export class CreadoresController {
 }
 
 @Module({
-  imports: [CatalogoModule],
+  imports: [CatalogoModule, InvitacionesModule],
   controllers: [CreadoresController],
   providers: [CreadoresService],
   exports: [CreadoresService],

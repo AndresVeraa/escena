@@ -329,7 +329,7 @@ describe('Cuentas (e2e)', () => {
       await cerrada
         .pedir('get', '/cuentas/registro')
         .expect(200)
-        .expect({ abierto: false });
+        .expect({ registro: 'cerrado', menores: true });
       const r = await cerrada.registrar('temprana').expect(403);
       expect(r.body.codigo).toBe('registro-cerrado');
       expect(await cerrada.db.select().from(usuarios)).toHaveLength(0);

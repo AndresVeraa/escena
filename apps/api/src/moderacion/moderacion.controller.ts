@@ -70,6 +70,7 @@ import { CuentasService } from '../cuentas/cuentas.service.js';
 import { DirectorioService } from '../cuentas/directorio.service.js';
 import { EquipoService } from '../cuentas/equipo.service.js';
 import { TEXTOS_CORREOS } from '../cuentas/textos-correos.js';
+import { FallasService } from '../fallas/fallas.module.js';
 import { ApelacionesService } from './apelaciones.service.js';
 import { CasosService, esAdministracion } from './casos.service.js';
 import { RegistroService } from './registro.service.js';
@@ -161,12 +162,13 @@ export class ModeracionController {
     private readonly perfiles: PerfilService,
     private readonly limites: Limites,
     private readonly visor: Visor,
+    private readonly fallas: FallasService,
   ) {}
 
   @Get('panel')
   async panel(@SesionActual() yo: Sesion): Promise<PanelModeracion> {
     const admin = esAdministracion(yo);
-    const [cuentas, perfiles, casos, apelaciones, menores, actividad] =
+    const [cuentas, perfiles, casos, apelaciones, menores, actividad, fallas] =
       await Promise.all([
         this.equipo.conteos(),
         this.perfiles.conteos(),
@@ -174,6 +176,7 @@ export class ModeracionController {
         this.apelaciones.cuantas(),
         admin ? this.equipo.cuantosMenores() : null,
         this.registro.pagina(admin ? null : yo.usuarioId, undefined, 6),
+        this.fallas.cuantasFaltan(),
       ]);
     return {
       rol: yo.rol as PanelModeracion['rol'],
@@ -183,6 +186,7 @@ export class ModeracionController {
       ...casos,
       apelaciones,
       menores,
+      fallas,
       actividad: actividad.elementos,
     };
   }

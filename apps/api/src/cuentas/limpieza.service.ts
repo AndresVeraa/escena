@@ -7,44 +7,40 @@ import {
 } from '@nestjs/common';
 import { lte } from 'drizzle-orm';
 import { BASE_DATOS, type BaseDatos } from '../base-datos/base-datos.js';
+import { RONDA_MS } from '../comun/actividad.js';
 import { Limites } from '../comun/limites/limites.js';
+import { TareaPeriodica } from '../comun/tarea-periodica.js';
 import { REPORTE_ERRORES, type ReporteErrores } from '../errores/reporte.js';
 import { CuentasService } from './cuentas.service.js';
 import { sesiones, usuarios, verificaciones } from './tablas.js';
 
-const CADA_HORA = 60 * 60 * 1000;
-
-/** Al arrancar y cada hora: borra lo que ya venció, incluidas las cuentas sin permiso. */
+/** Al arrancar y cada seis horas: borra lo que ya venció, incluidas las cuentas sin permiso. */
 @Injectable()
 export class LimpiezaService
   implements OnApplicationBootstrap, OnModuleDestroy
 {
   private readonly registro = new Logger('Limpieza');
-  private reloj?: NodeJS.Timeout;
-  private enCurso: Promise<void> = Promise.resolve();
+  private readonly tarea: TareaPeriodica;
 
   constructor(
     @Inject(BASE_DATOS) private readonly db: BaseDatos,
     private readonly cuentas: CuentasService,
     private readonly limites: Limites,
-    @Inject(REPORTE_ERRORES) private readonly reporte: ReporteErrores,
-  ) {}
-
-  onApplicationBootstrap(): void {
-    const correr = () => {
-      this.enCurso = this.limpiar().catch((e: unknown) => {
-        this.reporte.capturar(e, { metodo: 'TAREA', ruta: 'limpieza' });
-      });
-    };
-    correr();
-    this.reloj = setInterval(correr, CADA_HORA);
-    this.reloj.unref();
+    @Inject(REPORTE_ERRORES) reporte: ReporteErrores,
+  ) {
+    this.tarea = new TareaPeriodica(
+      'limpieza',
+      RONDA_MS,
+      () => this.limpiar(),
+      reporte,
+    );
   }
 
-  /** Antes de que se cierre la base (eso pasa en onApplicationShutdown). */
-  async onModuleDestroy(): Promise<void> {
-    clearInterval(this.reloj);
-    await this.enCurso;
+  onApplicationBootstrap(): void {
+    this.tarea.arrancar();
+  }
+  onModuleDestroy(): Promise<void> {
+    return this.tarea.parar();
   }
 
   async limpiar(ahora = new Date()): Promise<void> {
