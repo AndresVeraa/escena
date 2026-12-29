@@ -3,6 +3,8 @@ import { cache } from 'react';
 import { headers } from 'next/headers';
 import {
   artistaPublicoSchema,
+  estadoRegistroSchema,
+  invitacionPropiaSchema,
   marcasSchema,
   miCuentaSchema,
   miEstudioSchema,
@@ -61,6 +63,19 @@ export const buscarPublicacion = cache((id: string) =>
 export const buscarPlaylist = cache((id: string) =>
   pedirApi(`/playlists/${encodeURIComponent(id)}`, playlistSchema),
 );
+
+/** Quién puede crear una cuenta hoy. */
+export async function leerRegistro() {
+  const r = await pedirApi('/cuentas/registro', estadoRegistroSchema);
+  if (!r) throw new Error('La API no dijo si el registro está abierto');
+  return r;
+}
+
+/** ¿Se registró con un código de fundador que todavía no usó? */
+export async function tieneInvitacion(): Promise<boolean> {
+  const r = await pedirApi('/estudio/solicitud', invitacionPropiaSchema);
+  return r?.invitado ?? false;
+}
 
 /** La cuenta de quien visita, con lo que sigue y guardó. Sin sesión, vacía. */
 export const leerSesion = cache(async (): Promise<SesionInicial> => {

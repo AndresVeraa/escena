@@ -35,7 +35,14 @@ export const proponerDireccion = (nombre: string) =>
     .slice(0, 30)
     .replace(/-$/, '');
 
-export function SolicitudCreador({ nombreUsuario }: { nombreUsuario: string }) {
+export function SolicitudCreador({
+  nombreUsuario,
+  invitado,
+}: {
+  nombreUsuario: string;
+  /** Se registró con un código de fundador: no se le pide otra vez. */
+  invitado: boolean;
+}) {
   const router = useRouter();
   const f = useFormulario();
   const [roles, setRoles] = useState<RolCreador[]>([]);
@@ -131,6 +138,7 @@ export function SolicitudCreador({ nombreUsuario }: { nombreUsuario: string }) {
           <p>
             Para artistas, productores, beatmakers, DJs y quienes hacen música
             independiente. Es gratis, siempre.
+            {invitado && ' Con tu invitación, quedas verificado de una vez.'}
           </p>
         }
       >
@@ -183,18 +191,20 @@ export function SolicitudCreador({ nombreUsuario }: { nombreUsuario: string }) {
             alCambiar={setGeneros}
             error={f.errores.generos}
           />
-          <Campo
-            etiqueta="Código de fundador (opcional)"
-            name="codigo"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={30}
-            ayuda="Si Escena te invitó, con tu código quedas verificado de una vez."
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value)}
-            error={f.errores.codigo}
-          />
+          {!invitado && (
+            <Campo
+              etiqueta="Código de fundador (opcional)"
+              name="codigo"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={30}
+              ayuda="Si Escena te invitó, con tu código quedas verificado de una vez."
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+              error={f.errores.codigo}
+            />
+          )}
         </Tarjeta>
         <div className="flex flex-col gap-2">
           {(['independiente', 'derechos', 'datos'] as const).map((m) => (

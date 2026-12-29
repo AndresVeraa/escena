@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ORIGEN_ARCHIVOS } from './config/servidor';
+import { EN_PRUEBA, ORIGEN_ARCHIVOS } from './config/servidor';
 
 /**
  * Content-Security-Policy estricta con nonce (docs/seguridad.md, sección 3).
@@ -39,6 +39,8 @@ export function proxy(request: NextRequest) {
     request: { headers: encabezadosPeticion },
   });
   respuesta.headers.set('Content-Security-Policy', politica);
+  // Sin robots.txt: si les prohibiera entrar, los buscadores no leerían este aviso.
+  if (EN_PRUEBA) respuesta.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return respuesta;
 }
 

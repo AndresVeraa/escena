@@ -34,6 +34,7 @@ import { alEnviar } from '@/componentes/cuentas/partes';
 import { llamarApi } from '@/lib/api';
 import { partirEnlaces } from '@/lib/enlaces';
 import { deColombia, fechaLarga, hora } from '@/lib/fechas';
+import { cadaMientrasHayAlguien } from '@/lib/presencia';
 import { useSesion } from '@/lib/sesion';
 
 const CADA = 5000;
@@ -70,12 +71,10 @@ export function Conversacion({ inicial }: { inicial: DatosConversacion }) {
     });
   }, [inicial.id]);
 
-  useEffect(() => {
-    const cada = setInterval(() => {
-      if (!document.hidden) void actualizar();
-    }, CADA);
-    return () => clearInterval(cada);
-  }, [actualizar]);
+  useEffect(
+    () => cadaMientrasHayAlguien(CADA, () => void actualizar()),
+    [actualizar],
+  );
   // Al llegar un mensaje nuevo se baja hasta él.
   useEffect(() => {
     final.current?.scrollIntoView({ block: 'end' });
@@ -304,7 +303,7 @@ function Encabezado({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="sticky top-16 z-10 -mx-4 flex items-center gap-3 border-b border-borde bg-fondo px-4 py-2 xl:top-0">
+    <div className="sticky top-16 z-10 -mx-4 flex items-center gap-3 border-b border-borde bg-fondo px-4 py-2 xl:top-(--alto-prueba)">
       <Volver href="/estudio/mensajes" />
       <Avatar
         nombre={con.nombre}

@@ -26,6 +26,7 @@ export default async function PanelGeneral() {
             string,
           ],
         ]),
+    ['Fallas por resolver', p.fallas, '/moderacion/fallas'],
     ['Oyentes', p.oyentes],
     ['Creadores', p.creadores],
     ['Perfiles verificados', p.verificados],

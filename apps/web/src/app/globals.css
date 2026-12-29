@@ -469,3 +469,14 @@
 .barra-escribir {
   bottom: calc(var(--alto-nav) + 72px);
 }
+
+/* "Versión de prueba" (BarraPrueba.tsx): en computador se queda arriba, y los menús fijos
+   empiezan debajo. En celular se va al bajar, para no quitar espacio. */
+:root {
+  --alto-prueba: 0px;
+}
+@media (min-width: 80rem) {
+  :root:has([data-prueba]) {
+    --alto-prueba: 2.75rem;
+  }
+}

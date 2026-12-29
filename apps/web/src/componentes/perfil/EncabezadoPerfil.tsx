@@ -101,7 +101,7 @@ export function EncabezadoPerfil({
 
   return (
     <>
-      <header className="sticky top-0 z-20 -mb-16 h-16">
+      <header className="sticky top-(--alto-prueba) z-20 -mb-16 h-16">
         {/* Vidrio solo cuando el encabezado se colapsa (barra de navegación). */}
         <div
           ref={fondoBarra}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { explorarSchema } from '@escena/tipos';
+import { explorarSchema, TERMINOS } from '@escena/tipos';
 import { ListaCanciones } from '@/componentes/canciones/FilaCancion';
 import { BarraSuperior } from '@/componentes/navegacion/Marco';
 import { Pagina } from '@/componentes/navegacion/Pagina';
@@ -105,6 +105,14 @@ export async function InicioVisitantes() {
           >
             Política de privacidad
           </Link>
+          {TERMINOS && (
+            <Link
+              href="/terminos"
+              className="ml-4 inline-flex min-h-11 items-center underline underline-offset-4"
+            >
+              Términos de uso
+            </Link>
+          )}
         </footer>
       </Pagina>
     </>

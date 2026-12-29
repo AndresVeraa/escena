@@ -10,6 +10,7 @@ import {
   miCuentaSchema,
   NOMBRES_TEMA_REPRODUCTOR,
   TEMAS_REPRODUCTOR,
+  TERMINOS,
   type MiCuenta,
 } from '@escena/tipos';
 import {
@@ -159,6 +160,19 @@ export function Ajustes({ version }: { version: string }) {
             <span className="sr-only"> (se abre en otra pestaña)</span>
           </span>
         </Link>
+        {TERMINOS && (
+          <Link
+            href="/terminos"
+            target="_blank"
+            className="flex min-h-16 items-center gap-3 px-4 py-3 font-semibold hover:bg-texto/6"
+          >
+            <IconoExterno className="size-5 shrink-0" />
+            <span>
+              Términos de uso
+              <span className="sr-only"> (se abre en otra pestaña)</span>
+            </span>
+          </Link>
+        )}
         <Fila icono={<IconoDescargar />} titulo="Descargar mis datos">
           <DescargarDatos />
         </Fila>

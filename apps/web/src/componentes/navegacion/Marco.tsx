@@ -87,7 +87,7 @@ export function Marco({ children }: { children: ReactNode }) {
       </a>
       <nav
         aria-label="Principal"
-        className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-2 bg-campo px-3 pt-5 pb-24 xl:flex"
+        className="fixed top-(--alto-prueba) bottom-0 left-0 z-20 hidden w-60 flex-col gap-2 bg-campo px-3 pt-5 pb-24 xl:flex"
       >
         <Link
           href="/"
@@ -285,7 +285,7 @@ export function BarraSuperior({
   return (
     <header
       className={unirClases(
-        'vidrio sticky top-0 z-20 bg-fondo/75',
+        'vidrio sticky top-(--alto-prueba) z-20 bg-fondo/75',
         !volver && 'xl:hidden',
       )}
     >

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import type { PanelModeracion } from '@escena/tipos';
 import { useContarPagina } from '@/componentes/navegacion/Marco';
 import {
+  IconoAlerta,
   IconoAudifonos,
   IconoBandera,
   IconoCandado,
@@ -24,7 +25,7 @@ import { useSesion } from '@/lib/sesion';
 
 type Contadores = Pick<
   PanelModeracion,
-  'casos' | 'apelaciones' | 'porVerificar' | 'menores'
+  'casos' | 'apelaciones' | 'porVerificar' | 'menores' | 'fallas'
 >;
 const SECCIONES: {
   href: string;
@@ -51,6 +52,12 @@ const SECCIONES: {
     texto: 'Verificar creadores',
     Icono: IconoCheck,
     cuenta: 'porVerificar',
+  },
+  {
+    href: '/moderacion/fallas',
+    texto: 'Fallas',
+    Icono: IconoAlerta,
+    cuenta: 'fallas',
   },
   {
     href: '/moderacion/menores',
@@ -161,7 +168,7 @@ export function MarcoModeracion({
       </a>
       <nav
         aria-label="Moderación"
-        className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col gap-1 overflow-y-auto bg-campo px-3 pt-5 pb-24 xl:flex"
+        className="fixed top-(--alto-prueba) bottom-0 left-0 z-20 hidden w-64 flex-col gap-1 overflow-y-auto bg-campo px-3 pt-5 pb-24 xl:flex"
       >
         <div className="mb-3 px-3">{marca}</div>
         {visibles.map(({ href, texto, Icono, cuenta }) => (

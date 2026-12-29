@@ -10,11 +10,11 @@ import { Seccion } from '@/componentes/navegacion/Seccion';
 import { ListaFechas } from '@/componentes/perfil/ListaFechas';
 import { ListaArtistas } from '@/componentes/social/ListaArtistas';
 import { ListaPublicaciones } from '@/componentes/social/ListaPublicaciones';
-import { CLASE_ENLACE_SUAVE } from '@/componentes/ui';
+import { CLASE_ENLACE_SUAVE, Tarjeta } from '@/componentes/ui';
 import { leerSesion, pedirApi } from '@/lib/servidor';
 
 /** Inicio con cuenta: lo que publican los artistas que sigue, de lo más nuevo a lo más viejo. */
-export async function Feed() {
+export async function Feed({ invitado }: { invitado: boolean }) {
   const [{ marcas }, publicaciones, fechas, explorar] = await Promise.all([
     leerSesion(),
     pedirApi('/inicio', paginaPublicacionesSchema),
@@ -33,6 +33,22 @@ export async function Feed() {
         <TituloPagina detalle="Sin anuncios, y tu feed sin algoritmos.">
           Tu inicio
         </TituloPagina>
+        {invitado && (
+          <Tarjeta className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-h3">Tu invitación está lista</h2>
+              <p className="text-texto-secundario">
+                Crea tu perfil de creador y queda verificado de una vez.
+              </p>
+            </div>
+            <Link
+              href="/estudio/solicitud"
+              className="inline-flex h-[52px] shrink-0 items-center rounded-full bg-accion px-6 text-boton text-sobre-accion hover:brightness-110"
+            >
+              Crear mi perfil
+            </Link>
+          </Tarjeta>
+        )}
         <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-10">
             {hay ? (

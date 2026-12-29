@@ -254,7 +254,9 @@ export function Codigos({
                   ? `Usado el ${fechaCorta(c.usadoEn)}${c.usadoPor ? ` por @${c.usadoPor}` : ''}`
                   : Date.parse(c.venceEn) < ahora
                     ? 'Vencido'
-                    : `Vence el ${fechaCorta(c.venceEn)}`}
+                    : c.reservadoPor
+                      ? `@${c.reservadoPor} creó su cuenta; falta su perfil`
+                      : `Vence el ${fechaCorta(c.venceEn)}`}
               </span>
             </li>
           ))}

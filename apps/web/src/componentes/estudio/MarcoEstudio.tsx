@@ -29,6 +29,7 @@ import {
   MenuCuenta,
 } from '@/componentes/navegacion/MenuCuenta';
 import { llamarApi } from '@/lib/api';
+import { cadaMientrasHayAlguien } from '@/lib/presencia';
 import { useSesion } from '@/lib/sesion';
 
 const SECCIONES = [
@@ -85,17 +86,16 @@ export function MarcoEstudio({ children }: { children: ReactNode }) {
   useEffect(() => {
     let vigente = true;
     const mirar = async () => {
-      if (document.hidden) return;
       const r = await llamarApi('GET', '/estudio/mensajes/sin-leer', {
         esquema: sinLeerSchema,
       });
       if (vigente && r.ok) setMensajes(r.datos.sinLeer);
     };
     void mirar();
-    const cada = setInterval(() => void mirar(), 30_000);
+    const parar = cadaMientrasHayAlguien(30_000, () => void mirar());
     return () => {
       vigente = false;
-      clearInterval(cada);
+      parar();
     };
   }, [ruta]);
 
@@ -139,7 +139,7 @@ export function MarcoEstudio({ children }: { children: ReactNode }) {
       </a>
       <nav
         aria-label="Estudio"
-        className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col gap-1 overflow-y-auto bg-campo px-3 pt-5 pb-24 xl:flex"
+        className="fixed top-(--alto-prueba) bottom-0 left-0 z-20 hidden w-60 flex-col gap-1 overflow-y-auto bg-campo px-3 pt-5 pb-24 xl:flex"
       >
         <div className="mb-3 flex items-center justify-between px-3">
           <Marca />

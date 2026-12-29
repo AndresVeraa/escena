@@ -19,6 +19,7 @@ import {
   Interruptor,
 } from '@/componentes/ui';
 import { llamarApi } from '@/lib/api';
+import { cadaMientrasHayAlguien } from '@/lib/presencia';
 import { useSesion } from '@/lib/sesion';
 import { CLASE_PESTANA, PaginaEstudio } from './partes';
 
@@ -34,15 +35,15 @@ export function Bandeja({
 }) {
   const [b, setB] = useState(inicial);
   const [ajustes, setAjustes] = useState(false);
-  useEffect(() => {
-    const cada = setInterval(() => {
-      if (document.hidden) return;
-      void llamarApi('GET', '/estudio/mensajes', {
-        esquema: bandejaSchema,
-      }).then((r) => r.ok && setB(r.datos));
-    }, CADA_BANDEJA);
-    return () => clearInterval(cada);
-  }, []);
+  useEffect(
+    () =>
+      cadaMientrasHayAlguien(CADA_BANDEJA, () => {
+        void llamarApi('GET', '/estudio/mensajes', {
+          esquema: bandejaSchema,
+        }).then((r) => r.ok && setB(r.datos));
+      }),
+    [],
+  );
   const lista = vista === 'mensajes' ? b.mensajes : b.solicitudes;
 
   return (

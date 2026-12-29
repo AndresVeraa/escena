@@ -1,28 +1,16 @@
 import type { Metadata } from 'next';
-import { z } from 'zod';
 import { FormularioRegistro } from '@/componentes/cuentas/FormularioRegistro';
 import { MarcoCuenta } from '@/componentes/cuentas/MarcoCuenta';
 import { EnlaceBoton, Titulo } from '@/componentes/cuentas/partes';
-import { API_URL } from '@/config/servidor';
+import { leerRegistro } from '@/lib/servidor';
 
 export const metadata: Metadata = { title: 'Crear cuenta' };
 
-/** El registro nace cerrado en producción: el arranque es con invitación. */
-async function registroAbierto(): Promise<boolean> {
-  const r = await fetch(`${API_URL}/cuentas/registro`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!r.ok) throw new Error(`La API respondió ${r.status}`);
-  return z.object({ abierto: z.boolean() }).parse(await r.json()).abierto;
-}
-
 export default async function Registro() {
+  const { registro, menores } = await leerRegistro();
   return (
     <MarcoCuenta volver="/">
-      {(await registroAbierto()) ? (
-        <FormularioRegistro />
-      ) : (
+      {registro === 'cerrado' ? (
         <>
           <Titulo
             detalle={
@@ -36,6 +24,11 @@ export default async function Registro() {
           </Titulo>
           <EnlaceBoton href="/muy-pronto">Avísame cuando abra</EnlaceBoton>
         </>
+      ) : (
+        <FormularioRegistro
+          conCodigo={registro === 'con-codigo'}
+          menores={menores}
+        />
       )}
     </MarcoCuenta>
   );

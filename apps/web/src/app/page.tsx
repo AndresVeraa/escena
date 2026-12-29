@@ -4,7 +4,7 @@ import { InicioVisitantes } from '@/componentes/inicio/InicioVisitantes';
 import { MuyPronto } from '@/componentes/muy-pronto/MuyPronto';
 import { Marco } from '@/componentes/navegacion/Marco';
 import { PORTADA_ABIERTA } from '@/config/servidor';
-import { leerSesion } from '@/lib/servidor';
+import { leerSesion, tieneInvitacion } from '@/lib/servidor';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { cuenta } = await leerSesion();
@@ -19,7 +19,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Con cuenta, el feed; sin ella, la presentación (o "Muy pronto" mientras no se abra). */
 export default async function PaginaInicio() {
-  const { cuenta } = await leerSesion();
+  const { cuenta, estudio } = await leerSesion();
   if (!cuenta?.activa && !PORTADA_ABIERTA) return <MuyPronto />;
-  return <Marco>{cuenta?.activa ? <Feed /> : <InicioVisitantes />}</Marco>;
+  if (!cuenta?.activa)
+    return (
+      <Marco>
+        <InicioVisitantes />
+      </Marco>
+    );
+  // Quien entró con un código de fundador viene a crear su perfil.
+  const invitado = !estudio && !cuenta.equipo && (await tieneInvitacion());
+  return (
+    <Marco>
+      <Feed invitado={invitado} />
+    </Marco>
+  );
 }

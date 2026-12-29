@@ -6,9 +6,11 @@ import {
   calcularEdad,
   datosAcudienteSchema,
   EDAD_MINIMA,
+  MAYORIA_DE_EDAD,
   necesitaAcudiente,
   registroSchema,
   respuestaRegistroSchema,
+  TERMINOS,
   TEXTOS_CONSENTIMIENTO_REGISTRO,
   VERSION_CONSENTIMIENTO_REGISTRO,
   type DatosAcudiente,
@@ -25,31 +27,52 @@ import {
   Tarjeta,
 } from '@/componentes/ui';
 import { llamarApi } from '@/lib/api';
-import { fechaIso, formatearFecha, validar } from '@/lib/formularios';
+import { useCodigoDelEnlace } from '@/lib/cuenta';
+import {
+  fechaIso,
+  formatearFecha,
+  validar,
+  type Errores,
+} from '@/lib/formularios';
 import {
   ACUDIENTE_VACIO,
   CamposAcudiente,
   type BorradorAcudiente,
 } from './CamposAcudiente';
-import { alEnviar, Aviso, AvisoBandeja, Titulo, useFormulario } from './partes';
+import {
+  alEnviar,
+  Aviso,
+  AvisoBandeja,
+  CLASE_ENLACE,
+  Titulo,
+  useFormulario,
+} from './partes';
 import { Pestanas } from './Pestanas';
 import { ReenviarConfirmacion } from './ReenviarConfirmacion';
 
 // Texto EXACTO que guarda el servidor como prueba (misma versión).
 const TEXTO = TEXTOS_CONSENTIMIENTO_REGISTRO[VERSION_CONSENTIMIENTO_REGISTRO];
-const ENLACE = 'política de privacidad';
 
-function TextoAutorizacion() {
-  const [antes, despues] = TEXTO.autorizacion.split(ENLACE);
+/** El texto de una casilla, con unas de sus palabras convertidas en enlace. */
+function TextoConEnlace({
+  texto,
+  enlace,
+  href,
+}: {
+  texto: string;
+  enlace: string;
+  href: string;
+}) {
+  const [antes, despues] = texto.split(enlace);
   return (
     <>
       {antes}
       <Link
-        href="/privacidad"
+        href={href}
         target="_blank"
         className="font-semibold text-texto underline underline-offset-4"
       >
-        {ENLACE}
+        {enlace}
         <span className="sr-only"> (se abre en otra pestaña)</span>
       </Link>
       {despues}
@@ -66,13 +89,26 @@ type Paso =
  * Registro del oyente. De 14 a 17 años hay un segundo paso con los datos del acudiente:
  * hasta terminarlo no se envía ni se guarda nada.
  */
-export function FormularioRegistro() {
+export function FormularioRegistro({
+  conCodigo,
+  menores,
+}: {
+  /** Mientras Escena sea con invitación. */
+  conCodigo: boolean;
+  /** Si se aceptan cuentas de 14 a 17 años. */
+  menores: boolean;
+}) {
   const [paso, setPaso] = useState<Paso>({ tipo: 'cuenta' });
   const [nombreUsuario, setNombreUsuario] = useState('');
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
   const [fecha, setFecha] = useState('');
   const [acepta, setAcepta] = useState(false); // Empieza SIN marcar.
+  const [terminos, setTerminos] = useState(false); // También.
+  // El enlace de la invitación lo trae después de "#": escena.co/registro#CODIGO
+  const delEnlace = useCodigoDelEnlace();
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const codigo = escrito ?? delEnlace ?? '';
   const [acudiente, setAcudiente] =
     useState<BorradorAcudiente>(ACUDIENTE_VACIO);
   const f = useFormulario();
@@ -84,6 +120,8 @@ export function FormularioRegistro() {
     fechaNacimiento: fechaIso(fecha),
     acepta,
     versionConsentimiento: VERSION_CONSENTIMIENTO_REGISTRO,
+    ...(conCodigo ? { codigo } : {}),
+    ...(TERMINOS && terminos ? { terminos: TERMINOS.version } : {}),
   });
 
   async function crear(datos: Registro) {
@@ -105,20 +143,35 @@ export function FormularioRegistro() {
       setPaso({ tipo: 'cuenta' });
       f.setErrorGeneral(null);
       f.setErrores({ nombreUsuario: r.mensaje });
+    } else if (r.codigo === 'codigo-invalido') {
+      setPaso({ tipo: 'cuenta' });
+      f.setErrorGeneral(null);
+      f.setErrores({ codigo: r.mensaje });
     }
   }
 
   async function enviarCuenta() {
     f.setErrorGeneral(null);
     const { datos, errores } = validar(registroSchema, borrador());
-    if (!datos) {
-      f.setErrores(errores);
+    const faltanTerminos: Errores =
+      TERMINOS && !terminos
+        ? { terminos: 'Para crear tu cuenta tienes que aceptarlos.' }
+        : {};
+    if (!datos || faltanTerminos.terminos) {
+      f.setErrores({ ...errores, ...faltanTerminos });
       return;
     }
     const edad = calcularEdad(datos.fechaNacimiento);
     if (edad < EDAD_MINIMA) {
       f.setErrores({
         fechaNacimiento: `Para tener una cuenta en Escena necesitas al menos ${EDAD_MINIMA} años. Mientras tanto, puedes escuchar sin cuenta.`,
+      });
+      return;
+    }
+    if (!menores && edad < MAYORIA_DE_EDAD) {
+      f.setErrores({
+        fechaNacimiento:
+          'Por ahora, Escena es solo para mayores de 18 años. No guardamos tus datos.',
       });
       return;
     }
@@ -144,7 +197,7 @@ export function FormularioRegistro() {
       });
   }
 
-  if (paso.tipo === 'listo') return <Listo {...paso} />;
+  if (paso.tipo === 'listo') return <Listo {...paso} fundador={conCodigo} />;
 
   if (paso.tipo === 'acudiente') {
     return (
@@ -207,7 +260,15 @@ export function FormularioRegistro() {
 
   return (
     <>
-      <Titulo detalle={<p>Gratis, para seguir la música independiente.</p>}>
+      <Titulo
+        detalle={
+          <p>
+            {conCodigo
+              ? 'Por ahora Escena es solo para los artistas fundadores: necesitas el código de tu invitación.'
+              : 'Gratis, para seguir la música independiente.'}
+          </p>
+        }
+      >
         Crea tu cuenta
       </Titulo>
       <Tarjeta className="flex flex-col gap-6">
@@ -219,6 +280,25 @@ export function FormularioRegistro() {
           onSubmit={alEnviar(enviarCuenta)}
           className="flex flex-col gap-5"
         >
+          {conCodigo && (
+            <div className="flex flex-col gap-1">
+              <Campo
+                etiqueta="Código de fundador"
+                name="codigo"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={30}
+                ayuda="Está en el mensaje que te enviamos. Sirve para una sola cuenta."
+                value={codigo}
+                onChange={(e) => setEscrito(e.target.value)}
+                error={f.errores.codigo}
+              />
+              <Link href="/muy-pronto" className={`self-start ${CLASE_ENLACE}`}>
+                No tengo código
+              </Link>
+            </div>
+          )}
           <Campo
             etiqueta="Nombre de usuario"
             name="nombreUsuario"
@@ -259,7 +339,7 @@ export function FormularioRegistro() {
             inputMode="numeric"
             autoComplete="bday"
             placeholder="DD/MM/AAAA"
-            ayuda="Día, mes y año. No la mostramos a nadie."
+            ayuda={`Día, mes y año. No la mostramos a nadie.${menores ? '' : ' Por ahora, solo mayores de 18 años.'}`}
             value={fecha}
             onChange={(e) => setFecha(formatearFecha(e.target.value))}
             error={f.errores.fechaNacimiento}
@@ -270,8 +350,26 @@ export function FormularioRegistro() {
             onChange={(e) => setAcepta(e.target.checked)}
             error={f.errores.acepta}
           >
-            <TextoAutorizacion />
+            <TextoConEnlace
+              texto={TEXTO.autorizacion}
+              enlace="política de privacidad"
+              href="/privacidad"
+            />
           </Casilla>
+          {TERMINOS && (
+            <Casilla
+              name="terminos"
+              checked={terminos}
+              onChange={(e) => setTerminos(e.target.checked)}
+              error={f.errores.terminos}
+            >
+              <TextoConEnlace
+                texto={TERMINOS.casilla}
+                enlace="términos de uso"
+                href="/terminos"
+              />
+            </Casilla>
+          )}
           {f.errorGeneral && <Aviso tipo="error">{f.errorGeneral}</Aviso>}
           <Boton
             type="submit"
@@ -291,9 +389,11 @@ export function FormularioRegistro() {
 function Listo({
   correo,
   acudiente,
+  fundador,
 }: {
   correo: string;
   acudiente?: DatosAcudiente;
+  fundador: boolean;
 }) {
   return (
     <>
@@ -320,6 +420,8 @@ function Listo({
             Enviamos un enlace a{' '}
             <strong className="break-words">{correo}</strong>. Ábrelo para
             terminar de crear tu cuenta.
+            {fundador &&
+              ' Después entras y creas tu perfil de creador: ya quedas verificado.'}
           </p>
         )}
         <p className="text-texto-secundario">

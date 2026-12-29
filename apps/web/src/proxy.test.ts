@@ -3,14 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ARCHIVOS = 'https://archivos.example.com';
 
-async function politicaEnProduccion() {
+async function enProduccion(portada = 'muy-pronto') {
   vi.resetModules();
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('ORIGEN_ARCHIVOS', ARCHIVOS);
+  vi.stubEnv('PORTADA', portada);
   const { proxy } = await import('./proxy');
-  const politica = proxy(
-    new NextRequest('https://escena.example/'),
-  ).headers.get('Content-Security-Policy')!;
+  return proxy(new NextRequest('https://escena.example/')).headers;
+}
+
+async function politicaEnProduccion() {
+  const politica = (await enProduccion()).get('Content-Security-Policy')!;
   return Object.fromEntries(
     politica.split('; ').map((d) => {
       const [nombre, ...valores] = d.split(' ');
@@ -28,6 +31,13 @@ describe('Política de seguridad en producción', () => {
       expect(p[d], d).toContain(ARCHIVOS);
     for (const d of ['script-src', 'style-src', 'default-src', 'form-action'])
       expect(p[d], d).not.toContain(ARCHIVOS);
+  });
+
+  it('los buscadores no la muestran hasta que abra', async () => {
+    expect((await enProduccion()).get('X-Robots-Tag')).toBe(
+      'noindex, nofollow',
+    );
+    expect((await enProduccion('abierta')).get('X-Robots-Tag')).toBeNull();
   });
 
   it('no permite código ni estilos en línea', async () => {

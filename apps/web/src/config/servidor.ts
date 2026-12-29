@@ -20,3 +20,9 @@ export const PORTADA_ABIERTA =
   (process.env.PORTADA ??
     (process.env.NODE_ENV === 'production' ? 'muy-pronto' : 'abierta')) ===
   'abierta';
+
+/**
+ * Mientras la portada no abra, todo es una versión de prueba: lleva el aviso con "Contar una
+ * falla" y los buscadores no la muestran.
+ */
+export const EN_PRUEBA = !PORTADA_ABIERTA;

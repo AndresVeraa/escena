@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { MarcoCuenta } from '@/componentes/cuentas/MarcoCuenta';
 import { EnlaceBoton, Titulo } from '@/componentes/cuentas/partes';
 import { SolicitudCreador } from '@/componentes/estudio/SolicitudCreador';
-import { leerSesion } from '@/lib/servidor';
+import { leerSesion, tieneInvitacion } from '@/lib/servidor';
 
 export const metadata: Metadata = {
   title: 'Cuenta de creador',
@@ -33,7 +33,10 @@ export default async function PaginaSolicitud() {
           <EnlaceBoton href="/">Ir a escuchar</EnlaceBoton>
         </>
       ) : (
-        <SolicitudCreador nombreUsuario={cuenta.nombreUsuario} />
+        <SolicitudCreador
+          nombreUsuario={cuenta.nombreUsuario}
+          invitado={await tieneInvitacion()}
+        />
       )}
     </MarcoCuenta>
   );

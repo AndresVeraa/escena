@@ -8,14 +8,12 @@ export default async function LayoutModeracion({
 }: {
   children: ReactNode;
 }) {
-  const { rol, casos, apelaciones, porVerificar, menores } = await pedirPanel(
-    '/panel',
-    panelModeracionSchema,
-  );
+  const { rol, casos, apelaciones, porVerificar, menores, fallas } =
+    await pedirPanel('/panel', panelModeracionSchema);
   return (
     <MarcoModeracion
       rol={rol}
-      contadores={{ casos, apelaciones, porVerificar, menores }}
+      contadores={{ casos, apelaciones, porVerificar, menores, fallas }}
     >
       {children}
     </MarcoModeracion>
