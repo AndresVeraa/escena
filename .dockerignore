@@ -1,0 +1,21 @@
+# Lo que nunca entra en las imágenes: secretos, lo que ya se instala o compila adentro, y lo
+# que solo sirve en el computador.
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/*.log
+**/*.pem
+.git
+.github
+.claude
+.pnpm-store
+diseno
+docs
+apps/api/semilla
+apps/*/test
+*.bat
+*.md

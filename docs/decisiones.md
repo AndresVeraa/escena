@@ -250,8 +250,21 @@ La experiencia de quien crea música (artista de cualquier género, productor, b
 - **Registro de acciones:** la base rechaza cambiarlo o borrarlo. Las notas internas no deben llevar datos personales.
 - **Para el abogado, además de lo anterior:** los 15 días, los 6 meses, cuánto conservar y a quién denunciar el contenido sexual con menores, y la nueva versión de `/privacidad`.
 
+## Lanzamiento (Hito 5, aprobado el 28 de diciembre de 2026)
+
+- **Un solo ambiente cerrado** que después se abre: lo que suben los fundadores se queda.
+- **Registro solo con código de fundador.** El código se escribe al crear la cuenta (o viene en el enlace) y queda apartado para ella; se gasta al crear el perfil, que queda verificado. Si alguien escribió mal su correo, puede empezar otra vez con el mismo código mientras no haya confirmado el correo.
+- **Solo mayores de 18 durante la prueba.** Si alguien menor lo intenta, no se guarda nada.
+- **Versión de prueba:** mientras la portada sea "Muy pronto" se muestra el aviso con "Contar una falla", y los buscadores no indexan nada. Se guarda el texto, el usuario, la página, el navegador y el tamaño de la pantalla; 20 al día por persona. Las ve el equipo de moderación y se borran 6 meses después de resolverlas.
+- **Los perfiles y las canciones se abren con el enlace** aunque Escena esté cerrada.
+- **La base duerme** cuando nadie usa Escena. Las limpiezas corren cada 6 horas, a horas fijas.
+- **Copia de seguridad diaria,** cifrada, 14 días, en otro bucket. No incluye la música. Guía: `docs/copias-de-seguridad.md`.
+- **Términos de uso:** todo preparado para cuando llegue el texto del abogado. Mientras tanto la página no existe.
+- **Railway sin `railway.json`,** porque deja de leerlo el 1 de enero de 2027. Guía: `docs/desplegar.md`.
+
 ## Costos estimados
 
+- **Cifras actualizadas en `docs/hito-5.md`** (7 a 10 USD al mes durante la prueba). Las de abajo son las primeras.
 - Lanzamiento (50 artistas, 10.000 escuchas al mes): unos 6 USD al mes (~21.000 COP): Railway Hobby 5 USD, Neon gratis, R2 casi gratis (sin costo de salida), dominio .com ~10 USD al año.
 - Crecimiento (500 artistas, 100.000 escuchas al mes): unos 35 USD al mes (~124.000 COP).
 - App (fase 4): cuenta de Apple 99 USD al año y Google Play 25 USD una vez.

@@ -79,7 +79,7 @@ Ningún sistema es invulnerable. La idea es que nadie pueda hacer lo que no le c
 - [ ] Una **prueba de penetración**: una persona experta intenta entrar, con tu permiso, y te dice por dónde pudo.
 - [ ] Que un **abogado** revise el flujo de menores, la privacidad y qué hacer (guardar y denunciar) si aparece contenido sexual con menores.
 - [ ] Crear las cuentas de los servicios con **claves propias y dos pasos** en cada una: GitHub, Railway, Neon, Cloudflare y Resend. Quien entre ahí se salta todo lo de arriba.
-- [ ] Probar que una **copia de seguridad** de verdad se puede restaurar.
+- [ ] Probar que una **copia de seguridad** de producción se puede restaurar (`pnpm copias probar`). Ya se probó con datos inventados. La copia se cifra, dura 14 días y su clave está aparte de la de la API; **sin `CLAVE_COPIAS` no sirve**.
 
 ## 8. Si algo sale mal
 

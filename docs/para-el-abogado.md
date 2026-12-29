@@ -105,6 +105,12 @@ Ley 23 de 1982 y normas andinas.
 52. Regalos de fans a artistas sin comisión.
 53. Beneficio "de por vida" para fans fundadores: cómo prometerlo sin quedar atrapado.
 
+## 11. Agregados el 28 de diciembre 🔴
+
+54. **Copias de seguridad:** cada día guardamos una copia cifrada de la base, por 14 días. Lo que alguien elimine sigue en esas copias hasta que se borran solas, y la política lo dice. ¿Es aceptable frente al derecho de supresión? Si algún día hay que restaurar una copia, volveríamos a borrar a quienes se fueron después.
+55. **"Contar una falla":** en la versión de prueba guardamos lo que la persona escribe, su usuario, la página, el navegador y el tamaño de su pantalla, hasta 6 meses después de resolverlo. ¿Basta con el aviso al enviarlo y la política de privacidad?
+56. **Prueba solo con mayores de 18:** la edad es la que la persona declara. ¿Basta mientras se aprueba el flujo de menores?
+
 ## Textos exactos por revisar
 
 | Dónde | Texto |

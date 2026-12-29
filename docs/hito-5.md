@@ -1,6 +1,6 @@
 # Hito 5 · Plan de lanzamiento
 
-**Propuesta del 28 de diciembre de 2026, pendiente de aprobación.** Todavía no se crea ninguna cuenta. Precios consultados ese día; confírmalos en cada página antes de pagar.
+**Aprobado el 28 de diciembre de 2026, con un solo ambiente cerrado.** Los cambios de código que no necesitan cuentas ya están. Todavía no se crea ninguna cuenta. Para publicar: `docs/desplegar.md`. Precios consultados ese día; confírmalos en cada página antes de pagar.
 
 ## 1. Cuentas, en orden
 
@@ -30,11 +30,13 @@ GitHub ya existe. Dos pasos en todas: quien entre a una se salta la seguridad de
 - **30 artistas con 10 canciones** en WAV ocupan unos 24 GB: unos 0,20 USD al mes.
 - Aparte, y por cotizar: abogado y prueba de penetración.
 
-## 2. Un ajuste antes de usar Neon gratis
+## 2. Un ajuste para usar Neon gratis (hecho)
 
-Neon gratis da 100 horas de cómputo al mes. Encendida siempre, en su tamaño mínimo, la base gasta unas 180, así que **se apagaría hacia el día 16**. Neon la duerme tras 5 minutos sin uso, pero hoy no podría: el worker pregunta por trabajo cada 4 segundos, la cola de correos cada 15 y otras tareas cada minuto.
+Neon gratis da 100 horas de cómputo al mes. Encendida siempre, en su tamaño mínimo, la base gasta unas 180, así que **se apagaría hacia el día 16**. Neon la duerme tras 5 minutos sin uso, pero no habría podido: el worker preguntaba por trabajo cada 4 segundos, la cola de correos cada 15 y otras tareas cada minuto.
 
-Se corrige en el código: cuando no hay nada pendiente, los programas esperan sin tocar la base, y despiertan cuando alguien usa Escena o llega la hora de algo programado. Sin ese cambio, Neon costaría unos 19 USD al mes.
+Ahora, cuando no hay nada pendiente, los programas esperan sin tocar la base. Despiertan cuando alguien usa Escena, a la hora de algo programado y cada 6 horas para una revisión general. Una pestaña olvidada tampoco la mantiene encendida: deja de preguntar a los 5 minutos.
+
+**El límite sigue ahí:** 100 horas al mes son unas 13 horas al día de uso en el tamaño mínimo. Alcanza para la prueba; con público, no.
 
 ## 3. Variables de entorno
 
@@ -48,7 +50,8 @@ Las escribes tú en Railway. No se pegan en el chat ni se guardan en el reposito
 | `PORT` | `3001` |
 | `WEB_ORIGIN` | `https://` y el dominio de la web |
 | `TRUST_PROXY` | `1` |
-| `REGISTRO_ABIERTO` | `no` al comienzo; ver el punto 4 |
+| `REGISTRO_ABIERTO` | `con-codigo` durante la prueba. `no` lo cierra; `si` lo abre a todos |
+| `REGISTRO_MENORES` | `no` hasta que lo apruebe el abogado (es lo que vale si no se pone) |
 | `SECRETO_SESIONES` | Se genera con el comando de `apps/api/.env.example` |
 | `SECRETO_WORKER` | Otro distinto, generado igual |
 | `URL_BASE_DATOS` | Neon, usuario `escena_api`, conexión directa (sin `-pooler`) y `sslmode=require` |
@@ -66,14 +69,24 @@ Las escribes tú en Railway. No se pegan en el chat ni se guardan en el reposito
 | `API_URL` | Dirección privada de la API: `http://….railway.internal:3001` |
 | `ORIGEN_ARCHIVOS` | `https://<cuenta>.r2.cloudflarestorage.com` |
 | `NEXT_PUBLIC_CORREO_CONTACTO` | El correo de contacto real |
-| `PORTADA` | `muy-pronto` hasta el día de apertura |
+| `PORTADA` | `muy-pronto` hasta el día de apertura. Mientras tanto se ve el aviso de versión de prueba y los buscadores no la muestran |
 | `SENTRY_DSN` | Opcional |
 
-`API_URL`, `ORIGEN_ARCHIVOS` y el correo se fijan al compilar: si cambian, hay que volver a publicar.
+`API_URL`, `ORIGEN_ARCHIVOS`, `PORTADA` y el correo se fijan al compilar: si cambian, hay que volver a publicar.
 
 **Servicio `worker`** (sin dirección pública): `NODE_ENV=production`, la misma `API_URL` y el mismo `SECRETO_WORKER` de la API.
 
-**Solo en tu computador:** `URL_BASE_DATOS_MIGRACIONES`, con el usuario dueño de la base. Nunca en Railway.
+**Servicio `copias`** (sin dirección pública, una vez al día)
+
+| Variable | Valor |
+| --- | --- |
+| `URL_BASE_DATOS_COPIAS` | Neon, usuario `escena_copias`, que solo lee. Conexión directa y `sslmode=require` |
+| `CLAVE_COPIAS` | Se genera; ver `docs/copias-de-seguridad.md`. **Guárdala también fuera de Railway** |
+| `R2_CUENTA` | La misma de la API |
+| `COPIAS_CLAVE_ID`, `COPIAS_CLAVE_SECRETA`, `COPIAS_BUCKET` | Otro bucket con su propia clave |
+| `SENTRY_DSN` | Opcional |
+
+**Solo en tu computador:** `URL_BASE_DATOS_MIGRACIONES`, con el usuario dueño de la base, y `URL_BASE_DATOS_RESTAURAR` el día que haya que restaurar. Nunca en Railway.
 
 ## 4. El ambiente de prueba
 
@@ -86,15 +99,15 @@ Las escribes tú en Railway. No se pegan en el chat ni se guardan en el reposito
 La prueba de penetración se hace en una copia temporal con datos inventados, que se apaga al terminar.
 
 **Cómo lo vive un artista**
-- Recibe por WhatsApp un código personal, el enlace y una guía de una página.
-- Crea su cuenta, confirma el correo, pone el código y queda verificado.
+- Recibe por WhatsApp un enlace personal, que ya trae su código, y una guía de una página (`docs/guia-para-artistas.md`).
+- Crea su cuenta, confirma el correo, crea su perfil y queda verificado. El código no se escribe dos veces.
 - Completa su perfil, sube música y prueba en su celular.
 - Ve un aviso de "Versión de prueba" con un botón para contar qué falló.
 
 **Reglas**
 - **Solo mayores de 18.** El flujo de menores queda apagado hasta que lo apruebe el abogado.
-- **Solo con invitación.** Quien llegue sin código ve "Muy pronto" con la lista de espera.
-- Los buscadores no lo muestran.
+- **Solo con invitación.** Quien llegue a la portada sin cuenta ve "Muy pronto" con la lista de espera.
+- **Los perfiles sí se abren con el enlace,** para que cada artista los pueda mostrar. Los buscadores no los muestran.
 - Sin la semilla: trae cuentas con contraseña conocida.
 - Copia de seguridad diaria: la de Neon gratis solo cubre 6 horas.
 
@@ -105,14 +118,16 @@ La prueba de penetración se hace en una copia temporal con datos inventados, qu
 ### Antes de invitar a los fundadores
 
 **En el código (Claude)**
-- [ ] Dejar dormir la base (punto 2).
-- [ ] Registro solo con código. Hoy el registro está abierto para todos o cerrado para todos, y el código se pide después de crear la cuenta.
-- [ ] Apagar el registro de menores durante la prueba.
-- [ ] Página y casilla de términos, con el texto del abogado.
-- [ ] Aviso de versión de prueba, botón para contar fallas y bloqueo a buscadores.
-- [ ] Archivos de despliegue de los tres servicios, con ffmpeg en el worker.
-- [ ] Copia de seguridad diaria y guía para restaurarla.
-- [ ] Guía de una página para los artistas.
+- [x] Dejar dormir la base (punto 2).
+- [x] Registro solo con código.
+- [x] Registro de menores apagado durante la prueba.
+- [ ] Página y casilla de términos: **preparadas**, falta el texto del abogado (ver abajo).
+- [x] Aviso de versión de prueba, botón para contar fallas (llegan a `/moderacion/fallas`) y bloqueo a buscadores.
+- [x] Archivos de despliegue, con ffmpeg en el worker. Falta construirlos una vez con Docker: ver "Ensayo".
+- [x] Copia de seguridad diaria y guía para restaurarla.
+- [x] Guía de una página para los artistas.
+
+**Cuando llegue el texto de los términos,** se escribe en un solo lugar, `packages/tipos/src/terminos.ts`: versión, texto de la casilla y apartados. Con eso aparecen la página `/terminos` y sus enlaces, el registro pide la casilla sin marcar, y se guarda la prueba (fecha, hora, IP, texto y versión). Si para entonces ya hay cuentas creadas, falta algo más: pedirles que los acepten al entrar. Por eso conviene tenerlos antes de invitar.
 
 **De tu lado**
 - [ ] Elegir y comprar el dominio.
@@ -125,6 +140,7 @@ La prueba de penetración se hace en una copia temporal con datos inventados, qu
 **Ensayo, juntos**
 - [ ] Crear cuenta, confirmar correo, subir un WAV, escuchar, reportar y borrar la cuenta.
 - [ ] Comprobar que los límites ven la IP real de cada persona.
+- [ ] Construir los tres servicios con sus recetas. Los pasos se ensayaron sin Docker, en una copia limpia.
 - [ ] Restaurar una copia de seguridad.
 - [ ] Topes de gasto o alertas en Railway, Cloudflare y Neon.
 
@@ -136,12 +152,12 @@ La prueba de penetración se hace en una copia temporal con datos inventados, qu
 - [ ] Prueba de carga básica.
 - [ ] Neon en plan Launch, que guarda hasta 7 días de historia.
 - [ ] Unos 30 perfiles completos.
-- [ ] `PORTADA=abierta` y `REGISTRO_ABIERTO=si`.
+- [ ] `PORTADA=abierta` y `REGISTRO_ABIERTO=si`. `REGISTRO_MENORES=si`, solo con el visto bueno del abogado.
 
 ## 6. Orden de trabajo
 
 1. Mandar `docs/para-el-abogado.md`: es lo que más puede tardar.
-2. Claude hace los cambios de código, sin cuentas.
+2. ~~Claude hace los cambios de código, sin cuentas.~~ Hecho.
 3. Creas las cuentas, en el orden de la tabla.
 4. Publicamos y hacemos el ensayo.
 5. Con los puntos 🔴 resueltos, entran 5 artistas y luego el resto.

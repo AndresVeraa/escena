@@ -68,12 +68,12 @@ La meta no es una demo local: es una plataforma que se lanza. Lo local es solo p
 
 ## 4. Hito 5 · Lanzamiento
 
-Plan detallado (propuesto, por aprobar): `docs/hito-5.md`. Temas legales: `docs/para-el-abogado.md`.
+Plan detallado (aprobado): `docs/hito-5.md`. Cómo publicar: `docs/desplegar.md`. Temas legales: `docs/para-el-abogado.md`.
 
 Cuando los hitos 1 a 4 estén listos:
 
 1. Crear las cuentas (Neon, Cloudflare R2, Resend, Railway) y cargar las variables de entorno.
-2. **Ambiente de prueba ("staging")** en Railway, para que los artistas de Cúcuta lo prueben. Sin la semilla: trae cuentas con una contraseña conocida y solo funciona en la base local. Los artistas entran con cuentas reales y código de fundador.
+2. **Un solo ambiente cerrado** en Railway, donde los artistas de Cúcuta prueban y que después se abre. Sin la semilla: trae cuentas con una contraseña conocida y solo funciona en la base local. Los artistas entran con cuentas reales y código de fundador.
 3. Revisión legal (abogado): privacidad, términos, flujo de menores, contenido explícito, sets de DJ, y moderación (plazos, prueba y denuncia de contenido sexual con menores).
 4. Prueba de carga básica, copia de seguridad y restauración de la base.
 5. Dominio, HTTPS, HSTS y correo de contacto real.

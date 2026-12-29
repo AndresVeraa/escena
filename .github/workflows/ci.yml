@@ -42,3 +42,23 @@ jobs:
       - if: matrix.tarea == 'test'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm ${{ matrix.tarea }}
+
+  # Las mismas recetas que usa Railway: si una se daña, se sabe antes de publicar.
+  imagenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        servicio: [api, web, worker]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: >
+          docker build --file apps/${{ matrix.servicio }}/Dockerfile --tag escena
+          --build-arg API_URL=http://localhost:3001
+          --build-arg ORIGEN_ARCHIVOS=https://archivos.example.com
+          --build-arg NEXT_PUBLIC_CORREO_CONTACTO=revision@example.com .
+      - if: matrix.servicio == 'worker'
+        run: docker run --rm escena ffmpeg -version
