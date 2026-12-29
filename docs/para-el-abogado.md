@@ -55,54 +55,55 @@ La prueba con artistas será solo para mayores de 18, así que esto se puede res
 
 ## 5. Contenido sexual con menores 🔴
 
-Es lo más delicado. Creemos que aplican la Ley 679 de 2001, la Ley 1336 de 2009 y el Código Penal.
+Es lo más delicado. Según lo que consultamos, el artículo 8 de la Ley 679 de 2001 obliga a los proveedores y administradores de redes a **denunciar** estos actos cuando los conocen, y a combatir su difusión con medios técnicos. La misma ley prohíbe alojar ese material y contempla multas (artículo 10). La Ley 1336 de 2009 la amplía. Ambas tienen modificaciones posteriores (leyes 2010 de 2019 y 2197 de 2022): hay que revisar el texto vigente y el Código Penal.
 
 **Hoy:** se oculta con el primer reporte, solo administración lo ve, cada vista queda anotada y nadie tiene un botón para descargarlo. Si se confirma, la prueba no se borra hasta tener una respuesta a esto.
 
-26. ¿A quién debo denunciar, por qué canal y en cuánto tiempo?
-27. ¿**Conservar la copia** como prueba me pone en riesgo a mí por tenerla? ¿Cuánto tiempo, y qué hago después?
-28. ¿Puedo abrirlo para revisarlo, o debo entregarlo sin verlo?
-29. ¿Qué datos de la cuenta entrego a las autoridades y con qué orden?
-30. ¿Qué le puedo decir a la persona suspendida, sin dañar una investigación?
+26. ¿Escena, con una sola persona a cargo, cuenta como proveedor o administrador según esas leyes? ¿Qué más exigen (por ejemplo, avisos en la web o informes al MinTIC)?
+27. ¿A quién debo denunciar, por qué canal y en cuánto tiempo?
+28. ¿**Conservar la copia** como prueba me pone en riesgo a mí por tenerla? ¿Cuánto tiempo, y qué hago después?
+29. ¿Puedo abrirlo para revisarlo, o debo entregarlo sin verlo?
+30. ¿Qué datos de la cuenta entrego a las autoridades y con qué orden?
+31. ¿Qué le puedo decir a la persona suspendida, sin dañar una investigación?
 
 ## 6. Derechos de autor 🔴
 
 Ley 23 de 1982 y normas andinas.
 
-31. El artista confirma que la música es suya (textos al final). ¿Me protege si miente? ¿Hasta dónde respondo yo?
-32. **Reclamos:** hoy alguien con cuenta reporta, lo revisa una persona, se retira, y quien la subió recibe el motivo y puede responder una vez en 15 días. ¿Es suficiente? ¿Debe poder reclamar alguien **sin cuenta**?
-33. **Sayco, Acinpro y otras sociedades:** ¿Escena necesita licencia si solo hay música de artistas independientes? ¿Y si un artista está afiliado a Sayco o usa una distribuidora: puede autorizarme directamente? Esta respuesta puede cambiar los costos del proyecto.
-34. Coautores e intérpretes: si solo uno sube la canción, ¿basta con su confirmación?
-35. **Versiones (covers), samples, remixes y edits:** ¿qué permiso debo pedir? 🟡
-36. **Sets de DJ:** alojamos solo los que llevan música propia o con permiso escrito; los demás son un enlace a otra plataforma. ¿Es correcto? 🟡
-37. **Beats:** se escuchan con una marca de voz y "Licenciar" lleva a la tienda del productor. Escena no cobra ni participa en el trato. ¿Tengo alguna responsabilidad? 🟡
-38. **Ilustraciones hechas con inteligencia artificial** (el tocadiscos y la casetera se hicieron con Gemini): ¿se pueden usar comercialmente? 🟡
+32. El artista confirma que la música es suya (textos al final). ¿Me protege si miente? ¿Hasta dónde respondo yo?
+33. **Reclamos:** hoy alguien con cuenta reporta, lo revisa una persona, se retira, y quien la subió recibe el motivo y puede responder una vez en 15 días. ¿Es suficiente? ¿Debe poder reclamar alguien **sin cuenta**?
+34. **Sayco, Acinpro y otras sociedades:** ¿Escena necesita licencia si solo hay música de artistas independientes? ¿Y si un artista está afiliado a Sayco o usa una distribuidora: puede autorizarme directamente? Esta respuesta puede cambiar los costos del proyecto.
+35. Coautores e intérpretes: si solo uno sube la canción, ¿basta con su confirmación?
+36. **Versiones (covers), samples, remixes y edits:** ¿qué permiso debo pedir? 🟡
+37. **Sets de DJ:** alojamos solo los que llevan música propia o con permiso escrito; los demás son un enlace a otra plataforma. ¿Es correcto? 🟡
+38. **Beats:** se escuchan con una marca de voz y "Licenciar" lleva a la tienda del productor. Escena no cobra ni participa en el trato. ¿Tengo alguna responsabilidad? 🟡
+39. **Ilustraciones hechas con inteligencia artificial** (el tocadiscos y la casetera se hicieron con Gemini): ¿se pueden usar comercialmente? 🟡
 
 ## 7. Moderación 🟡
 
-39. Medidas: ocultar, marcar explícito, advertir y suspender (7 días, 30 días o indefinida). ¿Qué garantías mínimas hay que dar?
-40. **15 días para apelar**, una sola vez. ¿Es razonable?
-41. Si solo hay una persona en el equipo, ella misma revisa la apelación y queda anotado. ¿Es un problema?
-42. **6 meses** guardando los reportes cerrados y sus copias, aunque la persona borre su cuenta. ¿Se puede?
-43. **Mensajes privados entre creadores:** solo los leemos si una de las dos personas los reporta; en ese momento se copian los últimos. ¿Afecta el derecho a la intimidad de quien no reportó? ¿Qué hay que avisar antes?
-44. Al borrar una cuenta, sus mensajes desaparecen también para la otra persona. ¿Hay algún problema?
-45. El registro de lo que hace el equipo no se puede borrar. ¿Choca con el derecho de supresión de quien moderó?
-46. ¿Qué acuerdo debe firmar alguien que me ayude a moderar?
+40. Medidas: ocultar, marcar explícito, advertir y suspender (7 días, 30 días o indefinida). ¿Qué garantías mínimas hay que dar?
+41. **15 días para apelar**, una sola vez. ¿Es razonable?
+42. Si solo hay una persona en el equipo, ella misma revisa la apelación y queda anotado. ¿Es un problema?
+43. **6 meses** guardando los reportes cerrados y sus copias, aunque la persona borre su cuenta. ¿Se puede?
+44. **Mensajes privados entre creadores:** solo los leemos si una de las dos personas los reporta; en ese momento se copian los últimos. ¿Afecta el derecho a la intimidad de quien no reportó? ¿Qué hay que avisar antes?
+45. Al borrar una cuenta, sus mensajes desaparecen también para la otra persona. ¿Hay algún problema?
+46. El registro de lo que hace el equipo no se puede borrar. ¿Choca con el derecho de supresión de quien moderó?
+47. ¿Qué acuerdo debe firmar alguien que me ayude a moderar?
 
 ## 8. Contenido explícito 🟡
 
-47. Se permiten letras explícitas, con etiqueta. No se permiten imágenes ni videos sexuales. Exige cuenta de adulto que lo active, y la edad es la que la persona declara. ¿Es suficiente?
+48. Se permiten letras explícitas, con etiqueta. No se permiten imágenes ni videos sexuales. Exige cuenta de adulto que lo active, y la edad es la que la persona declara. ¿Es suficiente?
 
 ## 9. Contrataciones y fechas 🟡
 
-48. Una persona pide una fecha a un artista y Escena le reenvía el mensaje, su usuario y su correo. "Aceptar" no es un contrato, y así lo dice la pantalla. ¿Basta esa aclaración?
-49. ¿Aplica el Estatuto del Consumidor (Ley 1480 de 2011) mientras todo sea gratis?
+49. Una persona pide una fecha a un artista y Escena le reenvía el mensaje, su usuario y su correo. "Aceptar" no es un contrato, y así lo dice la pantalla. ¿Basta esa aclaración?
+50. ¿Aplica el Estatuto del Consumidor (Ley 1480 de 2011) mientras todo sea gratis?
 
 ## 10. Para más adelante ⚪
 
-50. Membresía de 6.000 COP al mes: 70% para los artistas y 30% para la plataforma. ¿Escena recauda para terceros? ¿Impuestos, facturación, retracto?
-51. Regalos de fans a artistas sin comisión.
-52. Beneficio "de por vida" para fans fundadores: cómo prometerlo sin quedar atrapado.
+51. Membresía de 6.000 COP al mes: 70% para los artistas y 30% para la plataforma. ¿Escena recauda para terceros? ¿Impuestos, facturación, retracto?
+52. Regalos de fans a artistas sin comisión.
+53. Beneficio "de por vida" para fans fundadores: cómo prometerlo sin quedar atrapado.
 
 ## Textos exactos por revisar
 

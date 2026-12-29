@@ -8,11 +8,13 @@
 | --- | --- | --- | --- | --- |
 | 1 | Correo propio de Escena | Dueño de las demás cuentas y contacto público | 0 | — |
 | 2 | Cloudflare: dominio | La dirección de la web; Resend también lo necesita | .co: unos 30 USD al año · .com: unos 11 USD al año | Igual cada año |
-| 3 | Cloudflare: R2 | Música y fotos | 0 hasta 10 GB | 0,015 USD por GB al mes; la salida es gratis |
+| 3 | Cloudflare: R2 | Música y fotos | 0 hasta 10 GB, pero pide una tarjeta | 0,015 USD por GB al mes; la salida es gratis |
 | 4 | Neon | Base de datos | 0 (1 GB y 100 horas de cómputo) | Plan Launch, por uso |
 | 5 | Resend | Enviar correos | 0 (3.000 al mes, 100 al día) | 20 USD al mes por 50.000 |
 | 6 | Railway | Encender la web, la API y el worker | Plan Hobby: 5 USD, que incluyen 5 USD de uso | Se paga lo que pase de 5 USD |
 | 7 | Sentry (opcional) | Avisos de errores | 0 (una persona, 5.000 errores) | Unos 26 USD al mes |
+
+Al registrar la tarjeta en R2, algunas personas reportan un cobro de verificación de 5 USD; revisa que se devuelva. R2 no tiene tope: si pasas de lo gratis, cobra.
 
 GitHub ya existe. Dos pasos en todas: quien entre a una se salta la seguridad de Escena.
 
